@@ -33,7 +33,7 @@ The data lives on Hugging Face under [TalkingDB](https://huggingface.co/TalkingD
 
 ![Telecom acronyms: one question, every option order](telecom-acronyms/images/one-question-every-order.png)
 
-**Ontology studio.** Every answer prints its chain of facts; 142 of the 329 explained verdicts chain 3 or more. Try it at [onto.talkingdb.io](https://onto.talkingdb.io).
+**Ontology studio.** Every No prints its chain of facts; 142 of the 329 explained verdicts chain 3 or more. Try it at [onto.talkingdb.io](https://onto.talkingdb.io).
 
 ![Ontology studio: how many facts each answer chains together](ontology-studio/images/multi-hop-chains.png)
 

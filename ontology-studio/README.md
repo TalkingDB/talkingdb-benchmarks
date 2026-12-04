@@ -28,12 +28,12 @@ Measured with `npm run multi-hop` on version 2.3: of the 916 published verdicts,
 | 3 | 53 |
 | 4 | 63 |
 | 5 | 26 |
-| No chain (closed world) | 587 |
+| No chain (586 closed world, 1 pair rule) | 587 |
 | **All** | **916** |
 
 A fact is one "contains" link from a product to what it contains, one "is a type of", "is obtained by" or "is made from" link (a definition counts as one), or the lens rule itself. For each verdict the script takes the shortest chain the studio can show, and it stops with exit 1 if the verdicts no longer match HermiT. Every verdict and its chain is in [results/multi_hop.json](results/multi_hop.json).
 
-The longest, candy coated chocolates under the Jain lens: it contains shellac (INS 904); shellac is a type of insect resin; insect resin is a type of insect derived; insect derived is a type of animal ingredient; and Jain does not eat animal ingredients, except dairy, honey and beeswax. This is what the studio prints for it:
+The longest, candy coated chocolates under the Jain lens: it contains shellac (INS 904); shellac is a type of insect resin; insect resin is a type of insect derived; insect derived is a type of animal ingredient; and Jain does not eat animal ingredients, dairy aside. This is what the studio prints for it:
 
 ![The studio's answer to 'Can a Jain eat candy coated chocolates?': No, with the chain from shellac to animal ingredient and the sources of the Jain rule](images/answer-with-chain.png)
 
@@ -43,8 +43,8 @@ Open "Show the steps the reasoner took" and each step says whether it was writte
 
 What the count does not show:
 
-1. **587 verdicts have no chain.** 581 suitable and 6 check first rest on the closed world: no rule reaches the item, or no allowed way of obtaining it is known, so there is nothing to count.
-2. **39 chains pass through a grouping class**, such as "Butter is a type of Butter (kind)". Skip those links and 134 of 329 chain 3 or more facts, not 142.
+1. **587 verdicts have no chain.** 586 (581 suitable, 5 check first) rest on the closed world: no rule reaches the item, or no allowed way of obtaining it is known. One, paneer tikka under Strict Jain, comes from a pair rule (a pulse together with curd).
+2. **39 chains pass through a grouping class**, such as "Butter is a type of Butter (kind)". Do not count those hops and 134 of 329 chain 3 or more facts, not 142. The script prints both.
 3. **Agreement checks the verdict, not the chain.** HermiT stores verdicts, not explanations, so the chains themselves are checked only by reading them.
 
 ## Related research
@@ -65,7 +65,7 @@ npm test
 
 You need Node 18 or later. Step 3 runs eyeling on the published ontology and prints 34 checks: the 916 verdicts, the stories below, and the sentences and questions from the goal document. Then `npm run multi-hop` recounts the chains above.
 
-## Two stories to try
+## Three stories to try
 
 1. **Guava.** Guava drink (an example product made up for the demo) contains guava. Guava is a type of multi seeded fruit, and Strict Jain does not eat multi seeded fruit. So the drink is not suitable for a strict Jain, and "check first" for a lay Jain.
 2. **Potato.** Aloo bhujia contains potato. Potato is a vegetable that grows underground, so it counts as anantkay, and Jain does not eat anantkay. Now open Write and add two lines, "Burdock is a type of vegetable." and "Burdock grows underground." Ask "Is burdock an anantkay?": yes, from the definition, with no new rule.
@@ -100,6 +100,6 @@ Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies
 
 ## Where the facts come from
 
-The Sustainable Shopping food ontology, version 2.3 (29 November 2026). It is hand curated, a source sits on each class and rule (FSSAI's Labelling and Display Regulations 2020, the Vegetarian and Vegan Societies, Wikipedia's lists of root vegetables, Jain texts), and HermiT 1.3.8 checked it. The "Download it (N3)" button in the graph view exports the whole ontology with its rules, and the file runs as it is in eyeling or the EYE reasoner.
+The Sustainable Shopping food ontology, version 2.3 (29 November 2026). It is hand curated. Every lens rule links its sources (FSSAI's Labelling and Display Regulations 2020, the Vegetarian and Vegan Societies, Wikipedia's lists of root vegetables, Jain texts), and so do 42 of the 84 classes; the other 42 have no source yet. HermiT 1.3.8 checked it. The 35 example products have generic names and no source. The "Download it (N3)" button in the graph view exports the whole ontology with its rules, and the file runs as it is in eyeling or the EYE reasoner.
 
 Free to use under [AGPL-3.0](../LICENSE). If a verdict looks wrong, [open an issue](https://github.com/TalkingDB/talkingdb-benchmarks/issues/new) with the steps the page showed.
