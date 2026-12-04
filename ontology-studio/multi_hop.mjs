@@ -66,7 +66,8 @@ for (const L of Object.keys(seed.hermit.ingredients)) {
         if (!explained || n < explained.facts) explained = { facts: n, steps: [`${name(id)} contains ${name(x.item)}${d > 1 ? ` (through ${d} contains links)` : ""}`].concat(c.steps), rule: c.rule };
       }
     }
-    rows.push({ lens: L, kind, id, verdict: v.verdict, facts: explained ? explained.facts : null, explanation: explained });
+    const pairRule = !explained && (v.rules || []).some((r) => r.with && r.with.length);
+    rows.push({ lens: L, kind, id, verdict: v.verdict, facts: explained ? explained.facts : null, explanation: explained, ...(explained ? {} : { no_chain: pairRule ? "pair rule" : "closed world" }) });
   }
 }
 
@@ -75,23 +76,31 @@ const dist = {};
 chained.forEach((r) => { dist[r.facts] = (dist[r.facts] || 0) + 1; });
 const atLeast3 = chained.filter((r) => r.facts >= 3).length;
 const longest = chained.reduce((a, r) => (r.facts > a.facts ? r : a), chained[0]);
+// A grouping class such as "Butter (kind)" adds a hop; counting a hop into one as no hop is the other defensible count.
+const kindHops = (r) => r.explanation.steps.filter((s) => / \(kind\)$/.test(s)).length;
+const viaGrouping = chained.filter((r) => kindHops(r) > 0).length;
+const atLeast3WithoutGrouping = chained.filter((r) => r.facts - kindHops(r) >= 3).length;
+const pairRule = rows.filter((r) => r.no_chain === "pair rule").length;
 const summary = {
   published_verdicts: rows.length,
   hermit_agreement: `${cmp.checked - cmp.misses.length} of ${cmp.checked}`,
   by_verdict: rows.reduce((m, r) => ((m[r.verdict] = (m[r.verdict] || 0) + 1), m), {}),
   explained_by_a_chain: chained.length,
-  closed_world_or_pair_rule: rows.length - chained.length,
+  no_chain: { closed_world: rows.length - chained.length - pairRule, pair_rule: pairRule },
   facts_per_chain: dist,
   chains_of_3_or_more_facts: atLeast3,
+  chains_through_a_grouping_class: viaGrouping,
+  chains_of_3_or_more_facts_not_counting_grouping_hops: atLeast3WithoutGrouping,
   longest_chain: { lens: longest.lens, id: longest.id, verdict: longest.verdict, facts: longest.facts, steps: longest.explanation.steps, rule: longest.explanation.rule },
-  note: "Shortest chain the studio can show for each verdict, counting contains links, class links (a definition counts as one link) and the lens rule. Suitable verdicts and cautions from an unknown origin rest on the closed world and have no chain."
+  note: "Shortest chain the studio can show for each verdict, counting contains links, class links (a definition counts as one link) and the lens rule. Verdicts with no chain rest on the closed world (no rule reaches the item, or no allowed way of obtaining it is known) or on a pair rule (two items together, such as a pulse with curd)."
 };
 mkdirSync(new URL("./results/", import.meta.url), { recursive: true });
 writeFileSync(new URL("./results/multi_hop.json", import.meta.url), JSON.stringify({ summary, verdicts: rows }, null, 1) + "\n");
 
 console.log(`published verdicts: ${rows.length} (eyeling agrees with HermiT on ${summary.hermit_agreement})`);
 console.log(`by verdict: ${JSON.stringify(summary.by_verdict)}`);
-console.log(`explained by a chain of facts: ${chained.length}; closed world or pair rule: ${summary.closed_world_or_pair_rule}`);
+console.log(`explained by a chain of facts: ${chained.length}; no chain: ${summary.no_chain.closed_world} closed world, ${pairRule} pair rule`);
 console.log("facts per chain: " + Object.keys(dist).sort((a, b) => a - b).map((k) => `${k}: ${dist[k]}`).join(", "));
 console.log(`chains of 3 or more facts: ${atLeast3} of ${chained.length}`);
+console.log(`chains through a grouping class such as "Butter (kind)": ${viaGrouping}; not counting those hops, ${atLeast3WithoutGrouping} of ${chained.length} chain 3 or more`);
 console.log(`longest: ${longest.id} under ${longest.lens}, ${longest.facts} facts: ${longest.explanation.steps.join("; ")}; rule: ${longest.explanation.rule}`);

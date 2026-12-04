@@ -93,17 +93,17 @@ let a = ask(st, "Dandelian in Jain diet?");
 ok(a.pq.kind === "diet" && a.th.unknown === "Dandelian", "a misspelt word is reported as unknown, never guessed");
 a = ask(st, "Dandelion in Jain diet?");
 ok(a.verdict === "not_suitable", "Dandelion in Jain diet? Not suitable, because dandelion is a root vegetable");
-write(st, ["Luxmi Estates Minty Mile Tea contains dandelion"]);
-a = ask(st, "As a Jain, can I have Luxmi Estates Minty Mile Tea?");
+write(st, ["Minty herbal tea contains dandelion"]);
+a = ask(st, "As a Jain, can I have Minty herbal tea?");
 ok(a.verdict === "not_suitable", "As a Jain, can I have the tea that contains dandelion? No");
 ok(a.rr.V.of("Ghee", lens(st, "Jain")).verdict === "suitable", "Jain diet allows ghee keeps ghee suitable");
 
 st = clone();
 const w2 = write(st, ["Papaya is a fruit.", "Fruits can be ripe or unripe.", "Unripe papaya is a type of papaya.", "Unripe papaya contains papain.",
-  "Papain is a type of milky latex.", "Expecting mother shouldn't consume milky latex.", "Yogabar contains unripe papaya."]);
+  "Papain is a type of milky latex.", "Expecting mother shouldn't consume milky latex.", "Papaya fruit bar contains unripe papaya."]);
 ok(!w2[1].ok && w2.filter((s) => s.ok).length === 6, "6 of 7 papaya lines understood; 'can be ripe or unripe' is reported, not guessed");
-a = ask(st, "Can an expecting mother eat Yogabar?");
-ok(a.verdict === "not_suitable", "expecting mother lens: Yogabar contains unripe papaya, which contains papain, a milky latex");
+a = ask(st, "Can an expecting mother eat Papaya fruit bar?");
+ok(a.verdict === "not_suitable", "expecting mother lens: Papaya fruit bar contains unripe papaya, which contains papain, a milky latex");
 
 st = clone();
 const qs = [["Can a Jain eat aloo bhujia?", "Jain", "AlooBhujia", "not_suitable"], ["Is guava ok for a strict Jain?", "StrictJain", "Guava", "not_suitable"],
