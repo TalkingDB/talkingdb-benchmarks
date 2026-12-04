@@ -33,6 +33,12 @@ The data lives on Hugging Face under [TalkingDB](https://huggingface.co/TalkingD
 
 ![Telecom acronyms: one question, every option order](telecom-acronyms/images/one-question-every-order.png)
 
+**Ontology studio.** Every answer prints its chain of facts; 142 of the 329 explained verdicts chain 3 or more. Try it at [onto.talkingdb.io](https://onto.talkingdb.io).
+
+![Ontology studio: how many facts each answer chains together](ontology-studio/images/multi-hop-chains.png)
+
+How each benchmark relates to published research, with the figures the authors report: [docs/related-research.md](docs/related-research.md).
+
 Free to use and open source under [AGPL-3.0](LICENSE). Rerun them, change them, or point them at your own documents, and tell us where they break. Built on the open source TalkingDB tools, starting with [module-ttt](https://github.com/TalkingDB/module-ttt).
 
 ## Support TalkingDB

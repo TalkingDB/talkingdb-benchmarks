@@ -4,6 +4,8 @@ Can a reasoner that runs in your browser give exactly the diet verdicts an OWL r
 
 **In one line:** [eyeling](https://github.com/eyereasoner/eyeling) 2.35.30, an open source N3 reasoner (MIT), running inside the page, agrees with HermiT 1.3.8 on **916 of 916** published verdicts: 194 ingredients and 35 products under four lenses (Vegetarian under FSSAI, Jain, Strict Jain and Vegan). Every verdict lists the facts and the rule that produced it.
 
+<p align="center"><img src="images/studio-candy-question.gif" width="600" alt="The studio answering 'Can a Jain eat candy coated chocolates?': the question is typed, the answer No appears with the chain shellac, insect resin, insect derived, animal ingredient, then the reasoner's numbered steps, then the knowledge graph with the path highlighted in blue"></p>
+
 ## What it shows, and what it does not
 
 1. **Agreement with HermiT: measured.** 916 of 916 verdicts match the ones HermiT 1.3.8 inferred from the same ontology. `npm test` rechecks all of them.
@@ -12,6 +14,41 @@ Can a reasoner that runs in your browser give exactly the diet verdicts an OWL r
 4. **Not shown: that every rule fits every family.** Each Jain and Strict Jain rule links its sources, and practice varies. For a lay Jain, guava is "check first"; for a strict Jain it is avoided (bahubija).
 5. **Plain words, read with fixed patterns.** Questions ("Can a Jain eat aloo bhujia?", "Is honey vegan?") and statements ("Dandelion is a root vegetable", "Jain diet allows ghee") are read with fixed sentence patterns, never guessed. A word the ontology does not know is reported as unknown, and a sentence that fits no pattern is shown as not understood, with a hint.
 6. **Not shown: label reading.** A list in a question ("Can a vegetarian eat wheat flour, butter and garlic powder?") matches ingredient names and their other names (aloo, besan, haldi) exactly. It reads ingredients only: no products, barcodes or brands are looked up.
+
+## How many facts each answer chains together
+
+Measured with `npm run multi-hop` on version 2.3: of the 916 published verdicts, **329 come with a chain of facts, and 142 of those chain 3 or more facts**. The longest chains 5.
+
+![How many facts each answer chains together: 2 facts 187, 3 facts 53, 4 facts 63, 5 facts 26](images/multi-hop-chains.png)
+
+| Facts in the shortest chain | Verdicts |
+| :--- | ---: |
+| 2 | 187 |
+| 3 | 53 |
+| 4 | 63 |
+| 5 | 26 |
+| No chain (closed world) | 587 |
+| **All** | **916** |
+
+A fact is one "contains" link from a product to what it contains, one "is a type of", "is obtained by" or "is made from" link (a definition counts as one), or the lens rule itself. For each verdict the script takes the shortest chain the studio can show, and it stops with exit 1 if the verdicts no longer match HermiT. Every verdict and its chain is in [results/multi_hop.json](results/multi_hop.json).
+
+The longest, candy coated chocolates under the Jain lens: it contains shellac (INS 904); shellac is a type of insect resin; insect resin is a type of insect derived; insect derived is a type of animal ingredient; and Jain does not eat animal ingredients, except dairy, honey and beeswax. This is what the studio prints for it:
+
+![The studio's answer to 'Can a Jain eat candy coated chocolates?': No, with the chain from shellac to animal ingredient and the sources of the Jain rule](images/answer-with-chain.png)
+
+Open "Show the steps the reasoner took" and each step says whether it was written in the ontology, written in the lens, or worked out by the reasoner. The graph view draws the same path:
+
+<p align="center"><img src="images/reasoner-steps.png" width="540" alt="The reasoner's steps for the candy question: four facts written in the ontology, one written in the lens, two worked out by the reasoner"> <img src="images/graph-path.png" width="600" alt="The knowledge graph around candy coated chocolates, with the path to animal ingredient highlighted in blue"></p>
+
+What the count does not show:
+
+1. **587 verdicts have no chain.** 581 suitable and 6 check first rest on the closed world: no rule reaches the item, or no allowed way of obtaining it is known, so there is nothing to count.
+2. **39 chains pass through a grouping class**, such as "Butter is a type of Butter (kind)". Skip those links and 134 of 329 chain 3 or more facts, not 142.
+3. **Agreement checks the verdict, not the chain.** HermiT stores verdicts, not explanations, so the chains themselves are checked only by reading them.
+
+## Related research
+
+Getting a chain of facts right is a known weak spot. Press et al. report that a model which answers both single hop questions correctly still gets the two hop question wrong about 40% of the time ([Findings of EMNLP 2023](https://aclanthology.org/2023.findings-emnlp.378/)). In DocHop-QA the best retriever's top 5 holds a needed snippet for 0.76 of questions, but every snippet a multi hop answer needs for only 0.39 ([EMNLP 2026](https://aclanthology.org/2026.emnlp-main.2563/)). And Turpin et al. show that step by step explanations a model writes can hide the real reason for its answer ([NeurIPS 2023](https://arxiv.org/abs/2305.04388)). None of these tested this ontology. The studio's answer differs in kind: each step is a fact written in the ontology, a lens rule, or a fact the reasoner derived from them, and all three are shown. More in [docs/related-research.md](../docs/related-research.md).
 
 ## Try it
 
@@ -25,7 +62,7 @@ npm install
 npm test
 ```
 
-You need Node 18 or later. Step 3 runs eyeling on the published ontology and prints 34 checks: the 916 verdicts, the stories below, and the sentences and questions from the goal document.
+You need Node 18 or later. Step 3 runs eyeling on the published ontology and prints 34 checks: the 916 verdicts, the stories below, and the sentences and questions from the goal document. Then `npm run multi-hop` recounts the chains above.
 
 ## Two stories to try
 
@@ -56,6 +93,9 @@ Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies
 | [onto-core.js](onto-core.js) | Turns pages and lenses into N3, and reads the reasoner's output back into verdicts with their steps |
 | [ontology-seed.json](ontology-seed.json) | The published ontology: 328 concepts, 789 facts, 4 lenses, with HermiT's stored verdicts |
 | [check_ontology.mjs](check_ontology.mjs) | The headless check behind `npm test` |
+| [multi_hop.mjs](multi_hop.mjs) | Counts the facts in each verdict's shortest chain (`npm run multi-hop`) |
+| [results/multi_hop.json](results/multi_hop.json) | Its output: the summary, and every verdict with its chain |
+| [images](images) | The screenshots and the chart above, taken from onto.talkingdb.io on 4 December 2026 |
 
 ## Where the facts come from
 
