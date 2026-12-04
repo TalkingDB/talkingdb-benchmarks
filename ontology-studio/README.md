@@ -5,6 +5,7 @@ Can a reasoner that runs in your browser give exactly the diet verdicts an OWL r
 **In one line:** [eyeling](https://github.com/eyereasoner/eyeling) 2.35.30, an open source N3 reasoner (MIT), running inside the page, agrees with HermiT 1.3.8 on **916 of 916** published verdicts: 194 ingredients and 35 products under four lenses (Vegetarian under FSSAI, Jain, Strict Jain and Vegan). Every verdict lists the facts and the rule that produced it.
 
 <p align="center"><img src="images/studio-candy-question.gif" width="600" alt="The studio answering 'Can a Jain eat candy coated chocolates?': the question is typed, the answer No appears with the chain shellac, insect resin, insect derived, animal ingredient, then the reasoner's numbered steps, then the knowledge graph with the path highlighted in blue"></p>
+<p align="center"><sub>The same story as <a href="../docs/ontology-studio-five-facts.pdf">8 slides (PDF)</a> and a <a href="../docs/images/ontology-studio-candy-question.mp4">17 second video (MP4)</a>.</sub></p>
 
 ## What it shows, and what it does not
 
