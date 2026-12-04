@@ -14,7 +14,7 @@ Can a reasoner that runs in your browser give exactly the diet verdicts an OWL r
 
 ## Try it
 
-Open [index.html](index.html) in a browser. It is the whole studio in one file and loads the reasoner from jsDelivr, pinned by version and integrity hash. Your edits stay in your browser; nothing is sent anywhere.
+Live, with no sign up: **https://onto.talkingdb.io**. Or open [index.html](index.html) in a browser: it is the whole studio in one file and loads the reasoner from jsDelivr, pinned by version and integrity hash. Your edits stay in your browser; nothing is sent anywhere.
 
 To recheck the reasoner headless:
 
