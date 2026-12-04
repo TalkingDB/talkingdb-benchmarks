@@ -2,14 +2,14 @@
 
 Can a reasoner that runs in your browser give exactly the diet verdicts an OWL reasoner gives, and show every step it took?
 
-**In one line:** [eyeling](https://github.com/eyereasoner/eyeling) 2.35.30, an open source N3 reasoner (MIT), running inside the page, agrees with HermiT 1.3.8 on **916 of 916** published verdicts: 194 ingredients and 35 products under four lenses (Vegetarian under FSSAI, Jain, Strict Jain and Vegan). Every verdict lists the facts and the rule that produced it.
+**In one line:** [eyeling](https://github.com/eyereasoner/eyeling) 2.35.30, an open source N3 reasoner (MIT), running inside the page, agrees with HermiT 1.3.8 on **916 of 916** published verdicts: 194 ingredients and 35 products under four lenses (Vegetarian under FSSAI, Jain, Strict Jain and Vegan). HermiT stored 395 of them, every product and every ingredient it flagged under a lens; the other 521 are ingredients it flagged nothing for, which count as suitable. Every verdict lists the facts and the rule that produced it.
 
 <p align="center"><img src="images/studio-candy-question.gif" width="600" alt="The studio answering 'Can a Jain eat candy coated chocolates?': the question is typed, the answer No appears with the chain shellac, insect resin, insect derived, animal ingredient, then the reasoner's numbered steps, then the knowledge graph with the path highlighted in blue"></p>
 <p align="center"><sub>The same story as <a href="../docs/ontology-studio-five-facts.pdf">8 slides (PDF)</a> and a <a href="../docs/images/ontology-studio-candy-question.mp4">17 second video (MP4)</a>.</sub></p>
 
 ## What it shows, and what it does not
 
-1. **Agreement with HermiT: measured.** 916 of 916 verdicts match the ones HermiT 1.3.8 inferred from the same ontology. `npm test` rechecks all of them.
+1. **Agreement with HermiT: measured.** 916 of 916 verdicts match HermiT 1.3.8 on the same ontology: the 395 it stored, and 521 ingredient verdicts it flagged nothing for, which count as suitable. `npm test` rechecks all of them and prints that split.
 2. **The steps: shown.** Each verdict lists what is written in the ontology, the lens rule, and each fact the reasoner derived, as the N3 lines it read and wrote.
 3. **Closed world.** An ingredient is veg under FSSAI only when every way it is obtained is allowed. When no way is known, the answer is "check first", never "suitable". The same holds for a word the ontology does not know.
 4. **Not shown: that every rule fits every family.** Each Jain and Strict Jain rule links its sources, and practice varies. For a lay Jain, guava is "check first"; for a strict Jain it is avoided (bahubija).
@@ -92,7 +92,7 @@ Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies
 | [index.html](index.html) | The studio: Ask, Write, Browse, Lenses and the knowledge graph. It embeds the three files below |
 | [onto-nl.js](onto-nl.js) | Reads statements and questions with fixed sentence patterns; anything else is reported, not guessed |
 | [onto-core.js](onto-core.js) | Turns pages and lenses into N3, and reads the reasoner's output back into verdicts with their steps |
-| [ontology-seed.json](ontology-seed.json) | The published ontology: 328 concepts, 789 facts, 4 lenses, with HermiT's stored verdicts |
+| [ontology-seed.json](ontology-seed.json) | The published ontology: 328 concepts, 789 facts, 4 lenses, with HermiT's 395 stored verdicts (every product, and every ingredient it flagged) |
 | [check_ontology.mjs](check_ontology.mjs) | The headless check behind `npm test` |
 | [multi_hop.mjs](multi_hop.mjs) | Counts the facts in each verdict's shortest chain (`npm run multi-hop`) |
 | [results/multi_hop.json](results/multi_hop.json) | Its output: the summary, and every verdict with its chain |

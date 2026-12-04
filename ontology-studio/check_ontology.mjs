@@ -1,5 +1,5 @@
 // Check the ontology studio's reasoning headless, with the same eyeling build the page loads.
-// 1) On the published seed, eyeling's verdicts must equal HermiT's for Vegetarian (FSSAI), Jain and Vegan.
+// 1) On the published seed, eyeling's verdicts must equal HermiT's for Vegetarian (FSSAI), Jain, Strict Jain and Vegan.
 // 2) The demo story: a new packet that contains potato is not for a Jain, and the chain says why.
 // 3) A new vegetable that grows underground is classified as anantkay with no rule written for it.
 // 4) Changing a lens moves verdicts: "in any form" on anantkay reaches turmeric powder.
@@ -20,7 +20,9 @@ const clone = () => JSON.parse(JSON.stringify(seed));
 let t = Date.now();
 const base = run(seed);
 const cmp = Core.compare(seed, base.V, seed.hermit);
-ok(cmp.misses.length === 0, `eyeling agrees with HermiT on ${cmp.checked - cmp.misses.length} of ${cmp.checked} published verdicts (${Date.now() - t} ms)`);
+// HermiT stored a verdict for every product and every flagged ingredient; an ingredient it flagged nothing for counts as suitable.
+const stored = [seed.hermit.ingredients, seed.hermit.products].reduce((n, h) => n + Object.values(h).reduce((m, o) => m + Object.keys(o).length, 0), 0);
+ok(cmp.misses.length === 0, `eyeling agrees with HermiT on ${cmp.checked - cmp.misses.length} of ${cmp.checked} published verdicts: ${stored} that HermiT stored, and ${cmp.checked - stored} ingredient verdicts it flagged nothing for, which count as suitable (${Date.now() - t} ms)`);
 cmp.misses.slice(0, 12).forEach((m) => console.log("     " + m.join(" | ")));
 
 const jain = lens(seed, "Jain");
