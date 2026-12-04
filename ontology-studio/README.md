@@ -10,7 +10,8 @@ Can a reasoner that runs in your browser give exactly the diet verdicts an OWL r
 2. **The steps: shown.** Each verdict lists what is written in the ontology, the lens rule, and each fact the reasoner derived, as the N3 lines it read and wrote.
 3. **Closed world.** An ingredient is veg under FSSAI only when every way it is obtained is allowed. When no way is known, the answer is "check first", never "suitable". The same holds for a word the ontology does not know.
 4. **Not shown: that every rule fits every family.** Each Jain and Strict Jain rule links its sources, and practice varies. For a lay Jain, guava is "check first"; for a strict Jain it is avoided (bahubija).
-5. **Not shown: label reading.** "Check a label" matches ingredient names and their other names (aloo, besan, haldi) exactly. It reads ingredients only: no products, barcodes or brands are looked up.
+5. **Plain words, read with fixed patterns.** Questions ("Can a Jain eat aloo bhujia?", "Is honey vegan?") and statements ("Dandelion is a root vegetable", "Jain diet allows ghee") are read with fixed sentence patterns, never guessed. A word the ontology does not know is reported as unknown, and a sentence that fits no pattern is shown as not understood, with a hint.
+6. **Not shown: label reading.** A list in a question ("Can a vegetarian eat wheat flour, butter and garlic powder?") matches ingredient names and their other names (aloo, besan, haldi) exactly. It reads ingredients only: no products, barcodes or brands are looked up.
 
 ## Try it
 
@@ -24,12 +25,13 @@ npm install
 npm test
 ```
 
-You need Node 18 or later. Step 3 runs eyeling on the published ontology and prints 17 checks: the 916 verdicts, then the stories below.
+You need Node 18 or later. Step 3 runs eyeling on the published ontology and prints 34 checks: the 916 verdicts, the stories below, and the sentences and questions from the goal document.
 
 ## Two stories to try
 
 1. **Guava.** Guava drink (an example product made up for the demo) contains guava. Guava is a type of multi seeded fruit, and Strict Jain does not eat multi seeded fruit. So the drink is not suitable for a strict Jain, and "check first" for a lay Jain.
-2. **Potato.** Aloo bhujia contains potato. Potato is a vegetable that grows underground, so it counts as anantkay, and Jain does not eat anantkay. Now create a page and write "Burdock is a type of vegetable. It grows underground." Keep the two facts it finds, and burdock is classified as anantkay with no new rule.
+2. **Potato.** Aloo bhujia contains potato. Potato is a vegetable that grows underground, so it counts as anantkay, and Jain does not eat anantkay. Now open Write and add two lines, "Burdock is a type of vegetable." and "Burdock grows underground." Ask "Is burdock an anantkay?": yes, from the definition, with no new rule.
+3. **Your own lens.** In Write, add "Dandelion is a root vegetable.", "Dandelion tea contains dandelion." and "Jain diet allows ghee." Then ask "Can a Jain eat dandelion tea?". Each line shows how it was read before anything is added, and the answer lists every step.
 
 ## The words
 
@@ -43,13 +45,14 @@ You need Node 18 or later. Step 3 runs eyeling on the published ontology and pri
 | is also called | another name, used to read labels |
 | is a ... that ... (a definition) | a genus plus a differentia: "anantkay is a vegetable that grows underground" collects every match by itself |
 
-Lens rules read the same way: "Jain does not eat Anantkay", "Vegan is careful with Additive of unstated origin", with "except", "in any form" and "together with" (Strict Jain is careful with a pulse together with curd, the dwidal rule). Changing a rule shows how many published verdicts it moves.
+Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies root vegetables"), "Vegan is careful with Additive of unstated origin", "Jain diet allows ghee", with "except", "in any form" and "together with" (Strict Jain is careful with a pulse together with curd, the dwidal rule). Changing a rule shows how many published verdicts it moves.
 
 ## Files
 
 | File | What it is |
 | :--- | :--- |
-| [index.html](index.html) | The studio: pages, lenses, check a label, knowledge graph. It embeds the two files below |
+| [index.html](index.html) | The studio: Ask, Write, Browse, Lenses and the knowledge graph. It embeds the three files below |
+| [onto-nl.js](onto-nl.js) | Reads statements and questions with fixed sentence patterns; anything else is reported, not guessed |
 | [onto-core.js](onto-core.js) | Turns pages and lenses into N3, and reads the reasoner's output back into verdicts with their steps |
 | [ontology-seed.json](ontology-seed.json) | The published ontology: 328 concepts, 789 facts, 4 lenses, with HermiT's stored verdicts |
 | [check_ontology.mjs](check_ontology.mjs) | The headless check behind `npm test` |

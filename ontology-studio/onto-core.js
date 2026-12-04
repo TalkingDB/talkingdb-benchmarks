@@ -36,7 +36,11 @@ var OntoCore = (function () {
 
   // Every lens rule as one list: written rules plus the rulings of a lens that decides by process.
   function lensRules(L) {
-    var out = L.rules.map(function (r, n) { return Object.assign({ id: "R" + L.id + "x" + n }, r); });
+    // "allows" (for example "Jain diet allows ghee") is an exception to every written rule of the lens
+    var allows = L.allows || [];
+    var out = L.rules.map(function (r, n) {
+      return Object.assign({ id: "R" + L.id + "x" + n }, r, { except: (r.except || []).concat(allows.filter(function (a) { return (r.except || []).indexOf(a) < 0; })) });
+    });
     if (L.rulings) Object.keys(L.rulings).forEach(function (p) {
       var v = L.rulings[p];
       if (v !== "veg") out.push({ id: "R" + L.id + "x" + p, effect: v === "not" ? "avoid" : "caution", target: p, except: [], why: (L.why || {})[p] || "", sources: L.sources, ruling: true });
