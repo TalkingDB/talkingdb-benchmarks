@@ -3,6 +3,6 @@
   "private": true,
   "license": "AGPL-3.0",
   "description": "Checks the ontology studio's in-browser reasoner against HermiT's published verdicts",
-  "scripts": { "test": "node check_ontology.mjs" },
+  "scripts": { "test": "node check_ontology.mjs", "multi-hop": "node multi_hop.mjs" },
   "dependencies": { "eyeling": "2.35.30" }
 }
