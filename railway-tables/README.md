@@ -23,7 +23,7 @@ More detail: [how it works](#how-it-works), [where rows go missing](#where-rows-
 ![What happens between the PDF and the answer](images/how-it-works.png)
 
 1. **Read the tables.** An open source PDF table extractor reads pages 1 to 4: no OCR, accurate table mode, CPU only ([extract.py](pipeline/extract.py); exact version in [requirements-extract.txt](requirements-extract.txt)). Its output is saved in [results/extraction-raib-pages-1-4.json](https://huggingface.co/datasets/TalkingDB/railway-tables/blob/main/results/extraction-raib-pages-1-4.json), so you can check every later step without running it.
-2. **Fix the page breaks.** The extractor marks the first row of each new page as column names. A row that holds a row ID, here a recommendation number such as `13/2024/03`, is kept as data whatever that mark says, and a table on the next page joins the one before it when its first row is data ([join_pages.py](pipeline/join_pages.py)).
+2. **Fix the page breaks.** The extractor marks the first row of each new page as column names. A row that holds a row ID, here a recommendation number such as `13/2024/03`, is kept as data whatever that mark says, and a table on the next page joins the one before it when its first row is data ([join_pages.py](pipeline/join_pages.py)). Then each page is checked against its own text: every recommendation number printed on a page must appear the same number of times in that page's rows. Without the fix that flags exactly the 3 lost rows; with it, all 149 rows match ([check_rows.py](pipeline/check_rows.py)).
 3. **Index and ask.** TalkingDB TTT indexes every row with its column names and the page it came from, then answers five plain English questions, such as "Which recommendations did RAIB report 13/2024 make, who must act on each and what is its status?" ([ask.py](pipeline/ask.py)).
 4. **Score exactly.** A row counts only with the exact recommendation number, the right organisation that must act and the right page. One lookup asks about a report that does not exist; any row returned for it fails. Only the results that fit in 300 words count. No language model writes or judges anything ([score.py](pipeline/score.py)).
 
@@ -114,6 +114,8 @@ If it fails on your document, we would like to see where. Please [open an issue]
 3. When pages come out with different column counts (page 1 here has 6 columns, later pages 8), rows keep their cells in order, so column names may not line up on the narrower page. The values and the page are still right.
 4. TTT's own PDF reader loses these rows today, which is why step 1 uses an open source extractor. We are fixing that.
 5. Retrieval only: nothing writes an answer. The ORR questions are included, but their runner is not in this release; today TTT finds the full evidence for 4 of the 6.
+6. The check against the page text needs a text layer, so it cannot check a scanned page. It says nothing about column labels, and a swap of two values inside one column passes it.
+7. There is no sum check yet, because these pages print no totals. Where a table prints one, adding up each column checks completeness and column labels at once, since a value under the wrong heading breaks that column's sum ([a re-scoring of scanned government tables](https://github.com/fulton-ring/agent-content-demos/issues/328)); a swap inside one column passes that too. A total read correctly says nothing about the rows above it until they are added up ([long invoices that came back with about half their rows](https://github.com/dgml-io/dgml/issues/262)). Both were scored against keys their authors built, so they are leads rather than measurements. [drb995](https://github.com/drb995) pointed us to them in [discussion 7](https://github.com/TalkingDB/talkingdb-benchmarks/discussions/7).
 
 ## Files
 
@@ -124,6 +126,7 @@ If it fails on your document, we would like to see where. Please [open an issue]
 | `cases/` | The five lookups with expected rows, and the six ORR questions |
 | `pipeline/extract.py` | Step 1, read tables from a PDF |
 | `pipeline/join_pages.py` | Step 2, the page break fix, with a self check |
+| `pipeline/check_rows.py` | Checks each page's rows against the page's own text, with a self check |
 | `pipeline/ask.py` | Step 3, index rows in TTT and ask |
 | `pipeline/score.py` | Exact scoring, with a self check |
 | `pipeline/benchmark.py` | Runs the five lookups with and without the fix |

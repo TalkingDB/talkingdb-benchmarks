@@ -13,6 +13,7 @@ TTT="$HERE/.venv-ttt/bin/python"
 if [ $# -eq 0 ]; then
   "$TTT" "$HERE/pipeline/score.py"
   "$TTT" "$HERE/pipeline/join_pages.py"
+  "$TTT" "$HERE/pipeline/check_rows.py"
   (cd "$S/module-ttt" && "$TTT" "$HERE/pipeline/benchmark.py" --ttt)
   "$TTT" "$HERE/pipeline/make_images.py"
   exit 0
