@@ -1,0 +1,1496 @@
+{
+ "run": "node labels.mjs reader results/labels-after.json",
+ "scoring": "per expected item: right, wrong split or missed; per returned item that matches nothing expected: extra",
+ "ours": {
+  "reader": "studio readLabel (onto-nl.js) with the seed's names",
+  "total": {
+   "labels": 12,
+   "measured": 12,
+   "expected": 163,
+   "right": 153,
+   "wrong_split": 7,
+   "missed": 3,
+   "extra": 7,
+   "refusals_expected": 2,
+   "refusals_correct": 2
+  },
+  "labels": [
+   {
+    "id": "img1",
+    "status": "read",
+    "expected": 18,
+    "returned": 17,
+    "right": 13,
+    "wrong_split": 4,
+    "missed": 1,
+    "extra": 2,
+    "items": [
+     {
+      "expected": "Enriched unbleached flour",
+      "k": "enrichedunbleachedflour",
+      "score": "wrong split",
+      "returned": "Enriched unbleached flour wheat flour"
+     },
+     {
+      "expected": "wheat flour",
+      "k": "wheatflour",
+      "score": "wrong split",
+      "returned": "Enriched unbleached flour wheat flour"
+     },
+     {
+      "expected": "malted barley flour",
+      "k": "maltedbarleyflour",
+      "score": "right"
+     },
+     {
+      "expected": "ascorbic acid",
+      "k": "ascorbicacid",
+      "score": "right"
+     },
+     {
+      "expected": "niacin",
+      "k": "niacin",
+      "score": "right"
+     },
+     {
+      "expected": "reduced iron",
+      "k": "reducediron",
+      "score": "right"
+     },
+     {
+      "expected": "thiamin mononitrate",
+      "k": "thiaminmononitrate",
+      "score": "right"
+     },
+     {
+      "expected": "riboflavin",
+      "k": "riboflavin",
+      "score": "right"
+     },
+     {
+      "expected": "folic acid",
+      "k": "folicacid",
+      "score": "missed"
+     },
+     {
+      "expected": "sugar",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "degermed yellow cornmeal",
+      "k": "degermedyellowcornmeal",
+      "score": "right"
+     },
+     {
+      "expected": "salt",
+      "k": "salt",
+      "score": "right"
+     },
+     {
+      "expected": "leavening",
+      "k": "leavening",
+      "score": "wrong split",
+      "returned": "leavening baking soda"
+     },
+     {
+      "expected": "baking soda",
+      "k": "bakingsoda",
+      "score": "wrong split",
+      "returned": "leavening baking soda"
+     },
+     {
+      "expected": "sodium acid pyrophosphate",
+      "k": "sodiumacidpyrophosphate",
+      "score": "right"
+     },
+     {
+      "expected": "soybean oil",
+      "k": "soybeanoil",
+      "score": "right"
+     },
+     {
+      "expected": "honey powder",
+      "k": "honeypowder",
+      "score": "right"
+     },
+     {
+      "expected": "natural flavor",
+      "k": "naturalflavor",
+      "score": "right"
+     }
+    ],
+    "extra_items": [
+     "dough conditioner",
+     "tolic acid"
+    ]
+   },
+   {
+    "id": "img2",
+    "status": "read",
+    "expected": 18,
+    "returned": 18,
+    "right": 18,
+    "wrong_split": 0,
+    "missed": 0,
+    "extra": 0,
+    "items": [
+     {
+      "expected": "Whole milk",
+      "k": "wholemilk",
+      "score": "right"
+     },
+     {
+      "expected": "Sugars",
+      "k": "sugars",
+      "score": "right"
+     },
+     {
+      "expected": "sugar",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "strawberry puree",
+      "k": "strawberrypuree",
+      "score": "right"
+     },
+     {
+      "expected": "raspberry puree",
+      "k": "raspberrypuree",
+      "score": "right"
+     },
+     {
+      "expected": "blueberry puree",
+      "k": "blueberrypuree",
+      "score": "right"
+     },
+     {
+      "expected": "blackberry puree",
+      "k": "blackberrypuree",
+      "score": "right"
+     },
+     {
+      "expected": "Water",
+      "k": "water",
+      "score": "right"
+     },
+     {
+      "expected": "Milk protein concentrate",
+      "k": "milkproteinconcentrate",
+      "score": "right"
+     },
+     {
+      "expected": "Modified corn starch",
+      "k": "modifiedcornstarch",
+      "score": "right"
+     },
+     {
+      "expected": "Natural and artifical flavour",
+      "k": "naturalandartificalflavour",
+      "score": "right"
+     },
+     {
+      "expected": "Guar gum",
+      "k": "guargum",
+      "score": "right"
+     },
+     {
+      "expected": "Bacterial cultures",
+      "k": "bacterialcultures",
+      "score": "right"
+     },
+     {
+      "expected": "Carrageenan",
+      "k": "carrageenan",
+      "score": "right"
+     },
+     {
+      "expected": "Sodium citrate",
+      "k": "sodiumcitrate",
+      "score": "right"
+     },
+     {
+      "expected": "Citric acid",
+      "k": "citricacid",
+      "score": "right"
+     },
+     {
+      "expected": "Potassium sorbate",
+      "k": "potassiumsorbate",
+      "score": "right"
+     },
+     {
+      "expected": "Sucralose",
+      "k": "sucralose",
+      "score": "right"
+     }
+    ],
+    "extra_items": []
+   },
+   {
+    "id": "img3",
+    "status": "read",
+    "expected": 30,
+    "returned": 33,
+    "right": 28,
+    "wrong_split": 1,
+    "missed": 1,
+    "extra": 4,
+    "items": [
+     {
+      "expected": "ENRICHED WHEAT FLOUR",
+      "k": "enrichedwheatflour",
+      "score": "right"
+     },
+     {
+      "expected": "WHEAT FLOUR",
+      "k": "wheatflour",
+      "score": "right"
+     },
+     {
+      "expected": "NIACIN",
+      "k": "niacin",
+      "score": "right"
+     },
+     {
+      "expected": "REDUCED IRON",
+      "k": "reducediron",
+      "score": "right"
+     },
+     {
+      "expected": "THIAMIN MONONITRATE",
+      "k": "thiaminmononitrate",
+      "score": "right"
+     },
+     {
+      "expected": "RIBOFLAVIN",
+      "k": "riboflavin",
+      "score": "right"
+     },
+     {
+      "expected": "FOLIC ACID",
+      "k": "folicacid",
+      "score": "right"
+     },
+     {
+      "expected": "HIGH FRUCTOSE CORN SYRUP",
+      "k": "highfructosecornsyrup",
+      "score": "right"
+     },
+     {
+      "expected": "ONIONS",
+      "k": "onions",
+      "score": "right"
+     },
+     {
+      "expected": "SALT",
+      "k": "salt",
+      "score": "right"
+     },
+     {
+      "expected": "HYDROLYZED SOY PROTEIN",
+      "k": "hydrolyzedsoyprotein",
+      "score": "right"
+     },
+     {
+      "expected": "YEAST",
+      "k": "yeast",
+      "score": "right"
+     },
+     {
+      "expected": "INTERESTERIFIED SOYBEAN OIL",
+      "k": "interesterifiedsoybeanoil",
+      "score": "right"
+     },
+     {
+      "expected": "COOKED CHICKEN",
+      "k": "cookedchicken",
+      "score": "right"
+     },
+     {
+      "expected": "CELERY",
+      "k": "celery",
+      "score": "right"
+     },
+     {
+      "expected": "MONOSODIUM GLUTAMATE",
+      "k": "monosodiumglutamate",
+      "score": "right"
+     },
+     {
+      "expected": "PARSLEY",
+      "k": "parsley",
+      "score": "right"
+     },
+     {
+      "expected": "SPICE",
+      "k": "spice",
+      "score": "right"
+     },
+     {
+      "expected": "MALTODEXTRIN",
+      "k": "maltodextrin",
+      "score": "right"
+     },
+     {
+      "expected": "POTASSIUM CHLORIDE",
+      "k": "potassiumchloride",
+      "score": "right"
+     },
+     {
+      "expected": "SUGAR",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "CHICKEN BROTH",
+      "k": "chickenbroth",
+      "score": "right"
+     },
+     {
+      "expected": "TURMERIC",
+      "k": "turmeric",
+      "score": "right"
+     },
+     {
+      "expected": "SILICON DIOXIDE",
+      "k": "silicondioxide",
+      "score": "right"
+     },
+     {
+      "expected": "DISODIUM GUANYLATE",
+      "k": "disodiumguanylate",
+      "score": "right"
+     },
+     {
+      "expected": "DISODIUM INOSINATE",
+      "k": "disodiuminosinate",
+      "score": "right"
+     },
+     {
+      "expected": "NATURAL FLAVOR",
+      "k": "naturalflavor",
+      "score": "wrong split",
+      "returned": "NATURAL"
+     },
+     {
+      "expected": "BHA",
+      "k": "bha",
+      "score": "right"
+     },
+     {
+      "expected": "BHT",
+      "k": "bht",
+      "score": "right"
+     },
+     {
+      "expected": "ROSEMARY EXTRACT",
+      "k": "rosemaryextract",
+      "score": "missed"
+     }
+    ],
+    "extra_items": [
+     "VITAMIN B1",
+     "VITAMIN B2",
+     "FLAVOR",
+     "ROSEMARY PACT"
+    ]
+   },
+   {
+    "id": "img4",
+    "status": "read",
+    "expected": 9,
+    "returned": 9,
+    "right": 8,
+    "wrong_split": 0,
+    "missed": 1,
+    "extra": 1,
+    "items": [
+     {
+      "expected": "SUGAR",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "VEGETABLE OIL",
+      "k": "vegetableoil",
+      "score": "right"
+     },
+     {
+      "expected": "HAZELNUTS",
+      "k": "hazelnuts",
+      "score": "right"
+     },
+     {
+      "expected": "SKIM MILK POWDER",
+      "k": "skimmilkpowder",
+      "score": "right"
+     },
+     {
+      "expected": "FAT-REDUCED COCOA POWDER",
+      "k": "fatreducedcocoapowder",
+      "score": "missed"
+     },
+     {
+      "expected": "EMULSIFIER",
+      "k": "emulsifier",
+      "score": "right"
+     },
+     {
+      "expected": "SOY LECITHIN",
+      "k": "soylecithin",
+      "score": "right"
+     },
+     {
+      "expected": "FLAVOURING",
+      "k": "flavouring",
+      "score": "right"
+     },
+     {
+      "expected": "VANILLIN",
+      "k": "vanillin",
+      "score": "right"
+     }
+    ],
+    "extra_items": [
+     "FAT-REDUCED COCUA POWDER"
+    ]
+   },
+   {
+    "id": "sample-01-peanut-bar",
+    "status": "read",
+    "expected": 13,
+    "returned": 12,
+    "right": 11,
+    "wrong_split": 2,
+    "missed": 0,
+    "extra": 0,
+    "items": [
+     {
+      "expected": "Roasted Peanuts",
+      "k": "roastedpeanuts",
+      "score": "right"
+     },
+     {
+      "expected": "Dark Chocolate Paste",
+      "k": "darkchocolatepaste",
+      "score": "right"
+     },
+     {
+      "expected": "Sugar",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "Vegetable Palm Oil",
+      "k": "vegetablepalmoil",
+      "score": "right"
+     },
+     {
+      "expected": "Cocoa Solids",
+      "k": "cocoasolids",
+      "score": "right"
+     },
+     {
+      "expected": "Maltodextrin",
+      "k": "maltodextrin",
+      "score": "right"
+     },
+     {
+      "expected": "Emulsifier",
+      "k": "emulsifier",
+      "score": "right"
+     },
+     {
+      "expected": "Edible Common Salt",
+      "k": "ediblecommonsalt",
+      "score": "right"
+     },
+     {
+      "expected": "Nature Identical & Artificial (Dark Chocolate) Flavouring Substances",
+      "k": "natureidenticalartificialdarkchocolateflavouringsubstances",
+      "score": "right"
+     },
+     {
+      "expected": "Protein Blend",
+      "k": "proteinblend",
+      "score": "right"
+     },
+     {
+      "expected": "Pea Protein",
+      "k": "peaprotein",
+      "score": "wrong split",
+      "returned": "Pea Protein & Whey Protein Concentrate"
+     },
+     {
+      "expected": "Whey Protein Concentrate",
+      "k": "wheyproteinconcentrate",
+      "score": "wrong split",
+      "returned": "Pea Protein & Whey Protein Concentrate"
+     },
+     {
+      "expected": "Emulsifier",
+      "k": "emulsifier",
+      "score": "right"
+     }
+    ],
+    "extra_items": []
+   },
+   {
+    "id": "sample-02-biscuit",
+    "status": "read",
+    "expected": 10,
+    "returned": 10,
+    "right": 10,
+    "wrong_split": 0,
+    "missed": 0,
+    "extra": 0,
+    "items": [
+     {
+      "expected": "Refined Wheat Flour",
+      "k": "refinedwheatflour",
+      "score": "right"
+     },
+     {
+      "expected": "Maida",
+      "k": "maida",
+      "score": "right"
+     },
+     {
+      "expected": "Sugar",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "Edible Vegetable Oil",
+      "k": "ediblevegetableoil",
+      "score": "right"
+     },
+     {
+      "expected": "Palm",
+      "k": "palm",
+      "score": "right"
+     },
+     {
+      "expected": "Invert Sugar Syrup",
+      "k": "invertsugarsyrup",
+      "score": "right"
+     },
+     {
+      "expected": "Raising Agents",
+      "k": "raisingagents",
+      "score": "right"
+     },
+     {
+      "expected": "Milk Solids",
+      "k": "milksolids",
+      "score": "right"
+     },
+     {
+      "expected": "Iodised Salt",
+      "k": "iodisedsalt",
+      "score": "right"
+     },
+     {
+      "expected": "Emulsifiers",
+      "k": "emulsifiers",
+      "score": "right"
+     }
+    ],
+    "extra_items": []
+   },
+   {
+    "id": "sample-03-noodles",
+    "status": "read",
+    "expected": 13,
+    "returned": 13,
+    "right": 13,
+    "wrong_split": 0,
+    "missed": 0,
+    "extra": 0,
+    "items": [
+     {
+      "expected": "noodles",
+      "k": "noodles",
+      "score": "right"
+     },
+     {
+      "expected": "wheat flour",
+      "k": "wheatflour",
+      "score": "right"
+     },
+     {
+      "expected": "palm oil",
+      "k": "palmoil",
+      "score": "right"
+     },
+     {
+      "expected": "salt",
+      "k": "salt",
+      "score": "right"
+     },
+     {
+      "expected": "thickener",
+      "k": "thickener",
+      "score": "right"
+     },
+     {
+      "expected": "seasoning",
+      "k": "seasoning",
+      "score": "right"
+     },
+     {
+      "expected": "salt",
+      "k": "salt",
+      "score": "right"
+     },
+     {
+      "expected": "sugar",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "spices & condiments",
+      "k": "spicescondiments",
+      "score": "right"
+     },
+     {
+      "expected": "onion",
+      "k": "onion",
+      "score": "right"
+     },
+     {
+      "expected": "garlic",
+      "k": "garlic",
+      "score": "right"
+     },
+     {
+      "expected": "chilli",
+      "k": "chilli",
+      "score": "right"
+     },
+     {
+      "expected": "flavour enhancer",
+      "k": "flavourenhancer",
+      "score": "right"
+     }
+    ],
+    "extra_items": []
+   },
+   {
+    "id": "sample-04-juice",
+    "status": "read",
+    "expected": 9,
+    "returned": 9,
+    "right": 9,
+    "wrong_split": 0,
+    "missed": 0,
+    "extra": 0,
+    "items": [
+     {
+      "expected": "Water",
+      "k": "water",
+      "score": "right"
+     },
+     {
+      "expected": "Sugar",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "Mango Pulp",
+      "k": "mangopulp",
+      "score": "right"
+     },
+     {
+      "expected": "Acidity Regulator",
+      "k": "acidityregulator",
+      "score": "right"
+     },
+     {
+      "expected": "Stabilizer",
+      "k": "stabilizer",
+      "score": "right"
+     },
+     {
+      "expected": "Antioxidant",
+      "k": "antioxidant",
+      "score": "right"
+     },
+     {
+      "expected": "Contains Permitted Natural Colour",
+      "k": "containspermittednaturalcolour",
+      "score": "right"
+     },
+     {
+      "expected": "Added Flavours",
+      "k": "addedflavours",
+      "score": "right"
+     },
+     {
+      "expected": "Nature Identical Flavouring Substances",
+      "k": "natureidenticalflavouringsubstances",
+      "score": "right"
+     }
+    ],
+    "extra_items": []
+   },
+   {
+    "id": "sample-05-front-of-pack",
+    "expect": "not read",
+    "status": "not read",
+    "why": "No ingredient list found: there is no Ingredients heading and no commas between items.",
+    "correct": true,
+    "extra": 0,
+    "extra_items": []
+   },
+   {
+    "id": "sample-06-cut-off",
+    "expect": "not read",
+    "status": "not read",
+    "why": "The list is cut off: it ends with “,”.",
+    "correct": true,
+    "extra": 0,
+    "extra_items": []
+   },
+   {
+    "id": "ingred2",
+    "status": "read",
+    "expected": 18,
+    "returned": 18,
+    "right": 18,
+    "wrong_split": 0,
+    "missed": 0,
+    "extra": 0,
+    "items": [
+     {
+      "expected": "Whole milk",
+      "k": "wholemilk",
+      "score": "right"
+     },
+     {
+      "expected": "Sugars",
+      "k": "sugars",
+      "score": "right"
+     },
+     {
+      "expected": "sugar",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "strawberry puree",
+      "k": "strawberrypuree",
+      "score": "right"
+     },
+     {
+      "expected": "raspberry puree",
+      "k": "raspberrypuree",
+      "score": "right"
+     },
+     {
+      "expected": "blueberry puree",
+      "k": "blueberrypuree",
+      "score": "right"
+     },
+     {
+      "expected": "blackberry puree",
+      "k": "blackberrypuree",
+      "score": "right"
+     },
+     {
+      "expected": "Water",
+      "k": "water",
+      "score": "right"
+     },
+     {
+      "expected": "Milk protein concentrate",
+      "k": "milkproteinconcentrate",
+      "score": "right"
+     },
+     {
+      "expected": "Modified corn starch",
+      "k": "modifiedcornstarch",
+      "score": "right"
+     },
+     {
+      "expected": "Natural and artifical flavour",
+      "k": "naturalandartificalflavour",
+      "score": "right"
+     },
+     {
+      "expected": "Guar gum",
+      "k": "guargum",
+      "score": "right"
+     },
+     {
+      "expected": "Bacterial cultures",
+      "k": "bacterialcultures",
+      "score": "right"
+     },
+     {
+      "expected": "Carrageenan",
+      "k": "carrageenan",
+      "score": "right"
+     },
+     {
+      "expected": "Sodium citrate",
+      "k": "sodiumcitrate",
+      "score": "right"
+     },
+     {
+      "expected": "Citric acid",
+      "k": "citricacid",
+      "score": "right"
+     },
+     {
+      "expected": "Potassium sorbate",
+      "k": "potassiumsorbate",
+      "score": "right"
+     },
+     {
+      "expected": "Sucralose",
+      "k": "sucralose",
+      "score": "right"
+     }
+    ],
+    "extra_items": []
+   },
+   {
+    "id": "ingred4",
+    "status": "read",
+    "expected": 25,
+    "returned": 25,
+    "right": 25,
+    "wrong_split": 0,
+    "missed": 0,
+    "extra": 0,
+    "items": [
+     {
+      "expected": "Wholemeal Wheat Flour",
+      "k": "wholemealwheatflour",
+      "score": "right"
+     },
+     {
+      "expected": "Water",
+      "k": "water",
+      "score": "right"
+     },
+     {
+      "expected": "Palm Oil",
+      "k": "palmoil",
+      "score": "right"
+     },
+     {
+      "expected": "Humectant",
+      "k": "humectant",
+      "score": "right"
+     },
+     {
+      "expected": "Glycerol",
+      "k": "glycerol",
+      "score": "right"
+     },
+     {
+      "expected": "Fortified Wheat Flour",
+      "k": "fortifiedwheatflour",
+      "score": "right"
+     },
+     {
+      "expected": "Wheat Flour",
+      "k": "wheatflour",
+      "score": "right"
+     },
+     {
+      "expected": "Calcium Carbonate",
+      "k": "calciumcarbonate",
+      "score": "right"
+     },
+     {
+      "expected": "Niacin",
+      "k": "niacin",
+      "score": "right"
+     },
+     {
+      "expected": "Iron",
+      "k": "iron",
+      "score": "right"
+     },
+     {
+      "expected": "Thiamin",
+      "k": "thiamin",
+      "score": "right"
+     },
+     {
+      "expected": "Sugar",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "Raising Agent",
+      "k": "raisingagent",
+      "score": "right"
+     },
+     {
+      "expected": "Sodium Hydrogen Carbonate",
+      "k": "sodiumhydrogencarbonate",
+      "score": "right"
+     },
+     {
+      "expected": "Emulsifier",
+      "k": "emulsifier",
+      "score": "right"
+     },
+     {
+      "expected": "Mono- and Diglycerides of Fatty Acids",
+      "k": "monoanddiglyceridesoffattyacids",
+      "score": "right"
+     },
+     {
+      "expected": "Acidity Regulator",
+      "k": "acidityregulator",
+      "score": "right"
+     },
+     {
+      "expected": "Citric Acid",
+      "k": "citricacid",
+      "score": "right"
+     },
+     {
+      "expected": "Salt",
+      "k": "salt",
+      "score": "right"
+     },
+     {
+      "expected": "Preservative",
+      "k": "preservative",
+      "score": "right"
+     },
+     {
+      "expected": "Calcium Propionate",
+      "k": "calciumpropionate",
+      "score": "right"
+     },
+     {
+      "expected": "Wheat Starch",
+      "k": "wheatstarch",
+      "score": "right"
+     },
+     {
+      "expected": "Wheat Flour",
+      "k": "wheatflour",
+      "score": "right"
+     },
+     {
+      "expected": "Flour Treatment Agent",
+      "k": "flourtreatmentagent",
+      "score": "right"
+     },
+     {
+      "expected": "L-Cysteine",
+      "k": "lcysteine",
+      "score": "right"
+     }
+    ],
+    "extra_items": []
+   }
+  ]
+ },
+ "ingredient_extraction": {
+  "reader": "SustainableShopping/ingredient-extraction parser at b30ee9c, Open Food Facts answers replayed from tests/fixtures/off",
+  "total": {
+   "labels": 12,
+   "measured": 5,
+   "expected": 75,
+   "right": 66,
+   "wrong_split": 6,
+   "missed": 3,
+   "extra": 7,
+   "refusals_expected": 1,
+   "refusals_correct": 1
+  },
+  "labels": [
+   {
+    "id": "img1",
+    "status": "read",
+    "expected": 18,
+    "returned": 17,
+    "right": 13,
+    "wrong_split": 4,
+    "missed": 1,
+    "extra": 2,
+    "items": [
+     {
+      "expected": "Enriched unbleached flour",
+      "k": "enrichedunbleachedflour",
+      "score": "wrong split",
+      "returned": "Enriched unbleached flour wheat flour"
+     },
+     {
+      "expected": "wheat flour",
+      "k": "wheatflour",
+      "score": "wrong split",
+      "returned": "Enriched unbleached flour wheat flour"
+     },
+     {
+      "expected": "malted barley flour",
+      "k": "maltedbarleyflour",
+      "score": "right"
+     },
+     {
+      "expected": "ascorbic acid",
+      "k": "ascorbicacid",
+      "score": "right"
+     },
+     {
+      "expected": "niacin",
+      "k": "niacin",
+      "score": "right"
+     },
+     {
+      "expected": "reduced iron",
+      "k": "reducediron",
+      "score": "right"
+     },
+     {
+      "expected": "thiamin mononitrate",
+      "k": "thiaminmononitrate",
+      "score": "right"
+     },
+     {
+      "expected": "riboflavin",
+      "k": "riboflavin",
+      "score": "right"
+     },
+     {
+      "expected": "folic acid",
+      "k": "folicacid",
+      "score": "missed"
+     },
+     {
+      "expected": "sugar",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "degermed yellow cornmeal",
+      "k": "degermedyellowcornmeal",
+      "score": "right"
+     },
+     {
+      "expected": "salt",
+      "k": "salt",
+      "score": "right"
+     },
+     {
+      "expected": "leavening",
+      "k": "leavening",
+      "score": "wrong split",
+      "returned": "leavening baking soda"
+     },
+     {
+      "expected": "baking soda",
+      "k": "bakingsoda",
+      "score": "wrong split",
+      "returned": "leavening baking soda"
+     },
+     {
+      "expected": "sodium acid pyrophosphate",
+      "k": "sodiumacidpyrophosphate",
+      "score": "right"
+     },
+     {
+      "expected": "soybean oil",
+      "k": "soybeanoil",
+      "score": "right"
+     },
+     {
+      "expected": "honey powder",
+      "k": "honeypowder",
+      "score": "right"
+     },
+     {
+      "expected": "natural flavor",
+      "k": "naturalflavor",
+      "score": "right"
+     }
+    ],
+    "extra_items": [
+     "dough conditioner",
+     "tolic acid"
+    ]
+   },
+   {
+    "id": "img2",
+    "status": "read",
+    "expected": 18,
+    "returned": 18,
+    "right": 18,
+    "wrong_split": 0,
+    "missed": 0,
+    "extra": 0,
+    "items": [
+     {
+      "expected": "Whole milk",
+      "k": "wholemilk",
+      "score": "right"
+     },
+     {
+      "expected": "Sugars",
+      "k": "sugars",
+      "score": "right"
+     },
+     {
+      "expected": "sugar",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "strawberry puree",
+      "k": "strawberrypuree",
+      "score": "right"
+     },
+     {
+      "expected": "raspberry puree",
+      "k": "raspberrypuree",
+      "score": "right"
+     },
+     {
+      "expected": "blueberry puree",
+      "k": "blueberrypuree",
+      "score": "right"
+     },
+     {
+      "expected": "blackberry puree",
+      "k": "blackberrypuree",
+      "score": "right"
+     },
+     {
+      "expected": "Water",
+      "k": "water",
+      "score": "right"
+     },
+     {
+      "expected": "Milk protein concentrate",
+      "k": "milkproteinconcentrate",
+      "score": "right"
+     },
+     {
+      "expected": "Modified corn starch",
+      "k": "modifiedcornstarch",
+      "score": "right"
+     },
+     {
+      "expected": "Natural and artifical flavour",
+      "k": "naturalandartificalflavour",
+      "score": "right"
+     },
+     {
+      "expected": "Guar gum",
+      "k": "guargum",
+      "score": "right"
+     },
+     {
+      "expected": "Bacterial cultures",
+      "k": "bacterialcultures",
+      "score": "right"
+     },
+     {
+      "expected": "Carrageenan",
+      "k": "carrageenan",
+      "score": "right"
+     },
+     {
+      "expected": "Sodium citrate",
+      "k": "sodiumcitrate",
+      "score": "right"
+     },
+     {
+      "expected": "Citric acid",
+      "k": "citricacid",
+      "score": "right"
+     },
+     {
+      "expected": "Potassium sorbate",
+      "k": "potassiumsorbate",
+      "score": "right"
+     },
+     {
+      "expected": "Sucralose",
+      "k": "sucralose",
+      "score": "right"
+     }
+    ],
+    "extra_items": []
+   },
+   {
+    "id": "img3",
+    "status": "read",
+    "expected": 30,
+    "returned": 33,
+    "right": 27,
+    "wrong_split": 2,
+    "missed": 1,
+    "extra": 4,
+    "items": [
+     {
+      "expected": "ENRICHED WHEAT FLOUR",
+      "k": "enrichedwheatflour",
+      "score": "right"
+     },
+     {
+      "expected": "WHEAT FLOUR",
+      "k": "wheatflour",
+      "score": "right"
+     },
+     {
+      "expected": "NIACIN",
+      "k": "niacin",
+      "score": "right"
+     },
+     {
+      "expected": "REDUCED IRON",
+      "k": "reducediron",
+      "score": "right"
+     },
+     {
+      "expected": "THIAMIN MONONITRATE",
+      "k": "thiaminmononitrate",
+      "score": "right"
+     },
+     {
+      "expected": "RIBOFLAVIN",
+      "k": "riboflavin",
+      "score": "right"
+     },
+     {
+      "expected": "FOLIC ACID",
+      "k": "folicacid",
+      "score": "right"
+     },
+     {
+      "expected": "HIGH FRUCTOSE CORN SYRUP",
+      "k": "highfructosecornsyrup",
+      "score": "right"
+     },
+     {
+      "expected": "ONIONS",
+      "k": "onions",
+      "score": "right"
+     },
+     {
+      "expected": "SALT",
+      "k": "salt",
+      "score": "right"
+     },
+     {
+      "expected": "HYDROLYZED SOY PROTEIN",
+      "k": "hydrolyzedsoyprotein",
+      "score": "right"
+     },
+     {
+      "expected": "YEAST",
+      "k": "yeast",
+      "score": "right"
+     },
+     {
+      "expected": "INTERESTERIFIED SOYBEAN OIL",
+      "k": "interesterifiedsoybeanoil",
+      "score": "right"
+     },
+     {
+      "expected": "COOKED CHICKEN",
+      "k": "cookedchicken",
+      "score": "right"
+     },
+     {
+      "expected": "CELERY",
+      "k": "celery",
+      "score": "right"
+     },
+     {
+      "expected": "MONOSODIUM GLUTAMATE",
+      "k": "monosodiumglutamate",
+      "score": "right"
+     },
+     {
+      "expected": "PARSLEY",
+      "k": "parsley",
+      "score": "right"
+     },
+     {
+      "expected": "SPICE",
+      "k": "spice",
+      "score": "right"
+     },
+     {
+      "expected": "MALTODEXTRIN",
+      "k": "maltodextrin",
+      "score": "right"
+     },
+     {
+      "expected": "POTASSIUM CHLORIDE",
+      "k": "potassiumchloride",
+      "score": "right"
+     },
+     {
+      "expected": "SUGAR",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "CHICKEN BROTH",
+      "k": "chickenbroth",
+      "score": "right"
+     },
+     {
+      "expected": "TURMERIC",
+      "k": "turmeric",
+      "score": "right"
+     },
+     {
+      "expected": "SILICON DIOXIDE",
+      "k": "silicondioxide",
+      "score": "wrong split",
+      "returned": "SILICON DIOXIDE AS AN ANTICAKING AGENT"
+     },
+     {
+      "expected": "DISODIUM GUANYLATE",
+      "k": "disodiumguanylate",
+      "score": "right"
+     },
+     {
+      "expected": "DISODIUM INOSINATE",
+      "k": "disodiuminosinate",
+      "score": "right"
+     },
+     {
+      "expected": "NATURAL FLAVOR",
+      "k": "naturalflavor",
+      "score": "wrong split",
+      "returned": "NATURAL"
+     },
+     {
+      "expected": "BHA",
+      "k": "bha",
+      "score": "right"
+     },
+     {
+      "expected": "BHT",
+      "k": "bht",
+      "score": "right"
+     },
+     {
+      "expected": "ROSEMARY EXTRACT",
+      "k": "rosemaryextract",
+      "score": "missed"
+     }
+    ],
+    "extra_items": [
+     "VITAMIN B1",
+     "COLOR",
+     "FLAVOR",
+     "ROSEMARY PACT AS PRESERVATIVES"
+    ]
+   },
+   {
+    "id": "img4",
+    "status": "read",
+    "expected": 9,
+    "returned": 9,
+    "right": 8,
+    "wrong_split": 0,
+    "missed": 1,
+    "extra": 1,
+    "items": [
+     {
+      "expected": "SUGAR",
+      "k": "sugar",
+      "score": "right"
+     },
+     {
+      "expected": "VEGETABLE OIL",
+      "k": "vegetableoil",
+      "score": "right"
+     },
+     {
+      "expected": "HAZELNUTS",
+      "k": "hazelnuts",
+      "score": "right"
+     },
+     {
+      "expected": "SKIM MILK POWDER",
+      "k": "skimmilkpowder",
+      "score": "right"
+     },
+     {
+      "expected": "FAT-REDUCED COCOA POWDER",
+      "k": "fatreducedcocoapowder",
+      "score": "missed"
+     },
+     {
+      "expected": "EMULSIFIER",
+      "k": "emulsifier",
+      "score": "right"
+     },
+     {
+      "expected": "SOY LECITHIN",
+      "k": "soylecithin",
+      "score": "right"
+     },
+     {
+      "expected": "FLAVOURING",
+      "k": "flavouring",
+      "score": "right"
+     },
+     {
+      "expected": "VANILLIN",
+      "k": "vanillin",
+      "score": "right"
+     }
+    ],
+    "extra_items": [
+     "FAT-REDUCED COCUA POWDER"
+    ]
+   },
+   {
+    "id": "sample-01-peanut-bar",
+    "status": "not run offline"
+   },
+   {
+    "id": "sample-02-biscuit",
+    "status": "not run offline"
+   },
+   {
+    "id": "sample-03-noodles",
+    "status": "not run offline"
+   },
+   {
+    "id": "sample-04-juice",
+    "status": "not run offline"
+   },
+   {
+    "id": "sample-05-front-of-pack",
+    "status": "not run offline"
+   },
+   {
+    "id": "sample-06-cut-off",
+    "expect": "not read",
+    "status": "not read",
+    "why": "PARTIAL_INGREDIENT_LIST",
+    "correct": true,
+    "extra": 0,
+    "extra_items": []
+   },
+   {
+    "id": "ingred2",
+    "status": "not run offline"
+   },
+   {
+    "id": "ingred4",
+    "status": "not run offline"
+   }
+  ]
+ }
+}

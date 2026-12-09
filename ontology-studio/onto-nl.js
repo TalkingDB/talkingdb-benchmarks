@@ -47,29 +47,94 @@ var OntoNL = (function () {
     return { id: id, name: one ? one.charAt(0).toUpperCase() + one.slice(1) : "" };
   }
 
+  // A custom lens in a few words: a lens, then what is also eaten ("vegan with honey", "vegetarian who eats egg") or
+  // not ("vegetarian without dairy", "... but no onion"). Returns { base, allow, avoid, text } or null when the first
+  // words are not a lens or nothing follows them.
+  var CONN = /\s+(with(?:out)?|plus|minus|(?:but|who|that|and)\s+(?:also\s+)?eats?|(?:but|who|that|and)\s+(?:does\s+not|doesn't|do\s+not|don't|never)\s+eats?|but\s+(?:not|no)|and\s+no)\s+/i;
+  function lensPhrase(text, ctx) {
+    var t = clean(text).replace(/,\s*(?=(?:but|and|who|that|with|plus|minus)\b)/gi, " ");
+    var parts = t.split(new RegExp(CONN.source, "gi"));
+    if (parts.length < 3) return null;
+    var base = lensSubject(parts[0], ctx).id;
+    if (!base) return null;
+    var out = { base: base, baseName: lensSubject(parts[0], ctx).name, allow: [], avoid: [], text: key(t) };
+    for (var i = 1; i + 1 < parts.length; i += 2) {
+      var words = splitList(parts[i + 1].replace(/\s+or\s+/gi, ", ")).map(function (w) { return w.replace(/^(?:any|all)\s+/i, ""); });
+      if (!words.length) return null;
+      Array.prototype.push.apply(/out$|minus|not|n't|never|no$/i.test(parts[i]) ? out.avoid : out.allow, words);
+    }
+    return out;
+  }
+
+  // In a lens phrase a food means its kind when the ontology has one by the same name: "egg" is Egg (kind), so egg
+  // in any form is allowed, not only the one ingredient called Egg.
+  function kindOf(id, byId) {
+    var p = byId[id], k = null;
+    if (!p) return id;
+    p.facts.forEach(function (f) {
+      var c = byId[f[1]];
+      if (f[0] === "typeOf" && c && /\(kind\)\s*$/i.test(c.name) && key(c.name.replace(/\s*\(kind\)\s*$/i, "")) === key(p.name)) k = c.id;
+    });
+    return k || id;
+  }
+
+  // A lens for one question ("Can a vegan with honey eat ...?"), never stored. A word the ontology does not know, or
+  // knows in two meanings, is reported instead: { problems: [{ word, ids }] }.
+  function lensFromPhrase(ph, st) {
+    if (!ph) return { problems: [{ word: "", ids: [] }] };
+    var ctx = makeContext(st), problems = [];
+    var find = function (w) {
+      var c = ctx.kinds(w);
+      if (c.length !== 1) { problems.push({ word: clean(w), ids: c }); return null; }
+      return c[0];
+    };
+    var allow = ph.allow.map(find), avoid = ph.avoid.map(find);
+    if (problems.length) return { problems: problems };
+    var name = ph.text.charAt(0).toUpperCase() + ph.text.slice(1);
+    return { lens: { id: "ZzLens", name: name, short: name, person: (/^[aeiou]/.test(ph.text) ? "an " : "a ") + ph.text, about: "", sources: [],
+      rulings: null, why: {}, published: false, base: ph.base, allows: allow, aka: [],
+      rules: avoid.map(function (a) { return { effect: "avoid", target: a, except: [], anyForm: true, why: "", sources: [], written: true }; }) } };
+  }
+
   // One statement -> { ok, kind, ... , reads } or { ok: false, hint }
   function parseStatement(line, ctx) {
     var text = clean(line);
     if (!text || /^#|^\/\//.test(text)) return { ok: false, empty: true };
+    // your own diet as a lens and changes ("I am vegan but I eat honey"), or a named one ("Beegan is vegan with honey")
+    var iam = /^i\s*(?:am|'m)\s+(?:an?\s+)?(.+)$/i.exec(text);
+    if (iam && !/^allergic\b/i.test(iam[1])) {
+      var said = iam[1].replace(/\b(but|and)\s+i\s+(?:also\s+)?eat\b/gi, "$1 eats").replace(/\b(but|and)\s+i\s+(?:do\s+not|don't|never)\s+eat\b/gi, "$1 does not eat");
+      var mp = lensPhrase(said, ctx), only = lensSubject(said, ctx).id;
+      if (mp || only) return { ok: true, kind: "lensdef", mine: true, name: "My diet", base: mp ? mp.base : only, baseName: mp ? mp.baseName : lensSubject(said, ctx).name, allow: mp ? mp.allow : [], avoid: mp ? mp.avoid : [] };
+    }
+    var named = /^(.+?)\s+(?:is|means)\s+(?:an?\s+)?(.+)$/i.exec(text), np = named && !ctx.senses(named[1]).length && lensPhrase(named[2], ctx);
+    if (np) return { ok: true, kind: "lensdef", name: clean(named[1]).replace(/^(?:a|an|the)\s+/i, ""), base: np.base, baseName: np.baseName, allow: np.allow, avoid: np.avoid };
     if (/\b(?:is|are)\s+not\b|\bisn't\b|\baren't\b/i.test(text)) return { ok: false, hint: "Negative facts are not stored. Write what something is, contains or grows from." };
     var m = SPLIT.exec(text);
     if (!m) return { ok: false, hint: "Start with what you describe, then a verb such as is a type of, contains, grows underground, or does not eat." };
     var subject = text.slice(0, m.index), rest = text.slice(m.index + 1);
     var dietSubject = /\bdiet$/i.test(clean(subject));
+    var me = /^(?:i|me)$/i.test(clean(subject));
+    var allergic = /^i\s+(?:am|'m)\s+allergic\s+to\s+(.+)$/i.exec(text);
+    if (allergic) return { ok: true, kind: "rule", effect: "avoid", lens: ctx.lens("my diet"), lensName: "My diet", mine: true, targets: splitList(allergic[1].replace(/\s+or\s+/gi, ", ")), except: [], anyForm: true };
     for (var i = 0; i < LENS_VERBS.length; i++) {
       var lv = LENS_VERBS[i];
       if (!lv[0].test(rest)) continue;
       var L = lensSubject(subject, ctx);
-      var isLens = !!L.id || dietSubject || lv[1] !== "allow";
-      if (!isLens) break;   // "Butterfly eats nectar" is not a diet rule
+      var isLens = !me && (!!L.id || dietSubject || lv[1] !== "allow");
+      if (me && lv[1] !== "allow") L = { id: ctx.lens("my diet"), name: "My diet" };
+      else if (me) break;
+      if (!isLens && !me) break;   // "Butterfly eats nectar" is not a diet rule
       var body = rest.replace(lv[0], "");
       var anyForm = /\s+in\s+any\s+form$/i.test(body);
       body = body.replace(/\s+in\s+any\s+form$/i, "");
       var exc = [];
       var em = /\s+(?:except|but\s+not|other\s+than)\s+(.+)$/i.exec(body);
       if (em) { exc = splitList(em[1]); body = body.slice(0, em.index); }
-      var targets = splitList(body);
+      var targets = splitList(body.replace(/\s+or\s+/gi, ", "));
       if (!targets.length) return { ok: false, hint: "Say what the lens does not eat, for example: Jain does not eat root vegetables." };
+      // your own lens avoids a thing in any form: "I do not eat onion" also means onion powder (read back before use)
+      if (me) return { ok: true, kind: "rule", effect: lv[1], lens: L.id, lensName: "My diet", mine: true, targets: targets, except: exc, anyForm: true };
       return { ok: true, kind: "rule", effect: lv[1], lens: L.id, lensName: L.id ? null : L.name, targets: targets, except: exc, anyForm: anyForm };
     }
     for (var j = 0; j < FACT_VERBS.length; j++) {
@@ -97,6 +162,23 @@ var OntoNL = (function () {
     var t = clean(q).replace(/^(?:please|tell me|i want to know|do you know)\s+/i, "");
     var low = t.toLowerCase();
     var lensOf = function (s) { var L = lensSubject(s, ctx); return L.id; };
+    // "a Jain and nut free person" is two lenses; "I" is your own lens, if you wrote one
+    var lensesOf = function (s) {
+      var k = key(s);
+      if (k === "i" || k === "me") return [ctx.lens("my diet") || "?mine"];
+      var one = lensOf(s);
+      if (one) return [one];
+      var parts = k.replace(/\s+(?:person|people|persons|someone|somebody)$/, "").split(/\s*(?:,|&|\+|\band\b)\s*/).filter(Boolean);
+      if (parts.length < 2) { phraseHit = lensPhrase(s, ctx); return phraseHit ? ["?phrase"] : null; }
+      var ids = parts.map(lensOf);
+      return ids.every(Boolean) ? ids.filter(function (x, i) { return ids.indexOf(x) === i; }) : null;
+    };
+    var phraseHit = null;
+    var diet = function (ls, th) {
+      if (ls[0] === "?phrase") return { kind: "diet", lens: null, phrase: phraseHit, thing: thing(th) };
+      return ls[0] === "?mine" ? { kind: "diet", lens: null, needsMine: true, thing: thing(th) } : { kind: "diet", lens: ls[0], lenses: ls, thing: thing(th) };
+    };
+    var ls;
     var thing = function (s) {
       return clean(s).replace(/^(?:a|an|the|some)\s+(?=\S)/i, "")
         .replace(/^(?:food|foods|anything|something|products?|snacks?|drinks?|packets?|packs?|bags?|bottles?|boxes?)\s+(?:of|with|that\s+(?:has|have|contains?)|which\s+(?:has|have|contains?)|containing)\s+/i, "");
@@ -110,12 +192,12 @@ var OntoNL = (function () {
     if ((m = /^(?:what|which)\s+(?:products?\s+|foods?\s+|things?\s+)?(?:contains?|has|have|include|includes|uses?)\s+(.+)$/i.exec(t)))
       return { kind: "contains", thing: thing(m[1]) };
     // diet questions; key() drops a leading a, an or the from the lens words
-    if ((m = /^as\s+(.+?),?\s+(?:can|may|should)\s+i\s+(?:eat|have|drink|take|consume|use):?\s+(.+)$/i.exec(t)) && lensOf(m[1]))
-      return { kind: "diet", lens: lensOf(m[1]), thing: thing(m[2]) };
-    if ((m = /^(?:why\s+)?(?:can|may|could|should|would)\s+(.+?)\s+(?:eat|have|drink|take|consume|use):?\s+(.+)$/i.exec(t)) && lensOf(m[1]))
-      return { kind: "diet", lens: lensOf(m[1]), thing: thing(m[2]) };
-    if ((m = /^(?:why\s+)?(?:is|are)\s+(.+?)\s+(?:not\s+)?(?:ok|okay|fine|safe|allowed|suitable|good|alright)\s+for\s+(.+)$/i.exec(t)) && lensOf(m[2]))
-      return { kind: "diet", lens: lensOf(m[2]), thing: thing(m[1]) };
+    if ((m = /^as\s+(.+?),?\s+(?:can|may|should)\s+i\s+(?:eat|have|drink|take|consume|use):?\s+(.+)$/i.exec(t)) && (ls = lensesOf(m[1])))
+      return diet(ls, m[2]);
+    if ((m = /^(?:why\s+)?(?:can|may|could|should|would)\s+(.+?)\s+(?:eat|have|drink|take|consume|use):?\s+(.+)$/i.exec(t)) && (ls = lensesOf(m[1])))
+      return diet(ls, m[2]);
+    if ((m = /^(?:why\s+)?(?:is|are)\s+(.+?)\s+(?:not\s+)?(?:ok|okay|fine|safe|allowed|suitable|good|alright)\s+for\s+(.+)$/i.exec(t)) && (ls = lensesOf(m[2])))
+      return diet(ls, m[1]);
     if ((m = /^why\s+(?:is|are)\s+(.+?)\s+not\s+(?:for\s+)?(.+)$/i.exec(t)) && lensOf(m[2]))
       return { kind: "diet", lens: lensOf(m[2]), thing: thing(m[1]) };
     if ((m = /^(?:is|are)\s+(.+?)\s+(\S+(?:\s+\S+)?)$/i.exec(t)) && lensOf(m[2]) && !/\s(?:a|an)\s/i.test(" " + m[1] + " "))
@@ -132,19 +214,33 @@ var OntoNL = (function () {
 
   function plural(n) { return /[^aeiou]y$/i.test(n) ? n.slice(0, -1) + "ies" : /(?:s|x|z|ch|sh|o)$/i.test(n) ? n + "es" : n + "s"; }
 
-  // Name lookups over the current pages and lenses: full name, name without a bracketed note, other names, plurals.
+  // Name lookups over the current pages and lenses. A word is looked up in three tiers: exact names, other names and
+  // senses; then names without a bracketed note; then plurals. The first tier that knows the word decides. When that
+  // tier gives two concepts, the word has two senses: concept() returns null and senses() lists both, so the caller
+  // asks which one instead of picking by page order.
   function makeContext(st) {
-    var names = {}, lensNames = {};
-    var put = function (map, k, id) { k = key(k); if (k && !map[k]) map[k] = id; };
-    // exact names and other names win; then names without a bracketed note; then plurals
-    st.pages.forEach(function (p) { [p.name].concat(p.alt || []).forEach(function (n) { put(names, n, p.id); }); });
-    st.pages.forEach(function (p) { put(names, p.name.replace(/\s*\([^)]*\)\s*/g, " "), p.id); });
+    var tiers = [{}, {}, {}], senseRec = {}, lensNames = {};
+    var put = function (t, k, id) { k = key(k); if (!k) return; var m = tiers[t]; if (!m[k]) m[k] = []; if (m[k].indexOf(id) < 0) m[k].push(id); };
+    var words = function (p) { return [p.name].concat(p.alt || [], (p.senses || []).map(function (x) { return x.word; })); };
     st.pages.forEach(function (p) {
-      [p.name, p.name.replace(/\s*\([^)]*\)\s*/g, " ")].concat(p.alt || []).forEach(function (n) { put(names, plural(clean(n)), p.id); put(names, clean(n) + "s", p.id); });
+      words(p).forEach(function (n) { put(0, n, p.id); });
+      (p.senses || []).forEach(function (x) { senseRec[key(x.word) + " " + p.id] = x; });
     });
-    st.lenses.forEach(function (L) { [L.id, L.name, L.short, L.name.replace(/\s*\([^)]*\)\s*/g, " ")].concat(L.aka || []).forEach(function (n) { put(lensNames, n, L.id); put(lensNames, n + "s", L.id); }); });
+    st.pages.forEach(function (p) { put(1, p.name.replace(/\s*\([^)]*\)\s*/g, " "), p.id); });
+    st.pages.forEach(function (p) {
+      words(p).concat(p.name.replace(/\s*\([^)]*\)\s*/g, " ")).forEach(function (n) { put(2, plural(clean(n)), p.id); put(2, clean(n) + "s", p.id); });
+    });
+    var lput = function (k, id) { k = key(k); if (k && !lensNames[k]) lensNames[k] = id; };
+    st.lenses.forEach(function (L) { [L.id, L.name, L.short, L.name.replace(/\s*\([^)]*\)\s*/g, " ")].concat(L.aka || []).forEach(function (n) { lput(n, L.id); lput(n + "s", L.id); }); });
+    var cands = function (n) { var k = key(n); for (var t = 0; t < 3; t++) if (tiers[t][k]) return tiers[t][k]; return []; };
+    var pById = {};
+    st.pages.forEach(function (p) { pById[p.id] = p; });
     return {
-      concept: function (n) { return names[key(n)] || null; },
+      // in a lens phrase: the senses folded into their kinds, so "eggs" (Egg or Egg (kind)) is one meaning, Egg (kind)
+      kinds: function (n) { var out = []; cands(n).forEach(function (id) { var k = kindOf(id, pById); if (out.indexOf(k) < 0) out.push(k); }); return out; },
+      concept: function (n) { var c = cands(n); return c.length === 1 ? c[0] : null; },
+      senses: function (n) { return cands(n).slice(); },
+      sense: function (n) { var c = cands(n); return c.length === 1 ? (senseRec[key(n) + " " + c[0]] || { word: clean(n), concept: c[0] }) : null; },
       lens: function (n) { return lensNames[key(n)] || null; }
     };
   }
@@ -158,13 +254,30 @@ var OntoNL = (function () {
   }
 
   // Apply one understood statement to st (pages and lenses). Returns {changes: [...], created: [...]} in plain words.
+  // source: who wrote it, {kind, by, date}; it is stored once in st.sources and each new fact points to it.
   function apply(s, st, source) {
-    var ctx = makeContext(st), taken = {}, out = { changes: [], created: [] };
+    var ctx = makeContext(st), taken = {}, out = { changes: [], created: [], ambiguous: [], shared: [] };
+    var sid = null;
+    if (source) {
+      if (typeof source === "string") source = { kind: "written", by: source };
+      st.sources = st.sources || {};
+      sid = "studio" + String(source.date || "").replace(/\D/g, "") + String(source.by || "").replace(/[^A-Za-z]/g, "").slice(0, 12);
+      if (!st.sources[sid]) st.sources[sid] = source;
+    }
     st.pages.forEach(function (p) { taken[p.id] = 1; });
     st.lenses.forEach(function (L) { taken[L.id] = 1; });
     var byId = {}; st.pages.forEach(function (p) { byId[p.id] = p; });
+    // a word with two meanings is never resolved by guessing: the whole statement waits until it names one
+    var lensWords = (s.allow || []).concat(s.avoid || []);
+    [s.subject, s.genus, s.value].concat(s.kind === "alias" ? [] : s.targets || [], s.except || [], lensWords).forEach(function (n) {
+      var c = !n ? [] : lensWords.indexOf(n) >= 0 ? ctx.kinds(n) : ctx.senses(n);
+      if (c.length > 1) out.ambiguous.push({ word: clean(n), ids: c });
+    });
+    if (out.ambiguous.length) return out;
     function page(name) {
-      var id = ctx.concept(name);
+      var c = ctx.senses(name);
+      if (c.length > 1) { out.ambiguous.push({ word: clean(name), ids: c }); return null; }
+      var id = c[0];
       if (id) return id;
       var nm = clean(name); nm = nm.charAt(0).toUpperCase() + nm.slice(1);
       id = idFor(nm, taken); taken[id] = 1;
@@ -173,48 +286,306 @@ var OntoNL = (function () {
       return id;
     }
     function fact(subj, rel, to) {
+      if (!subj || !to) return;
       var p = byId[subj];
       if (p.facts.some(function (f) { return f[0] === rel && f[1] === to; })) return;
-      p.facts.push([rel, to]);
-      if (source) (p.factSrc = p.factSrc || {})[rel + " " + to] = source;
+      p.facts.push(sid ? [rel, to, sid] : [rel, to]);
       out.changes.push([subj, rel, to]);
     }
-    if (s.kind === "fact") { var sid = page(s.subject); s.targets.forEach(function (t) { fact(sid, s.rel, page(t)); }); }
-    else if (s.kind === "alias") { var aid = page(s.subject); s.targets.forEach(function (t) { if ((byId[aid].alt || []).indexOf(t) < 0) { byId[aid].alt.push(t); out.changes.push([aid, "alias", t]); } }); }
+    if (s.kind === "fact") { var fid = page(s.subject); if (fid) s.targets.forEach(function (t) { fact(fid, s.rel, page(t)); }); }
+    else if (s.kind === "alias") {
+      var aid = page(s.subject);
+      if (aid) s.targets.forEach(function (t) {
+        if ((byId[aid].alt || []).indexOf(t) >= 0) return;
+        var others = ctx.senses(t).filter(function (x) { return x !== aid; });
+        if (others.length) out.shared.push({ word: clean(t), ids: others.concat([aid]) });
+        byId[aid].alt.push(t); out.changes.push([aid, "alias", t]);
+      });
+    }
     else if (s.kind === "define") {
       var did = page(s.subject), g = page(s.genus), v = page(s.value);
-      byId[did].def = { genus: g, prop: s.prop, value: v };
+      if (!did || !g || !v) return out;
+      byId[did].def = sid ? { genus: g, prop: s.prop, value: v, src: sid } : { genus: g, prop: s.prop, value: v };
       fact(did, "typeOf", g);
       out.changes.push([did, "define", g]);
+    } else if (s.kind === "lensdef") {
+      var B = null, D = null;
+      st.lenses.forEach(function (x) { if (x.id === s.base) B = x; if (s.mine ? x.id === "Mine" : key(x.name) === key(s.name) || key(x.short) === key(s.name)) D = x; });
+      if (!B || (D && (D.published || D.id === B.id))) { out.refused = !B ? "no such lens" : D.published ? D.name + " is a published lens; give yours another name" : "a lens cannot be based on itself"; return out; }
+      var kindPage = function (w) { var c = ctx.kinds(w); return c.length === 1 ? c[0] : page(w); };
+      var al = s.allow.map(kindPage), av = s.avoid.map(kindPage);
+      if (al.concat(av).some(function (x) { return !x; })) return out;
+      if (!D) {
+        var did2 = s.mine && !taken.Mine ? "Mine" : idFor(s.name, taken); taken[did2] = 1;
+        D = { id: did2, name: s.name, short: s.name, person: (/^[aeiou]/i.test(s.name) ? "an " : "a ") + s.name.toLowerCase(), about: "", sources: [], rulings: null, why: {}, rules: [], aka: [key(s.name)], published: false };
+        if (s.mine) Object.assign(D, { person: "you", about: "Your own diet, written in the studio.", aka: ["my diet", "my lens", "me"] });
+        st.lenses.push(D); out.created.push(s.name + " (lens)");
+      }
+      D.base = B.id; out.changes.push([D.id, "base", B.id]);
+      D.allows = al;
+      D.allows.forEach(function (a) { out.changes.push([D.id, "allows", a]); });
+      av.forEach(function (a) {
+        if (D.rules.some(function (r) { return !r.fromBase && r.effect === "avoid" && r.target === a; })) return;
+        D.rules.push(Object.assign({ effect: "avoid", target: a, except: [], anyForm: true, why: "", sources: [], written: true }, sid ? { prov: sid } : {}));
+        out.changes.push([D.id, "avoid", a]);
+      });
     } else if (s.kind === "rule") {
       var L = null;
       st.lenses.forEach(function (x) { if (x.id === s.lens) L = x; });
       if (!L) {
-        var lid = idFor(s.lensName || "Lens", taken); taken[lid] = 1;
+        var lid = s.mine && !taken.Mine ? "Mine" : idFor(s.lensName || "Lens", taken); taken[lid] = 1;
         L = { id: lid, name: s.lensName, short: s.lensName, person: "someone on the " + s.lensName + " lens", about: "", sources: [], rulings: null, why: {}, rules: [], aka: [s.lensName.toLowerCase()], published: false };
+        if (s.mine) Object.assign(L, { person: "you", about: "Your own diet, written in the studio.", aka: ["my diet", "my lens", "me"] });
         st.lenses.push(L); out.created.push(s.lensName + " (lens)");
       }
       var exc = s.except.map(page);
+      if (exc.some(function (e) { return !e; })) return out;
       s.targets.forEach(function (t) {
         var tid = page(t);
+        if (!tid) return;
         if (s.effect === "allow") { L.allows = L.allows || []; if (L.allows.indexOf(tid) < 0) L.allows.push(tid); out.changes.push([L.id, "allows", tid]); return; }
         if (L.rules.some(function (r) { return r.effect === s.effect && r.target === tid && !r.with && !!r.anyForm === !!s.anyForm && (r.except || []).join() === exc.join(); })) return;
-        L.rules.push({ effect: s.effect, target: tid, except: exc, anyForm: s.anyForm, why: "", sources: source ? [source] : [], written: true });
+        L.rules.push(Object.assign({ effect: s.effect, target: tid, except: exc, anyForm: s.anyForm, why: "", sources: [], written: true }, sid ? { prov: sid } : {}));
         out.changes.push([L.id, s.effect, tid]);
       });
     }
     return out;
   }
 
-  // A thing in a question: one known concept, or a list of items ("potato, salt and sunflower oil")
-  function resolveThing(text, st) {
-    var ctx = makeContext(st), id = ctx.concept(text);
-    if (id) return { id: id };
-    var items = splitList(text).map(function (t) { return { text: t, id: ctx.concept(t) }; });
-    return items.length > 1 ? { items: items } : { unknown: clean(text) };
+  // ---------- reading an ingredient label ----------
+  // The rules follow SustainableShopping/ingredient-extraction (section finding, allergen sentences, additive codes,
+  // fail closed) and the Open Food Facts approach (a nested tree; "A and B" is checked against the known names).
+  // Function names: the 26 functional classes of Regulation (EC) No 1333/2008, Annex I.
+  var ROLES = ["sweetener", "colour", "preservative", "antioxidant", "carrier", "acid", "acidity regulator", "anti-caking agent",
+    "anti-foaming agent", "bulking agent", "emulsifier", "emulsifying salt", "firming agent", "flavour enhancer", "foaming agent",
+    "gelling agent", "glazing agent", "humectant", "modified starch", "packaging gas", "propellant", "raising agent", "sequestrant",
+    "stabiliser", "thickener", "flour treatment agent"];
+  function roleOf(s) {
+    var k = String(s).toLowerCase().replace(/\s+/g, " ").trim().replace(/\bcolor/g, "colour").replace(/\bflavor/g, "flavour")
+      .replace(/stabiliz/g, "stabilis").replace(/\banti ?caking/g, "anti-caking").replace(/\banti ?foaming/g, "anti-foaming");
+    var one = k.replace(/(salt|gas|agent|starch|regulator|enhancer)(?:e?s)$/, "$1").replace(/(?:ies)$/, "y").replace(/([^s])s$/, "$1");
+    return ROLES.indexOf(k) >= 0 ? k : ROLES.indexOf(one) >= 0 ? one : null;
+  }
+  var HEADING = /(?:^|\n)[ \t]*i?ngr[eé]d[il]ents?\b[ \t]*[:.\-]?/i;
+  var STOP = /\b(?:contains\s*:|may\s+(?:also\s+)?contain|allergen|allergy\s+advice|nutrition(?:al)?\s+(?:information|info|facts?|values?|declaration)|best\s+before|use\s+by|expiry|manufactured\s+(?:by|for|in)|mfd\b|marketed\s+by|packed\s+by|storage|store\s+(?:in|at)|net\s+(?:wt|weight|qty|quantity)|directions|how\s+to\s+use|fssai|customer\s+care)/i;
+  var CONTAINS_SENTENCE = /(?:^|\n|\.\s+)\s*contains\b(?!\s*(?:less|\d|one|two|:))/i;
+  var END_PERIOD = /(?<!\d)\.(?=[ \t]*(?:\n|$|\*))/;
+  var ALLERGEN = /\b(?:contains\s*:|may\s+(?:also\s+)?contain)[^.]{1,200}\.?|(?:^|(?<=\n)|(?<=\.\s))contains\b(?!\s*(?:less|\d))[^.]{1,200}\.?/gi;
+  var CODE = /^(ins|e)?\s*-?\s*(\d{3,4})\s*([a-z]?)\s*(?:\(\s*([ivx]+)\s*\))?$/i;
+  var PERCENT = /^(\d+(?:[.,]\d+)?)\s*%$/;
+  var LEAD = /^(?:(?:and|&|with)\s+|contains\s+(?:less\s+than\s+)?\d+(?:[.,]\d+)?\s*%\s*(?:or\s+less\s+)?(?:of\s*)?:?\s*|(?:less\s+than\s+)?\d+(?:[.,]\d+)?\s*%\s*or\s+less\s+of\s*:?\s*)/i;
+  var OPEN = "([{", CLOSE = ")]}", SEP = ",;•·●";
+
+  function codeText(s) {
+    var m = CODE.exec(clean(s));
+    return m ? (m[1] ? (m[1].toLowerCase() === "e" ? "E" : "INS ") : "") + m[2] + m[3].toLowerCase() + (m[4] ? "(" + m[4].toLowerCase() + ")" : "") : null;
+  }
+  function codeConcept(code, ctx) {
+    var m = CODE.exec(code), n = m[2] + m[3].toLowerCase();
+    return ctx.concept("E" + n) || ctx.concept("E" + m[2]) || ctx.concept("INS " + n) || null;
+  }
+  // printed text -> name: a word broken across lines with a hyphen is joined ("Malto-\ndextrin")
+  function nameText(s) { return clean(s.replace(/([A-Za-z])-[ \t]*\n[ \t]*([a-z])/g, "$1$2")).replace(/[*\s]+$/, ""); }
+
+  // One bracket level: items split by separators; a bracket group is read recursively. Returns {items, i} or {error}.
+  function scan(s, i, end, inside) {
+    var items = [], cur = { start: i, groups: [] };
+    for (; i < end; i++) {
+      var c = s.charAt(i);
+      if (OPEN.indexOf(c) >= 0) {
+        var r = scan(s, i + 1, end, true);
+        if (r.error) return r;
+        cur.groups.push({ start: i, end: r.i + 1, items: r.items });
+        i = r.i;
+      } else if (CLOSE.indexOf(c) >= 0) {
+        if (!inside) return { error: "A bracket closes that never opened, so the nesting cannot be read." };
+        cur.end = i; items.push(cur);
+        return { items: items, i: i };
+      } else if (SEP.indexOf(c) >= 0) {
+        cur.end = i; items.push(cur); cur = { start: i + 1, groups: [] };
+      }
+    }
+    if (inside) return { error: "A bracket does not close, so the list is cut off or the nesting cannot be read." };
+    cur.end = end; items.push(cur);
+    return { items: items, i: end };
   }
 
-  return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion,
-           makeContext: makeContext, apply: apply, resolveThing: resolveThing, idFor: idFor };
+  function readLabel(text, ctx) {
+    text = String(text || "");
+    var out = { ok: false, items: [], allergens: [], notRead: [] };
+    var h = HEADING.exec(text), b0 = h ? h.index + h[0].length : 0;
+    if (!h && /\n/.test(text.trim()) && !/[,;•·●]/.test(text)) { out.why = "No ingredient list found: there is no Ingredients heading and no commas between items."; return out; }
+    var body = text.slice(b0), b1 = body.length, why = "end";
+    [END_PERIOD, STOP, CONTAINS_SENTENCE, HEADING].forEach(function (rx) { var m = rx.exec(body); if (m && m.index < b1) { b1 = m.index; why = "stop"; } });
+    b1 += b0;
+    var head = h ? h.index : 0;
+    var am, rx = new RegExp(ALLERGEN.source, "gi"), after = text.slice(head);
+    while ((am = rx.exec(after))) {
+      var st0 = head + am.index, stText = am[0];
+      var lead = /^(?:contains\s*:?|may\s+(?:also\s+)?contain\s*(?:traces?\s+of\s*)?:?)\s*/i.exec(stText)[0].length;
+      var list = stText.slice(lead).replace(/[.\s]+$/, ""), base = st0 + lead, pos = 0;
+      out.allergens.push({ kind: /^may/i.test(stText) ? "may contain" : "contains", text: clean(stText), span: [st0, st0 + stText.length],
+        items: list.split(/\s*,\s*|\s+and\s+|\s*&\s*/i).filter(function (x) { return clean(x); }).map(function (x) {
+          var at = list.indexOf(x, pos); pos = at + x.length;
+          var sx = ctx.senses(clean(x));
+          return Object.assign({ text: clean(x), span: [base + at, base + at + x.length], id: ctx.concept(clean(x)) }, sx.length > 1 ? { senses: sx } : {});
+        }) });
+    }
+    var sec = text.slice(b0, b1);
+    if (!clean(sec)) { out.why = "No ingredient list found after the heading."; return out; }
+    if (why === "end" && /[,;\-([{&]\s*$/.test(sec)) { out.why = "The list is cut off: it ends with “" + sec.trim().slice(-1) + "”."; return out; }
+    var r = scan(text, b0, b1, false);
+    if (r.error) { out.why = r.error; return out; }
+    r.items.forEach(function (it) { item(text, it, ctx, out.notRead).forEach(function (n) { out.items.push(n); }); });
+    if (!out.items.length) { out.why = "No ingredient names found in the list."; return out; }
+    out.ok = true; out.section = [b0, b1]; out.heading = !!h;
+    return out;
+  }
+
+  // One raw item (start, end, bracket groups) -> one or more nodes ("A and B" may split)
+  function item(s, it, ctx, notRead) {
+    var a = it.start, b = it.end;
+    while (a < b && /[\s.,;:*\-&•·]/.test(s.charAt(a))) a++;
+    while (b > a && /[\s.,;:*•·]/.test(s.charAt(b - 1))) b--;
+    for (var k = 0; k < 2; k++) { var lm = LEAD.exec(s.slice(a, b)); if (lm && lm[0].length) a += lm[0].length; }
+    var groups = it.groups.filter(function (g) { return g.start >= a && g.end <= b; });
+    if (a >= b) return [];
+    // "and" or "&" outside brackets: split only after a bracket group, or when the ontology knows both parts
+    var outside = function (p) { return !groups.some(function (g) { return p >= g.start && p < g.end; }); };
+    var cuts = [], m, andRx = /\s+(?:and|&)\s+|\s*&\s*/gi, seg = s.slice(a, b), whole = ctx.concept(nameText(seg));
+    while ((m = andRx.exec(seg))) {
+      var p = a + m.index, q = p + m[0].length;
+      if (!outside(p) || p === a) continue;
+      var left = s.slice(cuts.length ? cuts[cuts.length - 1][1] : a, p), rest = s.slice(q, b);
+      var nextAnd = /\s+(?:and|&)\s+|\s*&\s*/i.exec(rest), right = nextAnd ? rest.slice(0, nextAnd.index) : rest;
+      var afterGroup = /[)\]}]\s*$/.test(left);
+      var known = ctx.concept(bare(left)) && ctx.concept(bare(right));
+      if (!whole && !/-\s*$/.test(left) && (afterGroup || known)) cuts.push([p, q]);
+    }
+    if (cuts.length) {
+      var parts = [], from = a;
+      cuts.forEach(function (c) { parts.push({ start: from, end: c[0], groups: groups }); from = c[1]; });
+      parts.push({ start: from, end: b, groups: groups });
+      return parts.reduce(function (acc, x) { return acc.concat(item(s, x, ctx, notRead)); }, []);
+    }
+    var node = node1(s, a, b, groups, ctx, notRead);
+    if (node && /\s(?:and|&)\s|&/i.test(node.text) && !whole) node.keptAnd = true;
+    return node ? [node] : [];
+  }
+  function bare(t) { return nameText(t.replace(/[(\[{][^)\]}]*[)\]}]/g, " ")).replace(/\s+\d+(?:[.,]\d+)?\s*%$/, ""); }
+
+  function node1(s, a, b, groups, ctx, notRead) {
+    // trailing bracket groups describe the item; a group followed by more words is part of the name
+    var trail = [], end = b;
+    for (var gi = groups.length - 1; gi >= 0; gi--) {
+      var g = groups[gi];
+      if (/^\s*$/.test(s.slice(g.end, end))) { trail.unshift(g); end = g.start; } else break;
+    }
+    var nameEnd = end;
+    while (nameEnd > a && /\s/.test(s.charAt(nameEnd - 1))) nameEnd--;
+    var name = nameText(s.slice(a, nameEnd));
+    var n = { text: name, span: [a, nameEnd], children: [], codes: [] };
+    // "Humectant: Glycerol"
+    var colon = s.slice(a, nameEnd).indexOf(":");
+    if (colon > 0 && roleOf(s.slice(a, a + colon))) {
+      var child = node1(s, a + colon + 1 + (s.slice(a + colon + 1).match(/^\s*/)[0].length), b, groups, ctx, notRead);
+      n = { text: nameText(s.slice(a, a + colon)), span: [a, a + colon], children: child ? [child] : [], codes: [], role: roleOf(s.slice(a, a + colon)) };
+      n.id = null; return n;
+    }
+    var asm = /\s+as\s+(?:an?\s+)?([a-z][a-z \-]+)$/i.exec(name);
+    if (asm && roleOf(asm[1])) { n.role = roleOf(asm[1]); n.text = name.slice(0, asm.index); n.span = [a, a + s.slice(a, nameEnd).search(/\s+as\s+(?:an?\s+)?[a-z][a-z \-]+$/i)]; }
+    var pm = /\s+(\d+(?:[.,]\d+)?)\s*%$/.exec(n.text);
+    if (pm) { n.percent = parseFloat(pm[1].replace(",", ".")); n.text = n.text.slice(0, pm.index); n.span[1] = a + s.slice(a, nameEnd).lastIndexOf(pm[1]) - 1; }
+    if (codeText(n.text)) n.codes.push(codeText(n.text));
+    if (!/[A-Za-z]{2}/.test(n.text) && !n.codes.length) { notRead.push({ text: clean(s.slice(a, b)), span: [a, b], why: "Not an ingredient name." }); return null; }
+    if (!n.role && roleOf(n.text)) n.role = roleOf(n.text);
+    trail.forEach(function (g) {
+      var inner = clean(s.slice(g.start + 1, g.end - 1)), pc = PERCENT.exec(inner);
+      if (pc) { n.percent = parseFloat(pc[1].replace(",", ".")); return; }
+      var raw = g.items.map(function (x) { return clean(s.slice(x.start, x.end)).replace(/^[,;\s]+|[,;.\s]+$/g, ""); }).filter(Boolean);
+      if (raw.length && raw.every(codeText)) { raw.forEach(function (x) { n.codes.push(codeText(x)); }); return; }
+      if (raw.length === 1 && roleOf(raw[0]) && !roleOf(n.text)) { n.role = roleOf(raw[0]); return; }
+      g.items.forEach(function (x) { item(s, x, ctx, notRead).forEach(function (c) { n.children.push(c); }); });
+    });
+    n.id = null;
+    if (n.codes.length) {
+      n.codeIds = []; n.codeUnknown = [];
+      n.codes.forEach(function (c) { var k = codeConcept(c, ctx); if (!k) n.codeUnknown.push(c); else if (n.codeIds.indexOf(k) < 0) n.codeIds.push(k); });
+      n.id = n.codeIds[0] || null;
+    }
+    if (!n.id) n.id = ctx.concept(n.text) || null;
+    if (!n.id && ctx.senses(n.text).length > 1) n.senses = ctx.senses(n.text);
+    return n;
+  }
+
+  // every printed name, parents before their sub-items
+  function labelNames(r) {
+    var out = [];
+    (function walk(ns) { ns.forEach(function (n) { out.push(n.text); walk(n.children); }); })(r.items || []);
+    return out;
+  }
+  // The pages a label adds for the reasoner: one product that contains every item the verdict rests on. Every additive
+  // code counts. A name the ontology does not know becomes an empty page, so the closed world makes it "check first":
+  // a parent with sub-items too (unless it is only a function name such as "Humectant"), and anything not read.
+  // "May contain" items become mayContain facts.
+  function labelPages(r, id, name) {
+    var label = { id: id, name: name, kind: "product", alt: [], text: "", src: [], facts: [] }, pages = [label], n = 0;
+    var unknown = function (text, senses) {
+      var u = { id: id + "Unknown" + n++, name: text, kind: "page", alt: [], text: "", src: [], facts: [] };
+      if (senses && senses.length > 1) u.oneOf = senses.slice();
+      pages.push(u); return u.id;
+    };
+    var add = function (rel, to) { if (!label.facts.some(function (f) { return f[0] === rel && f[1] === to; })) label.facts.push([rel, to]); };
+    (function walk(ns) {
+      ns.forEach(function (x) {
+        var ids = x.codeIds || [];
+        if (ids.length) { ids.forEach(function (k) { add("contains", k); }); (x.codeUnknown || []).forEach(function (c) { add("contains", unknown(x.text + " " + c)); }); }
+        else if (x.id) add("contains", x.id);
+        else if (!x.children.length || !x.role) add("contains", unknown(x.text, x.senses));
+        walk(x.children);
+      });
+    })(r.items || []);
+    (r.notRead || []).forEach(function (x) { add("contains", unknown(x.text)); });
+    (r.allergens || []).forEach(function (s) { s.items.forEach(function (x) { add(s.kind === "contains" ? "contains" : "mayContain", x.id || unknown(x.text, x.senses)); }); });
+    return pages;
+  }
+
+  // A thing in a question: one known concept, or a list read as a label ("potato, salt and sunflower oil")
+  function resolveThing(text, st) {
+    var ctx = makeContext(st), c = ctx.senses(text);
+    if (c.length === 1) return { id: c[0] };
+    if (c.length > 1) return { ambiguous: c, word: clean(text) };
+    var r = readLabel(text, ctx);
+    if (!r.ok || (r.items.length < 2 && !r.items.some(function (x) { return x.children.length; }))) return { unknown: clean(text) };
+    var items = [];
+    (function walk(ns) { ns.forEach(function (x) { if (x.children.length) { if (x.id) items.push({ text: x.text, id: x.id }); walk(x.children); } else items.push({ text: x.text, id: x.id }); }); })(r.items);
+    return { items: items, label: r };
+  }
+
+  function describeLens(s, ctx) {
+    var join = function (xs) { return xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1]; };
+    var word = function (t) { var c = ctx.kinds(t); return c.length > 1 ? t + " (" + c.length + " meanings, say which)" : c.length ? t : t + " (new to the ontology)"; };
+    var B = s.baseName || s.base, who = s.mine ? "your own diet" : "a new lens, " + s.name, v = s.mine ? "" : "s";
+    var a = s.allow.length ? "also eat" + v + " " + join(s.allow.map(word)) : "", n = s.avoid.length ? "avoid" + v + " " + join(s.avoid.map(word)) + " in any form" : "";
+    return "I read this as " + who + ": the " + B + " lens" + (a || n ? ", but " + (s.mine ? "you " : "it ") + [a, n].filter(Boolean).join(" and ") : ", as it is") + ".";
+  }
+
+  function describe(s, ctx) {
+    if (s && s.ok && s.kind === "lensdef") return describeLens(s, ctx);
+    if (!s || !s.ok || s.kind !== "rule") return "";
+    var join = function (xs) { return xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1]; };
+    var who = s.mine ? "your own diet" : s.lens ? "the " + s.lens + " lens" : "a new lens, " + s.lensName;
+    var items = s.targets.map(function (t) {
+      var c = ctx.senses(t);
+      return c.length > 1 ? t + " (" + c.length + " meanings, say which)" : c.length ? t : t + " (new to the ontology)";
+    });
+    var verb = s.effect === "avoid" ? "avoid " : s.effect === "caution" ? "check first for " : "allow ";
+    return "I read this as " + who + ": " + verb + join(items) + (s.anyForm ? ", and anything made from " + (items.length > 1 ? "them" : "it") : "") +
+      (s.except.length ? ", except " + join(s.except) : "") + ".";
+  }
+
+  return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
+           makeContext: makeContext, apply: apply, resolveThing: resolveThing, idFor: idFor,
+           readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;

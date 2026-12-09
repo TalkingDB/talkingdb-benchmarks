@@ -14,11 +14,13 @@ Can a reasoner that runs in your browser give exactly the diet verdicts an OWL r
 3. **Closed world.** An ingredient is veg under FSSAI only when every way it is obtained is allowed. When no way is known, the answer is "check first", never "suitable". The same holds for a word the ontology does not know.
 4. **Not shown: that every rule fits every family.** Each Jain and Strict Jain rule links its sources, and practice varies. For a lay Jain, guava is "check first"; for a strict Jain it is avoided (bahubija).
 5. **Plain words, read with fixed patterns.** Questions ("Can a Jain eat aloo bhujia?", "Is honey vegan?") and statements ("Dandelion is a root vegetable", "Jain diet allows ghee") are read with fixed sentence patterns, never guessed. A word the ontology does not know is reported as unknown, and a sentence that fits no pattern is shown as not understood, with a hint.
-6. **Not shown: label reading.** A list in a question ("Can a vegetarian eat wheat flour, butter and garlic powder?") matches ingredient names and their other names (aloo, besan, haldi) exactly. It reads ingredients only: no products, barcodes or brands are looked up.
+6. **Labels: read, ingredients only.** Paste an ingredient label into the question box. The reader finds the ingredients section, keeps brackets as a tree with percentages and INS or E codes, and reads "Contains" and "May contain" lines; it refuses front of pack text and a list cut off inside a bracket, and says why. On 12 labels (10 from the ingredient-extraction evaluation data, 2 OCR cases from image-to-text whose expected lists I wrote, see PROGRESS.md) it gets 153 of 163 expected names right (`node labels.mjs reader`), where the old list reader got 45. A "may contain" line gives Check first under any lens that does not clear the trace (decided 8 Dec 2026). No products, barcodes or brands are looked up.
+7. **More lenses, not published.** The 14 EU allergens (Regulation 1169/2011 Annex II, where "may contain" means check first, and so does an additive or a gelatin whose source the label does not state), two lenses together ("Can a Jain and nut free person eat almond?" says which lens decided), and your own lens in one sentence ("I do not eat onion or garlic"), read back before it is used. None of them counts in the 916. Custom lenses too: a published lens plus what it also eats or avoids, in a question ("Can a vegan with honey eat honey?"), as your own diet ("I am vegetarian but I eat eggs") or named in Write ("Beegan is vegan with honey."), and five named diets based on FSSAI vegetarian, each linked to its definition: pescatarian, pollotarian, lacto ovo, ovo and lacto vegetarian.
+8. **A source on every fact.** Seed format 2.4 records who wrote each fact and when. The steps show it, and the N3 download carries it as PROV-O. A word with two meanings is never picked by page order: the answer asks which one, unless both get the same verdict.
 
 ## How many facts each answer chains together
 
-Measured with `npm run multi-hop` on version 2.3: of the 916 published verdicts, **329 come with a chain of facts, and 142 of those chain 3 or more facts**. The longest chains 5.
+Measured with `npm run multi-hop` on seed 2.4 (the same counts as on 2.3): of the 916 published verdicts, **329 come with a chain of facts, and 142 of those chain 3 or more facts**. The longest chains 5.
 
 ![How many facts each answer chains together: 2 facts 187, 3 facts 53, 4 facts 63, 5 facts 26](images/multi-hop-chains.png)
 
@@ -63,7 +65,7 @@ npm install
 npm test
 ```
 
-You need Node 18 or later. Step 3 runs eyeling on the published ontology and prints 34 checks: the 916 verdicts, the stories below, and the sentences and questions from the goal document. Then `npm run multi-hop` recounts the chains above.
+You need Node 18 or later. Step 3 runs eyeling on the published ontology and prints 116 checks: the 916 verdicts, the stories below, the sentences and questions from the goal document, and the label reader, senses, sources, import proposals, lenses and custom lenses. Then `npm run multi-hop` recounts the chains above.
 
 ## Three stories to try
 
@@ -92,7 +94,11 @@ Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies
 | [index.html](index.html) | The studio: Ask, Write, Browse, Lenses and the knowledge graph. It embeds the three files below |
 | [onto-nl.js](onto-nl.js) | Reads statements and questions with fixed sentence patterns; anything else is reported, not guessed |
 | [onto-core.js](onto-core.js) | Turns pages and lenses into N3, and reads the reasoner's output back into verdicts with their steps |
-| [ontology-seed.json](ontology-seed.json) | The published ontology: 328 concepts, 789 facts, 4 lenses, with HermiT's 395 stored verdicts (every product, and every ingredient it flagged) |
+| [ontology-seed.json](ontology-seed.json) | The published ontology, format 2.4: 328 concepts, 789 facts, each pointing to a source entry (today all point to the seed entry, whose links were not checked fact by fact), 4 published lenses, 14 EU allergen lenses and 5 other diets (unpublished), with HermiT's 395 stored verdicts (every product, and every ingredient it flagged) |
+| [inline.mjs](inline.mjs) | Copies the three files above into index.html (`node inline.mjs`); `npm test` fails while they differ |
+| [labels.mjs](labels.mjs), [labels/label-set.json](labels/label-set.json) | Scores a label reader item by item on 12 labels (10 from ingredient-extraction, 2 from image-to-text); results in [results](results) |
+| [imports.mjs](imports.mjs), [imports/](imports) | Proposed imports from the INS and EU additive lists and the Open Food Facts taxonomies, kept apart until accepted; [imports/REVIEW.md](imports/REVIEW.md) lists each with its sources |
+| [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | Who the page is for, and the design system it follows |
 | [check_ontology.mjs](check_ontology.mjs) | The headless check behind `npm test` |
 | [multi_hop.mjs](multi_hop.mjs) | Counts the facts in each verdict's shortest chain (`npm run multi-hop`) |
 | [results/multi_hop.json](results/multi_hop.json) | Its output: the summary, and every verdict with its chain |
@@ -100,6 +106,6 @@ Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies
 
 ## Where the facts come from
 
-The Sustainable Shopping food ontology, version 2.3 (29 November 2026). It is hand curated. Every lens rule links its sources (FSSAI's Labelling and Display Regulations 2020, the Vegetarian and Vegan Societies, Wikipedia's lists of root vegetables, Jain texts), and so do 42 of the 84 classes; the other 42 have no source yet. HermiT 1.3.8 checked it. The 35 example products have generic names and no source. The "Download it (N3)" button in the graph view exports the whole ontology with its rules, and the file runs as it is in eyeling or the EYE reasoner.
+The Sustainable Shopping food ontology, version 2.3 (29 November 2026), carried into seed format 2.4 on 8 December 2026 with a source on every fact. It is hand curated. Every lens rule links its sources (FSSAI's Labelling and Display Regulations 2020, the Vegetarian and Vegan Societies, Wikipedia's lists of root vegetables, Jain texts, and EU Regulation 1169/2011 for the allergen lenses), and so do 42 of the 84 classes; the other 42 have no source yet. HermiT 1.3.8 checked it. The 35 example products have generic names and no source. The "Download it (N3)" button in the graph view exports the whole ontology with its rules, and the file runs as it is in eyeling or the EYE reasoner.
 
 Free to use under [AGPL-3.0](../LICENSE). If a verdict looks wrong, [open an issue](https://github.com/TalkingDB/talkingdb-benchmarks/issues/new) with the steps the page showed.

@@ -1,0 +1,4803 @@
+{
+"about": "A subset of the Open Food Facts ingredients and additives taxonomies, read by taxonomy id through the public taxonomy API. Only taxonomy entries, never products.",
+"additives": {
+"en:e1105": {
+"additives_classes": {
+"en": "en:preservative"
+},
+"name": {
+"en": "E1105 - Lysozyme"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q21114915"
+}
+},
+"en:e120": {
+"additives_classes": {
+"en": "en:colour"
+},
+"name": {
+"en": "E120 - Cochineal"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+},
+"wikidata": {
+"en": "Q416860"
+}
+},
+"en:e153": {
+"name": {
+"en": "E153 - Vegetable carbon"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q59557415"
+}
+},
+"en:e160a": {
+"additives_classes": {
+"en": "en:colour"
+},
+"name": {
+"en": "E160a - carotene"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q190156"
+}
+},
+"en:e270": {
+"name": {
+"en": "E270 - Lactic acid"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q56626856"
+}
+},
+"en:e300": {
+"additives_classes": {
+"en": "en:antioxidant, en:sequestrant"
+},
+"name": {
+"en": "E300 - Ascorbic acid"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q193598"
+}
+},
+"en:e322": {
+"additives_classes": {
+"en": "en:antioxidant, en:emulsifier"
+},
+"name": {
+"en": "E322 - Lecithins"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q241595"
+}
+},
+"en:e330": {
+"additives_classes": {
+"en": "en:antioxidant, en:sequestrant"
+},
+"name": {
+"en": "E330 - Citric acid"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q159683"
+}
+},
+"en:e407": {
+"additives_classes": {
+"en": "en:carrier, en:emulsifier, en:humectant, en:stabiliser, en:thickener"
+},
+"name": {
+"en": "E407 - Carrageenan"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q421991"
+}
+},
+"en:e412": {
+"additives_classes": {
+"en": "en:emulsifier, en:stabiliser, en:thickener"
+},
+"name": {
+"en": "E412 - Guar gum"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q422071"
+}
+},
+"en:e440": {
+"additives_classes": {
+"en": "en:emulsifier, en:stabiliser, en:thickener"
+},
+"name": {
+"en": "E440 - Pectins"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q188154"
+}
+},
+"en:e441": {
+"name": {
+"en": "E441 - Superglycerinated hydrogenated rapeseed oil"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:e471": {
+"additives_classes": {
+"en": "en:emulsifier, en:stabiliser"
+},
+"name": {
+"en": "E471 - Mono- and diglycerides of fatty acids"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q416711"
+}
+},
+"en:e500": {
+"additives_classes": {
+"en": "en:stabiliser, en:thickener"
+},
+"name": {
+"en": "E500 - Sodium carbonates"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q190227"
+}
+},
+"en:e503": {
+"name": {
+"en": "E503 - Ammonium carbonates"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q204873"
+}
+},
+"en:e542": {
+"additives_classes": {
+"en": "en:emulsifier, en:humectant"
+},
+"name": {
+"en": "E542 - Bone phosphate"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+},
+"wikidata": {
+"en": "Q18967189"
+}
+},
+"en:e621": {
+"additives_classes": {
+"en": "en:flavour-enhancer"
+},
+"name": {
+"en": "E621 - Monosodium glutamate"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q179678"
+}
+},
+"en:e627": {
+"name": {
+"en": "E627 - Disodium guanylate"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q905776"
+}
+},
+"en:e631": {
+"name": {
+"en": "E631 - Disodium inosinate"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q905782"
+}
+},
+"en:e635": {
+"name": {
+"en": "E635 - Disodium 5'-ribonucleotide"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q18967210"
+}
+},
+"en:e901": {
+"additives_classes": {
+"en": "en:carrier, en:emulsifier, en:stabiliser, en:thickener"
+},
+"name": {
+"en": "E901 - white and yellow beeswax"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q143739"
+}
+},
+"en:e904": {
+"name": {
+"en": "E904 - Shellac"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+},
+"wikidata": {
+"en": "Q429659"
+}
+},
+"en:e913": {
+"name": {
+"en": "E913 - Lanolin"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q911098"
+}
+},
+"en:e920": {
+"name": {
+"en": "E920 - l-cysteine"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q186474"
+}
+},
+"en:e955": {
+"additives_classes": {
+"en": "en:sweetener"
+},
+"name": {
+"en": "E955 - Sucralose"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q410209"
+}
+},
+"en:e966": {
+"additives_classes": {
+"en": "en:emulsifier, en:sweetener, en:thickener"
+},
+"name": {
+"en": "E966 - Lactitol"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q415020"
+}
+}
+},
+"asked": {
+"Agar agar": [
+"en:agar-agar"
+],
+"Ajwain": [
+"en:ajwain"
+],
+"Almond": [
+"en:almond"
+],
+"Amaranth flour": [
+"en:amaranth-flour"
+],
+"Apple": [
+"en:apple"
+],
+"Arracacha": [
+"en:arracacha"
+],
+"Arrowhead": [
+"en:arrowhead"
+],
+"Arrowroot": [
+"en:arrowroot"
+],
+"Austral bracken root": [
+"en:austral-bracken-root"
+],
+"Baking soda (INS 500)": [
+"en:baking-soda"
+],
+"Banana": [
+"en:banana"
+],
+"Barley": [
+"en:barley"
+],
+"Barnyard millet": [
+"en:barnyard-millet"
+],
+"Beef gelatin": [
+"en:beef-gelatin"
+],
+"Beeswax (INS 901)": [
+"en:beeswax"
+],
+"Beetroot": [
+"en:beetroot"
+],
+"Bigeye tuna": [
+"en:bigeye-tuna"
+],
+"Black cumin root (Bunium persicum)": [
+"en:black-cumin-root"
+],
+"Black pepper": [
+"en:black-pepper"
+],
+"Black salsify": [
+"en:black-salsify"
+],
+"Black salt": [
+"en:black-salt"
+],
+"Blue camas": [
+"en:blue-camas",
+"en:blue-cama"
+],
+"Bottle gourd": [
+"en:bottle-gourd"
+],
+"Breadroot": [
+"en:breadroot"
+],
+"Brinjal": [
+"en:brinjal"
+],
+"Buckwheat flour": [
+"en:buckwheat-flour"
+],
+"Burdock root": [
+"en:burdock-root"
+],
+"Bush carrot": [
+"en:bush-carrot"
+],
+"Butter": [
+"en:butter"
+],
+"Buttermilk": [
+"en:buttermilk"
+],
+"Cabbage": [
+"en:cabbage"
+],
+"Canna": [
+"en:canna"
+],
+"Capsicum": [
+"en:capsicum"
+],
+"Cardamom": [
+"en:cardamom"
+],
+"Carmine (INS 120)": [
+"en:carmine"
+],
+"Carrot": [
+"en:carrot"
+],
+"Cashew": [
+"en:cashew"
+],
+"Cassava (tapioca root)": [
+"en:cassava"
+],
+"Cattail": [
+"en:cattail"
+],
+"Celeriac": [
+"en:celeriac"
+],
+"Chana dal": [
+"en:chana-dal"
+],
+"Chicken": [
+"en:chicken"
+],
+"Chickpea flour": [
+"en:chickpea-flour"
+],
+"Chinese artichoke": [
+"en:chinese-artichoke"
+],
+"Chinese water chestnut": [
+"en:chinese-water-chestnut"
+],
+"Chinese yam": [
+"en:chinese-yam"
+],
+"Cinnamon": [
+"en:cinnamon"
+],
+"Clove": [
+"en:clove"
+],
+"Cocoa": [
+"en:cocoa"
+],
+"Coconut": [
+"en:coconut"
+],
+"Coconut oil": [
+"en:coconut-oil"
+],
+"Coffee": [
+"en:coffee"
+],
+"Colocasia": [
+"en:colocasia"
+],
+"Compounded asafoetida": [
+"en:compounded-asafoetida"
+],
+"Condensed milk": [
+"en:condensed-milk"
+],
+"Cooking wine": [
+"en:cooking-wine"
+],
+"Coriander leaves": [
+"en:coriander-leaves",
+"en:coriander-leave"
+],
+"Coriander powder": [
+"en:coriander-powder"
+],
+"Corn starch": [
+"en:corn-starch"
+],
+"Cream": [
+"en:cream"
+],
+"Cucumber": [
+"en:cucumber"
+],
+"Cumin": [
+"en:cumin"
+],
+"Curd": [
+"en:curd"
+],
+"Dandelion leaf": [
+"en:dandelion-leaf"
+],
+"Dandelion root": [
+"en:dandelion-root"
+],
+"Dates": [
+"en:dates",
+"en:date"
+],
+"Daylily tuber": [
+"en:daylily-tuber"
+],
+"Desert yam": [
+"en:desert-yam"
+],
+"Dry ginger powder": [
+"en:dry-ginger-powder"
+],
+"Dry mango powder": [
+"en:dry-mango-powder"
+],
+"E120": [
+"en:e120"
+],
+"E322": [
+"en:e322"
+],
+"E412": [
+"en:e412"
+],
+"E440": [
+"en:e440"
+],
+"E471": [
+"en:e471"
+],
+"E901": [
+"en:e901"
+],
+"E904": [
+"en:e904"
+],
+"E955": [
+"en:e955"
+],
+"Earthnut pea": [
+"en:earthnut-pea"
+],
+"Eddoe": [
+"en:eddoe"
+],
+"Egg": [
+"en:egg"
+],
+"Elephant foot yam": [
+"en:elephant-foot-yam"
+],
+"Emulsifier INS 322 (lecithin, source not stated)": [
+"en:emulsifier-ins-322"
+],
+"Enset": [
+"en:enset"
+],
+"Fenugreek leaves": [
+"en:fenugreek-leaves",
+"en:fenugreek-leave"
+],
+"Fenugreek seed": [
+"en:fenugreek-seed"
+],
+"Fig": [
+"en:fig"
+],
+"Finger millet": [
+"en:finger-millet"
+],
+"Fox nut": [
+"en:fox-nut"
+],
+"Fresh ginger": [
+"en:fresh-ginger"
+],
+"Fresh turmeric root": [
+"en:fresh-turmeric-root"
+],
+"Galangal": [
+"en:galangal"
+],
+"Garam masala": [
+"en:garam-masala"
+],
+"Garlic": [
+"en:garlic"
+],
+"Garlic powder": [
+"en:garlic-powder"
+],
+"Gelatin (source not stated)": [
+"en:gelatin"
+],
+"Ghee": [
+"en:ghee"
+],
+"Ginseng": [
+"en:ginseng"
+],
+"Glucose syrup": [
+"en:glucose-syrup"
+],
+"Green chilli": [
+"en:green-chilli"
+],
+"Groundnut oil": [
+"en:groundnut-oil"
+],
+"Guar gum (INS 412)": [
+"en:guar-gum"
+],
+"Guava": [
+"en:guava"
+],
+"Hog potato": [
+"en:hog-potato"
+],
+"Honey": [
+"en:honey"
+],
+"Horseradish": [
+"en:horseradish"
+],
+"Jaggery": [
+"en:jaggery"
+],
+"Japanese potato": [
+"en:japanese-potato"
+],
+"Jerusalem artichoke": [
+"en:jerusalem-artichoke"
+],
+"Jicama": [
+"en:jicama"
+],
+"Kembili": [
+"en:kembili"
+],
+"Khoya": [
+"en:khoya"
+],
+"Kidney beans": [
+"en:kidney-beans",
+"en:kidney-bean"
+],
+"King mackerel": [
+"en:king-mackerel"
+],
+"Konjac": [
+"en:konjac"
+],
+"Lard": [
+"en:lard"
+],
+"Lemon": [
+"en:lemon"
+],
+"Lotus stem": [
+"en:lotus-stem"
+],
+"Maca": [
+"en:maca"
+],
+"Maize flour": [
+"en:maize-flour"
+],
+"Malanga": [
+"en:malanga"
+],
+"Mango": [
+"en:mango"
+],
+"Mascarpone": [
+"en:mascarpone"
+],
+"Mashua": [
+"en:mashua"
+],
+"Mauka": [
+"en:mauka"
+],
+"Milk": [
+"en:milk"
+],
+"Milk powder": [
+"en:milk-powder"
+],
+"Mono and diglycerides (INS 471)": [
+"en:mono-and-diglycerides",
+"en:mono-and-diglyceride"
+],
+"Moong dal": [
+"en:moong-dal"
+],
+"Murnong": [
+"en:murnong"
+],
+"Mushroom": [
+"en:mushroom"
+],
+"Mustard oil": [
+"en:mustard-oil"
+],
+"Mustard seed": [
+"en:mustard-seed"
+],
+"Mutton (goat)": [
+"en:mutton"
+],
+"Nagaimo": [
+"en:nagaimo"
+],
+"Native ginger": [
+"en:native-ginger"
+],
+"New Zealand yam": [
+"en:new-zealand-yam"
+],
+"Oats": [
+"en:oats",
+"en:oat"
+],
+"Oca": [
+"en:oca"
+],
+"Okra": [
+"en:okra"
+],
+"Onion": [
+"en:onion"
+],
+"Onion powder": [
+"en:onion-powder"
+],
+"PHVO": [
+"en:phvo"
+],
+"Palm oil": [
+"en:palm-oil"
+],
+"Paneer": [
+"en:paneer"
+],
+"Parsley root": [
+"en:parsley-root"
+],
+"Parsnip": [
+"en:parsnip"
+],
+"Peanut": [
+"en:peanut"
+],
+"Pearl millet": [
+"en:pearl-millet"
+],
+"Pectin (INS 440)": [
+"en:pectin"
+],
+"Pignut": [
+"en:pignut"
+],
+"Pomegranate": [
+"en:pomegranate"
+],
+"Pork": [
+"en:pork"
+],
+"Pork gelatin": [
+"en:pork-gelatin"
+],
+"Potato": [
+"en:potato"
+],
+"Prawn": [
+"en:prawn"
+],
+"Processed cheese (animal rennet)": [
+"en:processed-cheese"
+],
+"Pumpkin": [
+"en:pumpkin"
+],
+"Radish": [
+"en:radish"
+],
+"Raisins": [
+"en:raisins",
+"en:raisin"
+],
+"Red chilli powder": [
+"en:red-chilli-powder"
+],
+"Refined wheat flour": [
+"en:refined-wheat-flour"
+],
+"Rengarenga": [
+"en:rengarenga"
+],
+"Rock salt": [
+"en:rock-salt"
+],
+"Rohu": [
+"en:rohu"
+],
+"Rum": [
+"en:rum"
+],
+"Rutabaga": [
+"en:rutabaga"
+],
+"Sabudana (tapioca pearls)": [
+"en:sabudana"
+],
+"Salmon": [
+"en:salmon"
+],
+"Salsify": [
+"en:salsify"
+],
+"Salt": [
+"en:salt"
+],
+"Sardine": [
+"en:sardine"
+],
+"Semolina": [
+"en:semolina"
+],
+"Sesame": [
+"en:sesame"
+],
+"Shellac (INS 904)": [
+"en:shellac"
+],
+"Skirret": [
+"en:skirret"
+],
+"Sorghum": [
+"en:sorghum"
+],
+"Soy lecithin (INS 322, soy)": [
+"en:soy-lecithin"
+],
+"Soybean": [
+"en:soybean"
+],
+"Spinach": [
+"en:spinach"
+],
+"Stevia": [
+"en:stevia"
+],
+"Sucralose (INS 955)": [
+"en:sucralose"
+],
+"Sugar": [
+"en:sugar"
+],
+"Sunflower oil": [
+"en:sunflower-oil"
+],
+"Sweet potato": [
+"en:sweet-potato"
+],
+"Swordfish": [
+"en:swordfish"
+],
+"Tea": [
+"en:tea"
+],
+"Ti": [
+"en:ti"
+],
+"Tigernut": [
+"en:tigernut"
+],
+"Tomato": [
+"en:tomato"
+],
+"Turmeric powder": [
+"en:turmeric-powder"
+],
+"Turnip": [
+"en:turnip"
+],
+"Ulluku": [
+"en:ulluku"
+],
+"Urad dal": [
+"en:urad-dal"
+],
+"Vanaspati (partially hydrogenated vegetable oil)": [
+"en:vanaspati"
+],
+"Water caltrop flour": [
+"en:water-caltrop-flour"
+],
+"Waterlily root": [
+"en:waterlily-root"
+],
+"Watermelon": [
+"en:watermelon"
+],
+"Wheat flour": [
+"en:wheat-flour"
+],
+"Whey protein concentrate": [
+"en:whey-protein-concentrate"
+],
+"White rice": [
+"en:white-rice"
+],
+"Yacon": [
+"en:yacon"
+],
+"Yam (Dioscorea)": [
+"en:yam"
+],
+"Yeast": [
+"en:yeast"
+],
+"Yeast extract": [
+"en:yeast-extract"
+],
+"Yellow lily yam": [
+"en:yellow-lily-yam"
+],
+"aam": [
+"en:aam"
+],
+"acidity regulator": [
+"en:acidity-regulator"
+],
+"added flavours": [
+"en:added-flavours",
+"en:added-flavour"
+],
+"adrak": [
+"en:adrak"
+],
+"all purpose flour": [
+"en:all-purpose-flour"
+],
+"aloo": [
+"en:aloo"
+],
+"amchur": [
+"en:amchur"
+],
+"amrood": [
+"en:amrood"
+],
+"anar": [
+"en:anar"
+],
+"anda": [
+"en:anda"
+],
+"anjeer": [
+"en:anjeer"
+],
+"antioxidant": [
+"en:antioxidant"
+],
+"arbi": [
+"en:arbi"
+],
+"ascorbic acid": [
+"en:ascorbic-acid"
+],
+"atta": [
+"en:atta"
+],
+"aubergine": [
+"en:aubergine"
+],
+"bacterial cultures": [
+"en:bacterial-cultures",
+"en:bacterial-culture"
+],
+"badam": [
+"en:badam"
+],
+"baingan": [
+"en:baingan"
+],
+"bajra": [
+"en:bajra"
+],
+"bakra": [
+"en:bakra"
+],
+"bell pepper": [
+"en:bell-pepper"
+],
+"besan": [
+"en:besan"
+],
+"bha": [
+"en:bha"
+],
+"bhein": [
+"en:bhein"
+],
+"bhindi": [
+"en:bhindi"
+],
+"bht": [
+"en:bht"
+],
+"black gram": [
+"en:black-gram"
+],
+"bovine gelatin": [
+"en:bovine-gelatin"
+],
+"bulrush": [
+"en:bulrush"
+],
+"bush potato": [
+"en:bush-potato"
+],
+"cacao": [
+"en:cacao"
+],
+"carom seeds": [
+"en:carom-seeds",
+"en:carom-seed"
+],
+"carrageenan": [
+"en:carrageenan"
+],
+"celery": [
+"en:celery"
+],
+"chaas": [
+"en:chaas",
+"en:chaa"
+],
+"chago": [
+"en:chago"
+],
+"chai patti": [
+"en:chai-patti"
+],
+"chawal": [
+"en:chawal"
+],
+"cheeni": [
+"en:cheeni"
+],
+"chhachh": [
+"en:chhachh"
+],
+"chicken broth": [
+"en:chicken-broth"
+],
+"china grass": [
+"en:china-grass",
+"en:china-gras"
+],
+"chufa": [
+"en:chufa"
+],
+"chukandar": [
+"en:chukandar"
+],
+"citric acid": [
+"en:citric-acid"
+],
+"clarified butter": [
+"en:clarified-butter"
+],
+"cochineal": [
+"en:cochineal"
+],
+"contains permitted natural colour": [
+"en:contains-permitted-natural-colour"
+],
+"cooked chicken": [
+"en:cooked-chicken"
+],
+"corn flour": [
+"en:corn-flour"
+],
+"cottage cheese": [
+"en:cottage-cheese"
+],
+"crosne": [
+"en:crosne"
+],
+"dahi": [
+"en:dahi"
+],
+"daikon": [
+"en:daikon"
+],
+"dalchini": [
+"en:dalchini"
+],
+"dalda": [
+"en:dalda"
+],
+"dandelion greens": [
+"en:dandelion-greens",
+"en:dandelion-green"
+],
+"dark chocolate paste": [
+"en:dark-chocolate-paste"
+],
+"dazo": [
+"en:dazo"
+],
+"degermed yellow cornmeal": [
+"en:degermed-yellow-cornmeal"
+],
+"dhania powder": [
+"en:dhania-powder"
+],
+"disodium guanylate": [
+"en:disodium-guanylate"
+],
+"disodium inosinate": [
+"en:disodium-inosinate"
+],
+"doodh": [
+"en:doodh"
+],
+"dudhi": [
+"en:dudhi"
+],
+"edible vegetable oil": [
+"en:edible-vegetable-oil"
+],
+"eggplant": [
+"en:eggplant"
+],
+"eggs": [
+"en:eggs",
+"en:egg"
+],
+"elaichi": [
+"en:elaichi"
+],
+"emulsifier": [
+"en:emulsifier"
+],
+"enriched unbleached flour wheat flour": [
+"en:enriched-unbleached-flour-wheat-flour"
+],
+"enriched wheat flour": [
+"en:enriched-wheat-flour"
+],
+"fat-reduced cocua powder": [
+"en:fat-reduced-cocua-powder"
+],
+"flavor": [
+"en:flavor"
+],
+"flavouring": [
+"en:flavouring"
+],
+"flour treatment agent": [
+"en:flour-treatment-agent"
+],
+"fortified wheat flour": [
+"en:fortified-wheat-flour"
+],
+"gajar": [
+"en:gajar"
+],
+"gelatine": [
+"en:gelatine"
+],
+"gram flour": [
+"en:gram-flour"
+],
+"green gram": [
+"en:green-gram"
+],
+"groundnut": [
+"en:groundnut"
+],
+"gur": [
+"en:gur"
+],
+"haldi": [
+"en:haldi"
+],
+"hara dhania": [
+"en:hara-dhania"
+],
+"hari mirch": [
+"en:hari-mirch"
+],
+"hazelnuts": [
+"en:hazelnuts",
+"en:hazelnut"
+],
+"high fructose corn syrup": [
+"en:high-fructose-corn-syrup"
+],
+"hing": [
+"en:hing"
+],
+"honey powder": [
+"en:honey-powder"
+],
+"humectant": [
+"en:humectant"
+],
+"hydrolyzed soy protein": [
+"en:hydrolyzed-soy-protein"
+],
+"interesterified soybean oil": [
+"en:interesterified-soybean-oil"
+],
+"invert sugar syrup": [
+"en:invert-sugar-syrup"
+],
+"iodised salt": [
+"en:iodised-salt"
+],
+"jau": [
+"en:jau"
+],
+"jeera": [
+"en:jeera"
+],
+"jhinga": [
+"en:jhinga"
+],
+"jimikand": [
+"en:jimikand"
+],
+"jowar": [
+"en:jowar"
+],
+"kachi haldi": [
+"en:kachi-haldi"
+],
+"kaddu": [
+"en:kaddu"
+],
+"kaju": [
+"en:kaju"
+],
+"kala namak": [
+"en:kala-namak"
+],
+"kali mirch": [
+"en:kali-mirch"
+],
+"kamal kakdi": [
+"en:kamal-kakdi"
+],
+"kanda": [
+"en:kanda"
+],
+"kappa": [
+"en:kappa"
+],
+"kela": [
+"en:kela"
+],
+"khajoor": [
+"en:khajoor"
+],
+"khameer": [
+"en:khameer"
+],
+"kheera": [
+"en:kheera"
+],
+"khumb": [
+"en:khumb"
+],
+"kishmish": [
+"en:kishmish"
+],
+"kumara": [
+"en:kumara"
+],
+"kuttu ka atta": [
+"en:kuttu-ka-atta"
+],
+"lac": [
+"en:lac"
+],
+"lady finger": [
+"en:lady-finger"
+],
+"lal mirch": [
+"en:lal-mirch"
+],
+"lauki": [
+"en:lauki"
+],
+"laung": [
+"en:laung"
+],
+"leavening baking soda": [
+"en:leavening-baking-soda"
+],
+"lecithin": [
+"en:lecithin"
+],
+"lehsun": [
+"en:lehsun"
+],
+"lehsun powder": [
+"en:lehsun-powder"
+],
+"liquid glucose": [
+"en:liquid-glucose"
+],
+"lotus root": [
+"en:lotus-root"
+],
+"maida": [
+"en:maida"
+],
+"makai starch": [
+"en:makai-starch"
+],
+"makhan": [
+"en:makhan"
+],
+"makhana": [
+"en:makhana"
+],
+"makki ka atta": [
+"en:makki-ka-atta"
+],
+"malai": [
+"en:malai"
+],
+"malted barley flour": [
+"en:malted-barley-flour"
+],
+"maltodextrin": [
+"en:maltodextrin"
+],
+"mango pulp": [
+"en:mango-pulp"
+],
+"manioc": [
+"en:manioc"
+],
+"mathi": [
+"en:mathi"
+],
+"mawa": [
+"en:mawa"
+],
+"meetha soda": [
+"en:meetha-soda"
+],
+"methi dana": [
+"en:methi-dana"
+],
+"methi leaves": [
+"en:methi-leaves",
+"en:methi-leave"
+],
+"milk protein concentrate": [
+"en:milk-protein-concentrate"
+],
+"milk solids": [
+"en:milk-solids",
+"en:milk-solid"
+],
+"modified corn starch": [
+"en:modified-corn-starch"
+],
+"monosodium glutamate": [
+"en:monosodium-glutamate"
+],
+"mooli": [
+"en:mooli"
+],
+"moongphali": [
+"en:moongphali"
+],
+"moongphali tel": [
+"en:moongphali-tel"
+],
+"mountain yam": [
+"en:mountain-yam"
+],
+"murgh": [
+"en:murgh"
+],
+"nachni": [
+"en:nachni"
+],
+"namak": [
+"en:namak"
+],
+"nariyal": [
+"en:nariyal"
+],
+"nariyal tel": [
+"en:nariyal-tel"
+],
+"natural": [
+"en:natural"
+],
+"natural and artifical flavour": [
+"en:natural-and-artifical-flavour"
+],
+"natural flavor": [
+"en:natural-flavor"
+],
+"niacin": [
+"en:niacin"
+],
+"nimbu": [
+"en:nimbu"
+],
+"noodles": [
+"en:noodles",
+"en:noodle"
+],
+"palak": [
+"en:palak"
+],
+"palmolein": [
+"en:palmolein"
+],
+"parsley": [
+"en:parsley"
+],
+"patta gobhi": [
+"en:patta-gobhi"
+],
+"phool makhana": [
+"en:phool-makhana"
+],
+"pork fat": [
+"en:pork-fat"
+],
+"potassium chloride": [
+"en:potassium-chloride"
+],
+"potassium sorbate": [
+"en:potassium-sorbate"
+],
+"prairie turnip": [
+"en:prairie-turnip"
+],
+"preservative": [
+"en:preservative"
+],
+"protein blend": [
+"en:protein-blend"
+],
+"pyaaz": [
+"en:pyaaz"
+],
+"pyaaz powder": [
+"en:pyaaz-powder"
+],
+"ragi": [
+"en:ragi"
+],
+"rai": [
+"en:rai"
+],
+"raising agent": [
+"en:raising-agent"
+],
+"raising agents": [
+"en:raising-agents",
+"en:raising-agent"
+],
+"rajgira ka atta": [
+"en:rajgira-ka-atta"
+],
+"rajma": [
+"en:rajma"
+],
+"rava": [
+"en:rava"
+],
+"reduced iron": [
+"en:reduced-iron"
+],
+"riboflavin": [
+"en:riboflavin"
+],
+"roasted peanuts": [
+"en:roasted-peanuts",
+"en:roasted-peanut"
+],
+"rosemary pact": [
+"en:rosemary-pact"
+],
+"sago": [
+"en:sago"
+],
+"samak": [
+"en:samak"
+],
+"sarson": [
+"en:sarson"
+],
+"sarson ka tel": [
+"en:sarson-ka-tel"
+],
+"saunth": [
+"en:saunth"
+],
+"seasoning": [
+"en:seasoning"
+],
+"seb": [
+"en:seb"
+],
+"sendha namak": [
+"en:sendha-namak"
+],
+"shahad": [
+"en:shahad"
+],
+"shakarkandi": [
+"en:shakarkandi"
+],
+"shimla mirch": [
+"en:shimla-mirch"
+],
+"silicon dioxide": [
+"en:silicon-dioxide"
+],
+"singhara atta": [
+"en:singhara-atta"
+],
+"skim milk powder": [
+"en:skim-milk-powder"
+],
+"sodium acid pyrophosphate": [
+"en:sodium-acid-pyrophosphate"
+],
+"sodium bicarbonate": [
+"en:sodium-bicarbonate"
+],
+"sodium citrate": [
+"en:sodium-citrate"
+],
+"sonth": [
+"en:sonth"
+],
+"sooji": [
+"en:sooji"
+],
+"soy": [
+"en:soy"
+],
+"soya": [
+"en:soya"
+],
+"soya lecithin": [
+"en:soya-lecithin"
+],
+"soybean oil": [
+"en:soybean-oil"
+],
+"split bengal gram": [
+"en:split-bengal-gram"
+],
+"sugars": [
+"en:sugars",
+"en:sugar"
+],
+"sunchoke": [
+"en:sunchoke"
+],
+"suran": [
+"en:suran"
+],
+"table salt": [
+"en:table-salt"
+],
+"tamatar": [
+"en:tamatar"
+],
+"tannia": [
+"en:tannia"
+],
+"tapioca": [
+"en:tapioca"
+],
+"tapioca root": [
+"en:tapioca-root"
+],
+"tarbooz": [
+"en:tarbooz"
+],
+"taro": [
+"en:taro"
+],
+"thiamin mononitrate": [
+"en:thiamin-mononitrate"
+],
+"til": [
+"en:til"
+],
+"tipsin": [
+"en:tipsin"
+],
+"tolic acid": [
+"en:tolic-acid"
+],
+"tree nuts": [
+"en:tree-nuts",
+"en:tree-nut"
+],
+"turmeric": [
+"en:turmeric"
+],
+"ulluco": [
+"en:ulluco"
+],
+"vanilla lily": [
+"en:vanilla-lily"
+],
+"vegetable oil": [
+"en:vegetable-oil"
+],
+"vrat ke chawal": [
+"en:vrat-ke-chawal"
+],
+"wapato": [
+"en:wapato"
+],
+"water": [
+"en:water"
+],
+"water chestnut flour": [
+"en:water-chestnut-flour"
+],
+"wheat": [
+"en:wheat"
+],
+"wheat starch": [
+"en:wheat-starch"
+],
+"whole milk": [
+"en:whole-milk"
+],
+"wholemeal wheat flour": [
+"en:wholemeal-wheat-flour"
+],
+"yam daisy": [
+"en:yam-daisy"
+],
+"yautia": [
+"en:yautia"
+],
+"yogurt": [
+"en:yogurt"
+],
+"yuca": [
+"en:yuca"
+]
+},
+"fetched": "2026-12-08",
+"ingredients": {
+"en:acidity-regulator": {
+"name": {
+"en": "Acidity regulator"
+},
+"wikidata": {
+"en": "Q898753"
+}
+},
+"en:added-sugar": {
+"name": {
+"en": "added sugar"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:ajwain": {
+"name": {
+"en": "ajwain"
+},
+"parents": [
+"en:spice"
+]
+},
+"en:alcohol": {
+"name": {
+"en": "alcohol"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:almond": {
+"name": {
+"en": "almond"
+},
+"parents": [
+"en:tree-nut"
+],
+"wikidata": {
+"en": "Q184357"
+}
+},
+"en:amaranth-flour": {
+"name": {
+"en": "amaranth flour"
+},
+"parents": [
+"en:cereal-flour",
+"en:e123"
+]
+},
+"en:amchur": {
+"name": {
+"en": "amchur"
+},
+"parents": [
+"en:spice"
+]
+},
+"en:animal": {
+"name": {
+"en": "animal"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+}
+},
+"en:animal-fat": {
+"name": {
+"en": "animal fat"
+},
+"parents": [
+"en:fat"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+},
+"wikidata": {
+"en": "Q1423543"
+}
+},
+"en:animal-protein": {
+"name": {
+"en": "animal protein"
+},
+"parents": [
+"en:protein"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "maybe"
+}
+},
+"en:antioxidant": {
+"name": {
+"en": "Antioxidant"
+},
+"wikidata": {
+"en": "Q133948"
+}
+},
+"en:apple": {
+"name": {
+"en": "apple"
+},
+"parents": [
+"en:malaceous-fruit"
+],
+"wikidata": {
+"en": "Q89"
+}
+},
+"en:arrowhead": {
+"name": {
+"en": "arrowhead"
+},
+"parents": [
+"en:vegetable"
+]
+},
+"en:arrowroot": {
+"name": {
+"en": "arrowroot"
+},
+"parents": [
+"en:vegetable"
+]
+},
+"en:atta": {
+"name": {
+"en": "atta"
+},
+"parents": [
+"en:whole-wheat-flour"
+]
+},
+"en:aubergine": {
+"name": {
+"en": "aubergine"
+},
+"parents": [
+"en:fruit-vegetable"
+],
+"wikidata": {
+"en": "Q7540"
+}
+},
+"en:banana": {
+"name": {
+"en": "banana"
+},
+"parents": [
+"en:fruit"
+],
+"wikidata": {
+"en": "Q503"
+}
+},
+"en:barley": {
+"name": {
+"en": "barley"
+},
+"parents": [
+"en:cereal"
+],
+"wikidata": {
+"en": "Q61665121"
+}
+},
+"en:barley-flour": {
+"name": {
+"en": "barley flour"
+},
+"parents": [
+"en:barley",
+"en:cereal-flour"
+]
+},
+"en:barley-malt-flour": {
+"name": {
+"en": "barley malt flour"
+},
+"parents": [
+"en:barley-flour"
+]
+},
+"en:barnyard-millet": {
+"name": {
+"en": "barnyard millet"
+},
+"parents": [
+"en:millet"
+]
+},
+"en:beef": {
+"name": {
+"en": "beef"
+},
+"parents": [
+"en:animal"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+}
+},
+"en:beef-gelatin": {
+"name": {
+"en": "beef gelatin"
+},
+"parents": [
+"en:beef",
+"en:e428"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+}
+},
+"en:beetroot": {
+"name": {
+"en": "beetroot"
+},
+"parents": [
+"en:taproot-vegetable"
+],
+"wikidata": {
+"en": "Q99548274"
+}
+},
+"en:bell-pepper": {
+"name": {
+"en": "bell pepper"
+},
+"parents": [
+"en:capsicum-annuum"
+],
+"wikidata": {
+"en": "Q1548030"
+}
+},
+"en:berries": {
+"name": {
+"en": "berries"
+},
+"parents": [
+"en:fruit"
+]
+},
+"en:bigeye-tuna": {
+"name": {
+"en": "bigeye tuna"
+},
+"parents": [
+"en:tuna"
+],
+"wikidata": {
+"en": "Q1122241"
+}
+},
+"en:black-gram": {
+"name": {
+"en": "black gram"
+},
+"parents": [
+"en:pulse"
+],
+"wikidata": {
+"en": "Q369447"
+}
+},
+"en:black-pepper": {
+"name": {
+"en": "black pepper"
+},
+"parents": [
+"en:pepper"
+]
+},
+"en:black-salt": {
+"name": {
+"en": "black salt"
+},
+"parents": [
+"en:salt"
+]
+},
+"en:brassica": {
+"name": {
+"en": "brassica"
+},
+"parents": [
+"en:vegetable"
+]
+},
+"en:brassica-rapa-l": {
+"name": {
+"en": "Brassica Rapa L."
+},
+"parents": [
+"en:brassica"
+]
+},
+"en:broth": {
+"name": {
+"en": "broth"
+},
+"wikidata": {
+"en": "Q275068"
+}
+},
+"en:buckwheat": {
+"name": {
+"en": "buckwheat"
+},
+"parents": [
+"en:cereal"
+],
+"wikidata": {
+"en": "Q4536337"
+}
+},
+"en:buckwheat-flour": {
+"name": {
+"en": "buckwheat flour"
+},
+"parents": [
+"en:buckwheat",
+"en:flour"
+],
+"wikidata": {
+"en": "Q11621982"
+}
+},
+"en:burdock-root": {
+"name": {
+"en": "burdock root"
+},
+"parents": [
+"en:root-vegetable"
+]
+},
+"en:butter": {
+"name": {
+"en": "butter"
+},
+"parents": [
+"en:dairy"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q34172"
+}
+},
+"en:butterfat": {
+"name": {
+"en": "butterfat"
+},
+"parents": [
+"en:milkfat"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q909729"
+}
+},
+"en:buttermilk": {
+"name": {
+"en": "buttermilk"
+},
+"parents": [
+"en:dairy"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q106612"
+}
+},
+"en:cabbage": {
+"name": {
+"en": "cabbage"
+},
+"parents": [
+"en:brassica"
+],
+"wikidata": {
+"en": "Q14328596"
+}
+},
+"en:cane-sugar": {
+"name": {
+"en": "cane sugar"
+},
+"parents": [
+"en:sugar"
+],
+"wikidata": {
+"en": "Q165267"
+}
+},
+"en:capsicum-annuum": {
+"name": {
+"en": "capsicum annuum"
+},
+"parents": [
+"en:fruit-vegetable"
+],
+"wikidata": {
+"en": "Q1380"
+}
+},
+"en:cardamom": {
+"name": {
+"en": "cardamom"
+},
+"parents": [
+"en:spice"
+]
+},
+"en:carrot": {
+"name": {
+"en": "carrot"
+},
+"parents": [
+"en:taproot-vegetable"
+],
+"wikidata": {
+"en": "Q81"
+}
+},
+"en:cassava": {
+"name": {
+"en": "cassava"
+},
+"parents": [
+"en:starchy-root-vegetable",
+"en:tuber"
+],
+"wikidata": {
+"en": "Q43304555"
+}
+},
+"en:celeriac": {
+"name": {
+"en": "celeriac"
+},
+"parents": [
+"en:taproot-vegetable"
+],
+"wikidata": {
+"en": "Q575174"
+}
+},
+"en:celery": {
+"name": {
+"en": "celery"
+},
+"parents": [
+"en:stalk-vegetable"
+],
+"wikidata": {
+"en": "Q23012379"
+}
+},
+"en:cereal": {
+"name": {
+"en": "cereal"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:cereal-flour": {
+"name": {
+"en": "cereal flour"
+},
+"parents": [
+"en:flour"
+]
+},
+"en:cheese": {
+"name": {
+"en": "cheese"
+},
+"parents": [
+"en:dairy"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q10943"
+}
+},
+"en:chicken": {
+"name": {
+"en": "chicken"
+},
+"parents": [
+"en:poultry"
+],
+"wikidata": {
+"en": "Q780"
+}
+},
+"en:chicken-broth": {
+"name": {
+"en": "chicken broth"
+},
+"parents": [
+"en:chicken",
+"en:poultry-broth"
+]
+},
+"en:chickpea": {
+"name": {
+"en": "chickpea"
+},
+"parents": [
+"en:legume"
+],
+"wikidata": {
+"en": "Q33832605"
+}
+},
+"en:chickpea-flour": {
+"name": {
+"en": "chickpea flour"
+},
+"parents": [
+"en:chickpea",
+"en:flour"
+],
+"wikidata": {
+"en": "Q651829"
+}
+},
+"en:chinese-yam": {
+"name": {
+"en": "chinese yam"
+},
+"parents": [
+"en:yam"
+],
+"wikidata": {
+"en": "Q5279593"
+}
+},
+"en:cinnamon": {
+"name": {
+"en": "cinnamon"
+},
+"parents": [
+"en:spice"
+],
+"wikidata": {
+"en": "Q28165"
+}
+},
+"en:citrus-fruit": {
+"name": {
+"en": "citrus fruit"
+},
+"parents": [
+"en:fruit"
+],
+"wikidata": {
+"en": "Q81513"
+}
+},
+"en:clarified-butter": {
+"name": {
+"en": "clarified butter"
+},
+"parents": [
+"en:butterfat"
+],
+"wikidata": {
+"en": "Q909729"
+}
+},
+"en:clove": {
+"name": {
+"en": "clove"
+},
+"parents": [
+"en:spice"
+]
+},
+"en:cocoa": {
+"name": {
+"en": "cocoa"
+},
+"parents": [
+"en:plant"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q45912917"
+}
+},
+"en:coconut": {
+"name": {
+"en": "coconut"
+},
+"parents": [
+"en:fruit"
+],
+"wikidata": {
+"en": "Q3342808"
+}
+},
+"en:coconut-oil": {
+"name": {
+"en": "coconut oil"
+},
+"parents": [
+"en:vegetable-oil"
+],
+"wikidata": {
+"en": "Q216235"
+}
+},
+"en:coffee": {
+"name": {
+"en": "coffee"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q8486"
+}
+},
+"en:condiment": {
+"name": {
+"en": "condiment"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q2596997"
+}
+},
+"en:corn": {
+"name": {
+"en": "corn"
+},
+"parents": [
+"en:cereal"
+],
+"wikidata": {
+"en": "Q11575"
+}
+},
+"en:corn-flour": {
+"name": {
+"en": "corn flour"
+},
+"parents": [
+"en:corn",
+"en:flour"
+]
+},
+"en:corn-starch": {
+"name": {
+"en": "corn starch"
+},
+"parents": [
+"en:starch"
+]
+},
+"en:cottage-cheese": {
+"name": {
+"en": "cottage cheese"
+},
+"parents": [
+"en:cheese"
+],
+"wikidata": {
+"en": "Q15080546"
+}
+},
+"en:cream": {
+"name": {
+"en": "cream"
+},
+"parents": [
+"en:dairy"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q13228"
+}
+},
+"en:cucumber": {
+"name": {
+"en": "cucumber"
+},
+"parents": [
+"en:fruit-vegetable"
+],
+"wikidata": {
+"en": "Q2735883"
+}
+},
+"en:cumin": {
+"name": {
+"en": "cumin"
+},
+"parents": [
+"en:seed"
+]
+},
+"en:daikon": {
+"name": {
+"en": "daikon"
+},
+"parents": [
+"en:radish"
+]
+},
+"en:dairy": {
+"name": {
+"en": "dairy"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q185217"
+}
+},
+"en:date": {
+"name": {
+"en": "date"
+},
+"parents": [
+"en:fruit"
+],
+"wikidata": {
+"en": "Q1652093"
+}
+},
+"en:disaccharide": {
+"name": {
+"en": "disaccharide"
+},
+"parents": [
+"en:added-sugar"
+]
+},
+"en:dough": {
+"name": {
+"en": "dough"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q178024"
+}
+},
+"en:dried-fruit": {
+"name": {
+"en": "dried fruit"
+},
+"parents": [
+"en:fruit"
+]
+},
+"en:e123": {
+"additives_classes": {
+"en": "en:colour"
+},
+"name": {
+"en": "E123"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q421074"
+}
+},
+"en:e322": {
+"additives_classes": {
+"en": "en:antioxidant, en:emulsifier"
+},
+"name": {
+"en": "E322"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q241595"
+}
+},
+"en:e322i": {
+"additives_classes": {
+"en": "en:antioxidant, en:emulsifier"
+},
+"name": {
+"en": "E322i"
+},
+"parents": [
+"en:e322"
+],
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q241595"
+}
+},
+"en:e428": {
+"name": {
+"en": "E428"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+},
+"wikidata": {
+"en": "Q179254"
+}
+},
+"en:egg": {
+"name": {
+"en": "egg"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:emulsifier": {
+"name": {
+"en": "Emulsifier"
+},
+"wikidata": {
+"en": "Q907356"
+}
+},
+"en:fat": {
+"name": {
+"en": "fat"
+},
+"parents": [
+"en:oil-and-fat"
+],
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q127980"
+}
+},
+"en:fenugreek": {
+"name": {
+"en": "fenugreek"
+},
+"parents": [
+"en:spice"
+],
+"wikidata": {
+"en": "Q133205"
+}
+},
+"en:fenugreek-seed": {
+"name": {
+"en": "fenugreek seed"
+},
+"parents": [
+"en:fenugreek",
+"en:seed"
+],
+"wikidata": {
+"en": "Q57659978"
+}
+},
+"en:fig": {
+"name": {
+"en": "fig"
+},
+"parents": [
+"en:fruit"
+],
+"wikidata": {
+"en": "Q2746643"
+}
+},
+"en:finger-millet": {
+"name": {
+"en": "finger millet"
+},
+"parents": [
+"en:millet"
+]
+},
+"en:fish": {
+"name": {
+"en": "fish"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+},
+"wikidata": {
+"en": "Q600396"
+}
+},
+"en:flavouring": {
+"name": {
+"en": "flavouring"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+}
+},
+"en:flour": {
+"name": {
+"en": "flour"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q36465"
+}
+},
+"en:flour-treatment-agent": {
+"name": {
+"en": "Flour treatment agent"
+},
+"wikidata": {
+"en": "Q469842"
+}
+},
+"en:fortified-wheat-flour": {
+"name": {
+"en": "fortified wheat flour"
+},
+"parents": [
+"en:wheat-flour"
+]
+},
+"en:fructose": {
+"name": {
+"en": "fructose"
+},
+"parents": [
+"en:monosaccharide"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q122043"
+}
+},
+"en:fruit": {
+"name": {
+"en": "fruit"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q1364"
+}
+},
+"en:fruit-vegetable": {
+"name": {
+"en": "fruit vegetable"
+},
+"parents": [
+"en:vegetable"
+]
+},
+"en:galangal": {
+"name": {
+"en": "galangal"
+},
+"parents": [
+"en:spice"
+],
+"wikidata": {
+"en": "Q734727"
+}
+},
+"en:garam-masala": {
+"name": {
+"en": "garam masala"
+},
+"parents": [
+"en:mixed-spices"
+],
+"wikidata": {
+"en": "Q14624"
+}
+},
+"en:garlic": {
+"name": {
+"en": "garlic"
+},
+"parents": [
+"en:onion-family-vegetable",
+"en:root-vegetable"
+],
+"wikidata": {
+"en": "Q21546392"
+}
+},
+"en:garlic-powder": {
+"name": {
+"en": "garlic powder"
+},
+"parents": [
+"en:garlic"
+]
+},
+"en:gelatin": {
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+}
+},
+"en:ghee": {
+"name": {
+"en": "ghee"
+},
+"parents": [
+"en:butterfat"
+],
+"wikidata": {
+"en": "Q323225"
+}
+},
+"en:ginseng": {
+"name": {
+"en": "ginseng"
+},
+"parents": [
+"en:plant"
+]
+},
+"en:glucose": {
+"name": {
+"en": "glucose"
+},
+"parents": [
+"en:monosaccharide"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q37525"
+}
+},
+"en:glucose-fructose-syrup": {
+"name": {
+"en": "glucose-fructose syrup"
+},
+"parents": [
+"en:fructose",
+"en:glucose"
+]
+},
+"en:glucose-syrup": {
+"name": {
+"en": "glucose syrup"
+},
+"parents": [
+"en:glucose"
+],
+"wikidata": {
+"en": "Q14770547"
+}
+},
+"en:grape": {
+"name": {
+"en": "grape"
+},
+"parents": [
+"en:berries",
+"en:fruit"
+],
+"wikidata": {
+"en": "Q10978"
+}
+},
+"en:guar-gum": {
+"parents": [
+"en:tree-gum"
+],
+"wikidata": {
+"en": "Q422071"
+}
+},
+"en:guava": {
+"name": {
+"en": "guava"
+},
+"parents": [
+"en:fruit"
+],
+"wikidata": {
+"en": "Q3181909"
+}
+},
+"en:hazelnut": {
+"name": {
+"en": "hazelnut"
+},
+"parents": [
+"en:tree-nut"
+],
+"wikidata": {
+"en": "Q578307"
+}
+},
+"en:herb": {
+"name": {
+"en": "herb"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:high-fructose-corn-syrup": {
+"name": {
+"en": "high fructose corn syrup"
+},
+"parents": [
+"en:glucose-fructose-syrup"
+],
+"wikidata": {
+"en": "Q11422173"
+}
+},
+"en:honey": {
+"name": {
+"en": "honey"
+},
+"parents": [
+"en:added-sugar"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q10987"
+}
+},
+"en:horseradish": {
+"name": {
+"en": "horseradish"
+},
+"parents": [
+"en:taproot-vegetable"
+],
+"wikidata": {
+"en": "Q2964630"
+}
+},
+"en:humectant": {
+"name": {
+"en": "Humectant"
+},
+"wikidata": {
+"en": "Q911854"
+}
+},
+"en:hydrolysed-soy-protein": {
+"name": {
+"en": "hydrolysed soy protein"
+},
+"parents": [
+"en:hydrolysed-vegetable-protein",
+"en:soy-protein"
+]
+},
+"en:hydrolysed-vegetable-protein": {
+"name": {
+"en": "hydrolysed vegetable protein"
+},
+"parents": [
+"en:plant-protein"
+]
+},
+"en:invert-sugar": {
+"name": {
+"en": "invert sugar"
+},
+"parents": [
+"en:monosaccharide"
+],
+"wikidata": {
+"en": "Q412082"
+}
+},
+"en:invert-sugar-syrup": {
+"name": {
+"en": "invert sugar syrup"
+},
+"parents": [
+"en:invert-sugar",
+"en:sugar-syrup"
+]
+},
+"en:iodised-salt": {
+"name": {
+"en": "iodised salt"
+},
+"parents": [
+"en:salt"
+],
+"wikidata": {
+"en": "Q902318"
+}
+},
+"en:iron": {
+"name": {
+"en": "iron"
+},
+"parents": [
+"en:minerals"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q677"
+}
+},
+"en:jaggery": {
+"name": {
+"en": "jaggery"
+},
+"parents": [
+"en:cane-sugar"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:jerusalem-artichoke": {
+"name": {
+"en": "Jerusalem artichoke"
+},
+"parents": [
+"en:tuber"
+],
+"wikidata": {
+"en": "Q32979618"
+}
+},
+"en:kidney-bean": {
+"name": {
+"en": "kidney bean"
+},
+"parents": [
+"en:pulse"
+]
+},
+"en:konjac": {
+"parents": [
+"en:plant"
+],
+"wikidata": {
+"en": "Q674443"
+}
+},
+"en:lard": {
+"name": {
+"en": "lard"
+},
+"parents": [
+"en:pork-fat"
+],
+"wikidata": {
+"en": "Q72827"
+}
+},
+"en:leaf-vegetable": {
+"name": {
+"en": "leaf vegetable"
+},
+"parents": [
+"en:vegetable"
+]
+},
+"en:legume": {
+"name": {
+"en": "legume"
+},
+"parents": [
+"en:pod-and-seed-vegetable"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q145909"
+}
+},
+"en:lemon": {
+"name": {
+"en": "lemon"
+},
+"parents": [
+"en:citrus-fruit"
+],
+"wikidata": {
+"en": "Q1093742"
+}
+},
+"en:lotus-root": {
+"name": {
+"en": "lotus root"
+},
+"parents": [
+"en:root-vegetable"
+]
+},
+"en:maca": {
+"name": {
+"en": "maca"
+},
+"parents": [
+"en:plant"
+],
+"wikidata": {
+"en": "Q795158"
+}
+},
+"en:maida": {
+"name": {
+"en": "maida"
+},
+"parents": [
+"en:refined-wheat-flour"
+]
+},
+"en:malaceous-fruit": {
+"name": {
+"en": "malaceous fruit"
+},
+"parents": [
+"en:fruit"
+]
+},
+"en:maltodextrin": {
+"name": {
+"en": "maltodextrin"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:mango": {
+"name": {
+"en": "mango"
+},
+"parents": [
+"en:fruit"
+],
+"wikidata": {
+"en": "Q3919027"
+}
+},
+"en:mascarpone": {
+"name": {
+"en": "mascarpone"
+},
+"parents": [
+"en:cheese"
+],
+"wikidata": {
+"en": "Q209889"
+}
+},
+"en:meat": {
+"name": {
+"en": "meat"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+}
+},
+"en:melon": {
+"name": {
+"en": "melon"
+},
+"parents": [
+"en:fruit"
+],
+"wikidata": {
+"en": "Q5881191"
+}
+},
+"en:milk": {
+"name": {
+"en": "milk"
+},
+"parents": [
+"en:dairy"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:milk-powder": {
+"name": {
+"en": "milk powder"
+},
+"parents": [
+"en:dairy"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:milk-protein-concentrate": {
+"name": {
+"en": "milk protein concentrate"
+},
+"parents": [
+"en:milk-proteins"
+],
+"wikidata": {
+"en": "Q6858051"
+}
+},
+"en:milk-proteins": {
+"name": {
+"en": "milk proteins"
+},
+"parents": [
+"en:animal-protein"
+],
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:milk-solids": {
+"name": {
+"en": "milk solids"
+},
+"parents": [
+"en:dairy"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:milkfat": {
+"name": {
+"en": "milkfat"
+},
+"parents": [
+"en:dairy",
+"en:fat"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:millet": {
+"name": {
+"en": "millet"
+},
+"parents": [
+"en:cereal"
+],
+"wikidata": {
+"en": "Q259438"
+}
+},
+"en:minerals": {
+"name": {
+"en": "Minerals"
+}
+},
+"en:mixed-spices": {
+"name": {
+"en": "mixed spices"
+},
+"parents": [
+"en:spice"
+]
+},
+"en:modified-corn-starch": {
+"name": {
+"en": "modified corn starch"
+},
+"parents": [
+"en:corn-starch",
+"en:modified-starch"
+]
+},
+"en:modified-starch": {
+"name": {
+"en": "Modified starch"
+},
+"parents": [
+"en:starch"
+],
+"wikidata": {
+"en": "Q415766"
+}
+},
+"en:monosaccharide": {
+"name": {
+"en": "monosaccharide"
+},
+"parents": [
+"en:added-sugar"
+]
+},
+"en:mushroom": {
+"name": {
+"en": "mushroom"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q654236"
+}
+},
+"en:mustard": {
+"name": {
+"en": "mustard"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q131748"
+}
+},
+"en:mustard-oil": {
+"name": {
+"en": "mustard oil"
+},
+"parents": [
+"en:vegetable-oil"
+]
+},
+"en:mustard-seed": {
+"name": {
+"en": "mustard seed"
+},
+"parents": [
+"en:mustard",
+"en:spice"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q1937700"
+}
+},
+"en:mutton": {
+"name": {
+"en": "mutton"
+},
+"parents": [
+"en:meat",
+"en:sheep"
+],
+"wikidata": {
+"en": "Q14566073"
+}
+},
+"en:natural-flavouring": {
+"name": {
+"en": "natural flavouring"
+},
+"parents": [
+"en:flavouring"
+],
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+}
+},
+"en:niacin": {
+"parents": [
+"en:vitamins"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q134658"
+}
+},
+"en:noodle": {
+"name": {
+"en": "noodle"
+},
+"parents": [
+"en:dough"
+],
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "q192874"
+}
+},
+"en:nut": {
+"name": {
+"en": "nut"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q11009"
+}
+},
+"en:oat": {
+"name": {
+"en": "oat"
+},
+"parents": [
+"en:cereal"
+],
+"wikidata": {
+"en": "Q24265484"
+}
+},
+"en:oil-and-fat": {
+"name": {
+"en": "oil and fat"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+}
+},
+"en:oily-fish": {
+"name": {
+"en": "oily fish"
+},
+"parents": [
+"en:fish"
+]
+},
+"en:okra": {
+"name": {
+"en": "okra"
+},
+"parents": [
+"en:pod-and-seed-vegetable"
+],
+"wikidata": {
+"en": "Q12047207"
+}
+},
+"en:onion": {
+"name": {
+"en": "onion"
+},
+"parents": [
+"en:onion-family-vegetable",
+"en:root-vegetable"
+],
+"wikidata": {
+"en": "Q3406628"
+}
+},
+"en:onion-family-vegetable": {
+"name": {
+"en": "onion-family vegetable"
+},
+"parents": [
+"en:vegetable"
+]
+},
+"en:onion-powder": {
+"name": {
+"en": "onion powder"
+},
+"parents": [
+"en:onion"
+],
+"wikidata": {
+"en": "Q7093931"
+}
+},
+"en:palm-oil": {
+"name": {
+"en": "palm oil"
+},
+"parents": [
+"en:palm-oil-and-fat"
+],
+"wikidata": {
+"en": "Q231458"
+}
+},
+"en:palm-oil-and-fat": {
+"name": {
+"en": "palm oil and fat"
+},
+"parents": [
+"en:vegetable-oil-and-fat"
+]
+},
+"en:paneer": {
+"name": {
+"en": "paneer"
+},
+"parents": [
+"en:cheese"
+],
+"wikidata": {
+"en": "Q1139546"
+}
+},
+"en:parsley": {
+"name": {
+"en": "parsley"
+},
+"parents": [
+"en:herb",
+"en:leaf-vegetable"
+],
+"wikidata": {
+"en": "q65522500"
+}
+},
+"en:parsley-root": {
+"name": {
+"en": "parsley root"
+},
+"parents": [
+"en:taproot-vegetable"
+],
+"wikidata": {
+"en": "Q2595442"
+}
+},
+"en:parsnip": {
+"name": {
+"en": "parsnip"
+},
+"parents": [
+"en:taproot-vegetable"
+],
+"wikidata": {
+"en": "Q104413481"
+}
+},
+"en:peanut": {
+"name": {
+"en": "peanut"
+},
+"parents": [
+"en:nut"
+],
+"wikidata": {
+"en": "Q37383"
+}
+},
+"en:pearl-millet": {
+"name": {
+"en": "pearl millet"
+},
+"parents": [
+"en:millet"
+]
+},
+"en:pepper": {
+"name": {
+"en": "pepper"
+},
+"parents": [
+"en:seed"
+],
+"wikidata": {
+"en": "Q3143131"
+}
+},
+"en:plant": {
+"name": {
+"en": "plant"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:plant-protein": {
+"name": {
+"en": "plant protein"
+},
+"parents": [
+"en:protein"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:pod-and-seed-vegetable": {
+"name": {
+"en": "pod and seed vegetable"
+},
+"parents": [
+"en:vegetable"
+]
+},
+"en:pomegranate": {
+"name": {
+"en": "pomegranate"
+},
+"parents": [
+"en:fruit"
+],
+"wikidata": {
+"en": "Q13222088"
+}
+},
+"en:pork": {
+"name": {
+"en": "pork"
+},
+"parents": [
+"en:animal"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+}
+},
+"en:pork-fat": {
+"name": {
+"en": "pork fat"
+},
+"parents": [
+"en:animal-fat"
+]
+},
+"en:pork-gelatin": {
+"name": {
+"en": "pork gelatin"
+},
+"parents": [
+"en:e428",
+"en:pork"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+}
+},
+"en:potassium": {
+"name": {
+"en": "Potassium"
+},
+"parents": [
+"en:minerals"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q703"
+}
+},
+"en:potassium-chloride": {
+"additives_classes": {
+"en": "en:stabiliser, en:thickener"
+},
+"parents": [
+"en:potassium"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q184630"
+}
+},
+"en:potato": {
+"name": {
+"en": "potato"
+},
+"parents": [
+"en:starchy-root-vegetable",
+"en:tuber"
+],
+"wikidata": {
+"en": "Q16587531"
+}
+},
+"en:poultry": {
+"name": {
+"en": "poultry"
+},
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+},
+"wikidata": {
+"en": "Q178559"
+}
+},
+"en:poultry-broth": {
+"name": {
+"en": "poultry broth"
+},
+"parents": [
+"en:broth",
+"en:poultry"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "no"
+}
+},
+"en:preservative": {
+"name": {
+"en": "Preservative"
+},
+"wikidata": {
+"en": "Q274579"
+}
+},
+"en:protein": {
+"name": {
+"en": "protein"
+},
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+},
+"wikidata": {
+"en": "Q8054"
+}
+},
+"en:pulse": {
+"name": {
+"en": "pulse"
+},
+"parents": [
+"en:legume"
+],
+"wikidata": {
+"en": "Q2727662"
+}
+},
+"en:pumpkin": {
+"name": {
+"en": "pumpkin"
+},
+"parents": [
+"en:fruit-vegetable"
+],
+"wikidata": {
+"en": "Q165308"
+}
+},
+"en:radish": {
+"name": {
+"en": "radish"
+},
+"parents": [
+"en:taproot-vegetable"
+],
+"wikidata": {
+"en": "Q7224565"
+}
+},
+"en:raisin": {
+"name": {
+"en": "raisin"
+},
+"parents": [
+"en:dried-fruit",
+"en:grape"
+],
+"wikidata": {
+"en": "Q13186"
+}
+},
+"en:raising-agent": {
+"name": {
+"en": "Raising agent"
+},
+"wikidata": {
+"en": "Q908833"
+}
+},
+"en:reduced-iron": {
+"name": {
+"en": "reduced iron"
+},
+"parents": [
+"en:iron"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:refined-wheat-flour": {
+"name": {
+"en": "refined wheat flour"
+},
+"parents": [
+"en:wheat-flour"
+]
+},
+"en:riboflavin": {
+"parents": [
+"en:vitamins"
+],
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q130365"
+}
+},
+"en:rice": {
+"name": {
+"en": "rice"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q5090"
+}
+},
+"en:roasted-peanut": {
+"name": {
+"en": "roasted peanut"
+},
+"parents": [
+"en:peanut"
+],
+"wikidata": {
+"en": "Q110495337"
+}
+},
+"en:rock-salt": {
+"name": {
+"en": "rock salt"
+},
+"parents": [
+"en:salt"
+]
+},
+"en:root-vegetable": {
+"name": {
+"en": "root vegetable"
+},
+"parents": [
+"en:vegetable"
+],
+"wikidata": {
+"en": "Q20136"
+}
+},
+"en:rum": {
+"name": {
+"en": "rum"
+},
+"parents": [
+"en:alcohol"
+]
+},
+"en:rutabaga": {
+"name": {
+"en": "rutabaga"
+},
+"parents": [
+"en:taproot-vegetable"
+],
+"wikidata": {
+"en": "Q104733765"
+}
+},
+"en:sago": {
+"name": {
+"en": "Sago"
+},
+"parents": [
+"en:starch"
+],
+"wikidata": {
+"en": "Q218778"
+}
+},
+"en:salmon": {
+"name": {
+"en": "salmon"
+},
+"parents": [
+"en:fish",
+"en:oily-fish"
+]
+},
+"en:salsify": {
+"name": {
+"en": "salsify"
+},
+"parents": [
+"en:taproot-vegetable"
+],
+"wikidata": {
+"en": "Q385259"
+}
+},
+"en:salt": {
+"name": {
+"en": "salt"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q11254"
+}
+},
+"en:saltwater-fish": {
+"name": {
+"en": "saltwater fish"
+},
+"parents": [
+"en:fish"
+],
+"wikidata": {
+"en": "Q5364423"
+}
+},
+"en:sardine": {
+"name": {
+"en": "sardine"
+},
+"parents": [
+"en:fish",
+"en:oily-fish"
+],
+"wikidata": {
+"en": "Q7423795"
+}
+},
+"en:seed": {
+"name": {
+"en": "seed"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q40763"
+}
+},
+"en:semolina": {
+"name": {
+"en": "semolina"
+},
+"parents": [
+"en:wheat"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:sesame": {
+"name": {
+"en": "sesame"
+},
+"parents": [
+"en:seed"
+],
+"wikidata": {
+"en": "Q2763698"
+}
+},
+"en:sheep": {
+"name": {
+"en": "sheep"
+},
+"parents": [
+"en:animal"
+],
+"wikidata": {
+"en": "Q7368"
+}
+},
+"en:skimmed-milk-powder": {
+"name": {
+"en": "skimmed milk powder"
+},
+"parents": [
+"en:milk-powder"
+],
+"wikidata": {
+"en": "Q120598270"
+}
+},
+"en:sodium": {
+"name": {
+"en": "sodium"
+},
+"parents": [
+"en:minerals"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q658"
+}
+},
+"en:sodium-bicarbonate": {
+"parents": [
+"en:sodium"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:sodium-citrate": {
+"name": {
+"en": "sodium citrate"
+},
+"parents": [
+"en:sodium"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:sorghum": {
+"name": {
+"en": "sorghum"
+},
+"parents": [
+"en:cereal"
+]
+},
+"en:soy-protein": {
+"name": {
+"en": "soy protein"
+},
+"parents": [
+"en:plant-protein"
+]
+},
+"en:soya": {
+"name": {
+"en": "soya"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:soya-lecithin": {
+"name": {
+"en": "soya lecithin"
+},
+"parents": [
+"en:e322i"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:soya-oil": {
+"name": {
+"en": "soya oil"
+},
+"parents": [
+"en:vegetable-oil"
+],
+"wikidata": {
+"en": "Q926892"
+}
+},
+"en:spice": {
+"name": {
+"en": "spice"
+},
+"parents": [
+"en:condiment"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q2596994"
+}
+},
+"en:spinach": {
+"name": {
+"en": "spinach"
+},
+"parents": [
+"en:leaf-vegetable"
+],
+"wikidata": {
+"en": "Q81464"
+}
+},
+"en:stalk-vegetable": {
+"name": {
+"en": "stalk vegetable"
+},
+"parents": [
+"en:vegetable"
+]
+},
+"en:starch": {
+"name": {
+"en": "starch"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q41534"
+}
+},
+"en:starchy-root-vegetable": {
+"name": {
+"en": "starchy root vegetable"
+},
+"parents": [
+"en:root-vegetable"
+],
+"wikidata": {
+"en": "Q141065871"
+}
+},
+"en:sugar": {
+"name": {
+"en": "sugar"
+},
+"parents": [
+"en:disaccharide"
+],
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q11002"
+}
+},
+"en:sugar-syrup": {
+"name": {
+"en": "sugar syrup"
+},
+"parents": [
+"en:disaccharide",
+"en:syrup"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:sunflower-oil": {
+"name": {
+"en": "sunflower oil"
+},
+"parents": [
+"en:vegetable-oil"
+],
+"wikidata": {
+"en": "Q94787"
+}
+},
+"en:sweet-potato": {
+"name": {
+"en": "sweet potato"
+},
+"parents": [
+"en:starchy-root-vegetable",
+"en:tuber"
+],
+"wikidata": {
+"en": "Q37937"
+}
+},
+"en:swordfish": {
+"name": {
+"en": "swordfish"
+},
+"parents": [
+"en:oily-fish",
+"en:saltwater-fish"
+],
+"wikidata": {
+"en": "Q164327"
+}
+},
+"en:syrup": {
+"name": {
+"en": "syrup"
+},
+"parents": [
+"en:added-sugar"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q6584340"
+}
+},
+"en:tapioca": {
+"name": {
+"en": "tapioca"
+},
+"parents": [
+"en:starch"
+],
+"wikidata": {
+"en": "Q873761"
+}
+},
+"en:taproot-vegetable": {
+"name": {
+"en": "taproot vegetable"
+},
+"parents": [
+"en:root-vegetable"
+]
+},
+"en:taro": {
+"name": {
+"en": "taro"
+},
+"parents": [
+"en:tuber"
+],
+"wikidata": {
+"en": "Q227997"
+}
+},
+"en:tea": {
+"name": {
+"en": "tea"
+},
+"parents": [
+"en:plant"
+],
+"wikidata": {
+"en": "Q101815"
+}
+},
+"en:thiamin": {
+"name": {
+"en": "thiamin"
+},
+"parents": [
+"en:vitamins"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q83187"
+}
+},
+"en:thiamin-mononitrate": {
+"name": {
+"en": "thiamin mononitrate"
+},
+"parents": [
+"en:thiamin"
+],
+"vegan": {
+"en": "maybe"
+},
+"vegetarian": {
+"en": "maybe"
+}
+},
+"en:tigernut": {
+"name": {
+"en": "tigernut"
+},
+"parents": [
+"en:tuber"
+]
+},
+"en:tomato": {
+"name": {
+"en": "tomato"
+},
+"parents": [
+"en:fruit-vegetable"
+],
+"wikidata": {
+"en": "Q20638126"
+}
+},
+"en:tree-gum": {
+"name": {
+"en": "tree gum"
+},
+"parents": [
+"en:plant"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q3633062"
+}
+},
+"en:tree-nut": {
+"name": {
+"en": "tree nut"
+},
+"parents": [
+"en:nut"
+]
+},
+"en:tuber": {
+"name": {
+"en": "tuber"
+},
+"parents": [
+"en:root-vegetable"
+],
+"wikidata": {
+"en": "Q183319"
+}
+},
+"en:tuna": {
+"name": {
+"en": "tuna"
+},
+"parents": [
+"en:saltwater-fish"
+],
+"wikidata": {
+"en": "Q2346039"
+}
+},
+"en:turmeric": {
+"name": {
+"en": "turmeric"
+},
+"parents": [
+"en:spice"
+],
+"wikidata": {
+"en": "Q42562"
+}
+},
+"en:turmeric-powder": {
+"name": {
+"en": "turmeric powder"
+},
+"parents": [
+"en:turmeric"
+]
+},
+"en:turnip": {
+"name": {
+"en": "turnip"
+},
+"parents": [
+"en:brassica-rapa-l",
+"en:taproot-vegetable"
+],
+"wikidata": {
+"en": "Q3916957"
+}
+},
+"en:vegetable": {
+"name": {
+"en": "vegetable"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:vegetable-oil": {
+"name": {
+"en": "vegetable oil"
+},
+"parents": [
+"en:vegetable-oil-and-fat"
+]
+},
+"en:vegetable-oil-and-fat": {
+"name": {
+"en": "vegetable oil and fat"
+},
+"parents": [
+"en:oil-and-fat"
+],
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+}
+},
+"en:vitamins": {
+"name": {
+"en": "vitamins"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q34956"
+}
+},
+"en:water": {
+"name": {
+"en": "water"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q283"
+}
+},
+"en:watermelon": {
+"name": {
+"en": "watermelon"
+},
+"parents": [
+"en:melon"
+],
+"wikidata": {
+"en": "Q38645"
+}
+},
+"en:wheat": {
+"name": {
+"en": "wheat"
+},
+"parents": [
+"en:cereal"
+],
+"wikidata": {
+"en": "Q15645384"
+}
+},
+"en:wheat-flour": {
+"name": {
+"en": "wheat flour"
+},
+"parents": [
+"en:cereal-flour",
+"en:wheat"
+],
+"wikidata": {
+"en": "Q2249305"
+}
+},
+"en:wheat-starch": {
+"name": {
+"en": "wheat starch"
+},
+"parents": [
+"en:starch"
+]
+},
+"en:white-rice": {
+"name": {
+"en": "white rice"
+},
+"parents": [
+"en:rice"
+],
+"wikidata": {
+"en": "Q2674257"
+}
+},
+"en:whole-milk": {
+"name": {
+"en": "whole milk"
+},
+"parents": [
+"en:milk"
+]
+},
+"en:whole-wheat-flour": {
+"name": {
+"en": "whole wheat flour"
+},
+"parents": [
+"en:wheat-flour",
+"en:wholemeal-flour"
+]
+},
+"en:wholemeal-flour": {
+"name": {
+"en": "wholemeal flour"
+},
+"parents": [
+"en:cereal-flour"
+]
+},
+"en:yacon": {
+"name": {
+"en": "Yacón"
+},
+"parents": [
+"en:plant"
+],
+"wikidata": {
+"en": "Q1075177"
+}
+},
+"en:yam": {
+"name": {
+"en": "yam"
+},
+"parents": [
+"en:starchy-root-vegetable",
+"en:tuber"
+],
+"wikidata": {
+"en": "Q8047551"
+}
+},
+"en:yautia": {
+"name": {
+"en": "yautia"
+},
+"parents": [
+"en:starchy-root-vegetable"
+]
+},
+"en:yeast": {
+"name": {
+"en": "yeast"
+},
+"vegan": {
+"en": "yes"
+},
+"vegetarian": {
+"en": "yes"
+},
+"wikidata": {
+"en": "Q45422"
+}
+},
+"en:yeast-extract": {
+"name": {
+"en": "yeast extract"
+},
+"parents": [
+"en:yeast"
+]
+},
+"en:yogurt": {
+"name": {
+"en": "yogurt"
+},
+"parents": [
+"en:dairy"
+],
+"vegan": {
+"en": "no"
+},
+"vegetarian": {
+"en": "yes"
+}
+}
+},
+"licence": "Open Food Facts data is under the Open Database License (ODbL); see https://world.openfoodfacts.org/terms-of-use",
+"source": "https://world.openfoodfacts.org/api/v2/taxonomy"
+}

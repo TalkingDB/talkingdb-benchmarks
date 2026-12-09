@@ -123,4 +123,249 @@ ok(!NL.parseStatement("Butterfly eats nectar", NL.makeContext(st)).ok, "'Butterf
 const def = NL.parseStatement("An anantkay is a vegetable that grows underground.", NL.makeContext(st));
 ok(def.ok && def.kind === "define" && def.genus === "vegetable" && def.value === "Underground", "a definition sentence becomes genus plus differentia");
 
+// 8) Reading real ingredient labels (onto-nl.js readLabel): a tree, never a guess
+const lctx = NL.makeContext(seed);
+const readL = (text) => { try { return NL.readLabel(text, lctx); } catch (e) { return { ok: false, why: "readLabel threw: " + e.message, items: [], allergens: [] }; } };
+const names = (items) => (items || []).map((n) => n.text);
+let L1 = readL("Ingredients: Sugars (sugar, strawberry puree) • Milk protein concentrate");
+ok(L1.ok && names(L1.items).join("|") === "Sugars|Milk protein concentrate" && names(L1.items[0].children).join("|") === "sugar|strawberry puree", "a bullet separates items, and a bracket holds the sub-items");
+L1 = readL("Wheat flour (wheat, iron (ferric citrate), niacin), sugar; salt");
+ok(L1.ok && names(L1.items).join("|") === "Wheat flour|sugar|salt" && names(L1.items[0].children).join("|") === "wheat|iron|niacin" && names(L1.items[0].children[1].children).join("|") === "ferric citrate", "nested brackets nest, and a semicolon separates items");
+L1 = readL("Salt and vinegar seasoning (salt, acetic acid)");
+ok(L1.ok && names(L1.items).join("|") === "Salt and vinegar seasoning" && L1.items[0].keptAnd, "\"Salt and vinegar seasoning\" stays one name: the ontology does not know both parts");
+L1 = readL("wheat flour, butter and garlic powder");
+ok(L1.ok && names(L1.items).join("|") === "wheat flour|butter|garlic powder", "\"butter and garlic powder\" splits: the ontology knows both parts");
+L1 = readL("Roasted Peanuts (54.5%), Emulsifier [INS 322 (i)], Thickener (412), flavour enhancer (E621)");
+ok(L1.ok && L1.items[0].percent === 54.5 && L1.items[1].codes.join() === "INS 322(i)" && L1.items[1].id === "Emulsifier" && L1.items[2].id === "GuarGum" && L1.items[3].codes.join() === "E621" && L1.items.every((n) => !n.children.length), "a percent and an additive code belong to their item; INS 412 is read as guar gum through its code");
+L1 = readL("INGREDIENTS: ENRICHED WHEAT FLOUR (NIACIN), TURMERIC (COLOR), SILICON DIOXIDE AS AN ANTICAKING AGENT, Humectant: Glycerol.");
+ok(L1.ok && L1.items[1].role === "colour" && !L1.items[1].children.length && L1.items[2].text === "SILICON DIOXIDE" && L1.items[2].role === "anti-caking agent" && L1.items[3].text === "Humectant" && names(L1.items[3].children).join() === "Glycerol", "a function name in brackets, after \"as\" or before a colon is the item's role (EU additive classes)");
+const noodles = "INSTANT NOODLES\ningredients: noodles (84%) [wheat flour, palm oil, salt, thickener (412)], seasoning (16%) [salt, sugar, spices & condiments (onion, garlic, chilli), flavour enhancer (E621)].\nMay contain traces of egg and soy.\nNet Wt 70 g";
+L1 = readL(noodles);
+ok(L1.ok && names(L1.items).join("|") === "noodles|seasoning" && L1.allergens.length === 1 && L1.allergens[0].kind === "may contain" && L1.allergens[0].items.map((x) => x.text).join("|") === "egg|soy", "\"May contain traces of egg and soy\" is an allergen statement, not an ingredient");
+const spanOk = (n) => NL.clean(noodles.slice(n.span[0], n.span[1])) === n.text && n.children.every(spanOk);
+ok(L1.ok && L1.items.every(spanOk), "every item keeps the span of its printed text");
+L1 = readL("Ingredients: Whole milk, Sugar.\nContains: Milk.\nMay contain milk, eggs, soy and tree nuts.");
+ok(L1.ok && L1.allergens.map((a) => a.kind + ":" + a.items.map((x) => x.text).join("+")).join("|") === "contains:Milk|may contain:milk+eggs+soy+tree nuts", "\"Contains:\" and \"May contain\" lines both become allergen statements");
+L1 = readL("CRUNCHY OATS\nHigh in fibre\nMade with wholesome natural ingredients\n500 g");
+ok(!L1.ok && /ingredient list/i.test(L1.why || ""), "front of pack text is not read as a list, and says why: " + (L1.why || ""));
+L1 = readL("INGREDIENTS: Sugar, Cocoa Butter, Whole Milk Powder (18%), Cocoa Mass, Emulsifier (Soy Lecithin,");
+ok(!L1.ok && /cut off|close/i.test(L1.why || ""), "a list cut off inside a bracket is not read, and says why: " + (L1.why || ""));
+ok(readL("Ingredients: sugar, salt").heading === true && readL("Is it safe?").heading === false, "the reader says whether it found an Ingredients heading, so a one line question is not taken for a label");
+// one real label end to end: the noodles label under the Jain lens
+st = clone();
+const lab = NL.readLabel(noodles, NL.makeContext(st));
+const lp = NL.labelPages(lab, "ZzLabel", "Noodles label");
+r = run({ pages: st.pages.concat(lp), lenses: st.lenses });
+const nv = r.V.of("ZzLabel", lens(st, "Jain"));
+ok(nv.verdict === "not_suitable" && nv.via.some((x) => x.item === "Onion" || x.item === "Garlic"), "the noodles label is not for a Jain: it contains onion and garlic, read from the nested seasoning");
+ok(r.V.of("ZzLabel", lens(st, "Vegetarian")).verdict === "caution", "the same label is check first for FSSAI: wheat, chilli and E621 are not in the ontology");
+// a label never loses a name: what the reader cannot place stays in the verdict as unknown, so the closed world says check first
+const lpOf = (text) => NL.labelPages(readL(text), "ZzT", "T");
+const unknownNames = (pages) => pages.filter((p) => p.id !== "ZzT").map((p) => p.name.toLowerCase());
+const contained = (pages) => pages[0].facts.filter((f) => f[0] === "contains").map((f) => f[1]);
+ok(unknownNames(lpOf("Ingredients: sugar, chicken seasoning (salt, sugar)")).includes("chicken seasoning"), "an unknown name with sub-items still counts as unknown: \"chicken seasoning (salt, sugar)\" is not just salt and sugar");
+ok(contained(lpOf("Ingredients: sugar, thickeners (412, 904)")).includes(lctx.concept("E904")) && contained(lpOf("Ingredients: sugar, thickeners (412, 904)")).includes(lctx.concept("E412")), "every additive code in a bracket counts, not only the first: 412 and 904");
+ok(names(readL("Ingredients: cashew, nutritional yeast, garlic powder, salt").items).join("|") === "cashew|nutritional yeast|garlic powder|salt", "\"nutritional yeast\" is an ingredient, not the start of the nutrition table");
+ok(unknownNames(lpOf("Ingredients: sugar, घी")).length === 1, "a name the reader could not read counts as unknown, so it cannot pass as fine");
+const eggs = clone(), ach = NL.apply(NL.parseStatement("I do not eat eggs", NL.makeContext(eggs)), eggs);
+ok(!eggs.lenses.some((L) => L.id === "Mine") && ach.changes.length === 0 && ach.ambiguous.length === 1, "\"I do not eat eggs\", where eggs has two meanings, makes no diet with no rules; it is reported as two meanings");
+
+// 9) Senses: a word points to one meaning, or the answer asks which one
+const sctx = NL.makeContext(seed);
+const sensesOf = (c, w) => (typeof c.senses === "function" ? c.senses(w) : []);
+ok(sctx.concept("sugars") === null && sensesOf(sctx, "sugars").sort().join() === "Sugar,SugarSweetener", "\"sugars\" fits Sugar and Sugar (added sugar) equally, so it is not resolved by page order");
+ok(sctx.concept("aloo") === "Potato" && sensesOf(sctx, "aloo").join() === "Potato", "\"aloo\" has one sense: Potato");
+st = clone();
+const sq = write(st, ["Pumpkin is a type of vegetable.", "Pumpkin is also called squash.", "Orange squash is a type of drink.", "Orange squash is also called squash."]);
+const th = NL.resolveThing("squash", st);
+ok(Array.isArray(th.ambiguous) && th.ambiguous.sort().join() === "OrangeSquash,Pumpkin", "\"squash\" after two pages claim it: the question asks which one, never picks");
+const before2 = st.pages.length, wr = NL.apply(NL.parseStatement("Squash contains sugar.", NL.makeContext(st)), st);
+ok(st.pages.length === before2 && wr.changes.length === 0 && (wr.ambiguous || []).length === 1, "a statement about \"squash\" is not applied to either page; it is reported as two meanings");
+st = clone();
+st.pages.find((p) => p.id === "Potato").senses = [{ word: "spud", lang: "en", ref: "n07710616", src: "proposal" }];
+const spud = NL.makeContext(st);
+ok(spud.concept("spud") === "Potato" && (spud.sense ? spud.sense("spud") : {}).ref === "n07710616", "a sense carries its WordNet 3.0 id, in the form the WSD repos use");
+const agree = Core.sensesVerdict ? Core.sensesVerdict(base.V, ["Sugar", "SugarSweetener"], lens(seed, "Jain")) : {};
+ok(agree.verdict === "suitable" && agree.by.length === 2, "when every sense gets the same verdict, the answer can give it and say both were checked");
+const lsq = NL.readLabel("Ingredients: sugars, salt", sctx);
+ok(lsq.ok && lsq.items[0].id === null && (lsq.items[0].senses || []).length === 2, "a label word with two senses is kept unresolved, with both senses listed");
+
+// 10) Provenance on every fact, seed format 2.4, and the old format still loads
+ok(/^2\.4/.test(seed.version) && seed.sources && seed.sources[seed.defaultSource], "the seed is version 2.4 and names its sources");
+const pv = Core.provOf ? Core.provOf(seed, "Potato", ["typeOf", "Tuber"]) : {};
+ok(pv.kind === "written" && pv.date === "2026-11-29" && /Sustainable Shopping/.test(pv.by) && pv.links.length === 2, "a seed fact says who wrote it, when, and the links on its concept");
+const old = clone(); delete old.sources; delete old.defaultSource; old.version = "2.3 (29 November 2026)";
+old.pages.forEach((p) => { p.facts = p.facts.map((f) => f.slice(0, 2)); });
+old.pages.push({ id: "MyTea", name: "My tea", kind: "page", alt: [], text: "", src: [], facts: [["contains", "Potato"]], factSrc: { "contains Potato": "Written in the studio, 2026-12-01" } });
+const up = Core.upgrade ? Core.upgrade(old) : old;
+ok(up.sources && up.pages.find((p) => p.id === "MyTea").facts[0][2] && Core.provOf(up, "MyTea", up.pages.find((p) => p.id === "MyTea").facts[0]).kind === "written", "a 2.3 seed or saved state upgrades: its studio facts keep who wrote them");
+const upr = run(up), upc = Core.compare(up, upr.V, seed.hermit);
+ok(upc.misses.length === 0 && upc.checked === 916, "the upgraded 2.3 seed still gives 916 of 916 HermiT verdicts");
+st = clone();
+const bo = NL.apply(NL.parseStatement("Chicory root grows underground.", NL.makeContext(st)), st, { kind: "written", by: "you, in the studio", date: "2026-12-08" });
+const bid = bo.changes[0][0], bf = st.pages.find((p) => p.id === bid).facts.find((f) => f[0] === "grows");
+const bp = Core.provOf(st, bid, bf);
+ok(bp.by === "you, in the studio" && bp.date === "2026-12-08", "a fact written in the studio carries who wrote it and when");
+const dch = NL.apply(NL.parseStatement("A rootling is a vegetable that grows underground.", NL.makeContext(st)), st, { kind: "written", by: "you, in the studio", date: "2026-12-08" });
+const dpg = st.pages.find((p) => p.id === dch.changes[0][0]), dp = dpg && dpg.def ? Core.provOf(st, dpg.id, dpg.def) : {};
+ok(dp.by === "you, in the studio" && dp.date === "2026-12-08", "a definition written in the studio carries who wrote it and when");
+const sd = Core.provOf(seed, "Anantkay", seed.pages.find((p) => p.id === "Anantkay").def);
+ok(/Sustainable Shopping/.test(sd.by), "a seed definition names the seed as its source");
+const n3p = Core.toN3(seed, { prov: true });
+ok(/prov:wasDerivedFrom/.test(n3p) && /prov:generatedAtTime/.test(n3p), "the N3 download carries provenance (PROV-O)");
+const pr = Core.parse(reasonStream(n3p, { proof: false }).closureN3), prc = Core.compare(seed, Core.verdicts(seed, pr), seed.hermit);
+ok(prc.misses.length === 0 && prc.checked === 916, "the N3 download with provenance still runs in eyeling to the same 916 verdicts");
+
+// 11) Proposed imports: each quotes its source, none is used until accepted, none moves a published verdict
+const Imp = await import("./imports.mjs");
+const impFile = Imp.load();
+ok(Imp.problems(seed, impFile).length === 0, "every import proposal names its source line and points at concepts that exist: " + Imp.problems(seed, impFile).slice(0, 3).join("; "));
+ok(!seed.pages.some((p) => p.from), "no proposal is in the seed until Aaron accepts it");
+const impRes = Imp.review(seed, impFile);
+ok(impRes.misses.length === 0, `adding all ${impFile.proposals.length} proposals at once moves none of HermiT's published verdicts`);
+const lyso = impRes.rows.find((x) => x.p.change === "new concept" && x.p.page.id === "Lysozyme");
+ok(lyso && lyso.v.every((v) => v === "not_suitable"), "lysozyme (E1105, from hens' egg whites in the EU specification) would be No for FSSAI veg, Jain, strict Jain and vegan");
+
+// 12) Lenses: EU allergens, lenses together, your own lens, and what would settle a check first
+const eu = seed.lenses.filter((L) => L.group === "EU allergens");
+ok(eu.length === 14 && eu.every((L) => L.published === false && (L.sources || []).some((u) => /32011R1169|02011R1169/.test(u))), "14 EU allergen lenses, each from Regulation 1169/2011 Annex II, none counted as published: " + eu.length);
+const allergen = (short) => seed.lenses.find((L) => L.short === short);
+const nut = allergen("Nut free"), peanutFree = allergen("Peanut free"), milkFree = allergen("Milk free"), glutenFree = allergen("Gluten free");
+ok(nut && base.V.of("Almond", nut).verdict === "not_suitable" && base.V.of("Peanut", nut).verdict === "suitable", "nut free follows Annex II item 8: almond is No, peanut (item 5, a separate allergen) is Yes");
+ok(peanutFree && base.V.of("GroundnutOilIng", peanutFree).verdict === "not_suitable", "peanut free reaches groundnut oil, a product of peanut");
+ok(glutenFree && base.V.of("Oats", glutenFree).verdict === "not_suitable" && base.V.of("Maida", glutenFree).verdict === "not_suitable", "gluten free follows Annex II item 1: oats and maida are No");
+st = clone();
+let ml = NL.readLabel("Ingredients: sugar, salt.\nMay contain milk.", NL.makeContext(st));
+r = run({ pages: st.pages.concat(NL.labelPages(ml, "ZzMay", "May contain label")), lenses: st.lenses, sources: st.sources, defaultSource: st.defaultSource });
+const mv = milkFree ? r.V.of("ZzMay", milkFree) : {};
+ok(mv.verdict === "caution" && (mv.may || []).length > 0, "\"May contain milk\" makes the label check first for milk free, never Yes");
+const settleOf = (stt, v, x, L) => (Core.settle ? Core.settle(stt, v, x, L) : []);
+ok(milkFree && settleOf({ pages: st.pages.concat(NL.labelPages(ml, "ZzMay", "May contain label")), lenses: st.lenses }, mv, "ZzMay", milkFree).some((s) => /may contain/i.test(s) && /milk/i.test(s)), "and it says what would settle it: ask whether milk is present");
+// Aaron, in chat on 8 Dec 2026: "may contain" gives check first under the published lenses whenever the lens does not
+// clear the trace. A trace gets at least check first when the ingredient on its own would not be Yes.
+const mayOn = (word) => {
+  const ms = clone(), lp = NL.labelPages(NL.readLabel("Ingredients: sugar, salt.\nMay contain " + word + ".", NL.makeContext(ms)), "ZzMay", "May contain label");
+  const rr = run({ pages: ms.pages.concat(lp), lenses: ms.lenses });
+  return ["Vegetarian", "Jain", "Vegan"].map((id) => rr.V.of("ZzMay", lens(ms, id)).verdict).join(",");
+};
+let mo = mayOn("egg");
+ok(mo === "caution,caution,caution", "\"May contain egg\" is check first for FSSAI vegetarian, Jain and Vegan: " + mo);
+mo = mayOn("milk");
+ok(mo === "suitable,suitable,caution", "\"May contain milk\" is check first for Vegan only; FSSAI vegetarian and Jain clear milk: " + mo);
+mo = mayOn("fish");
+ok(mo.split(",")[0] === "caution", "\"May contain fish\" is check first for FSSAI vegetarian, as fish on its own is: " + mo);
+const jq = NL.parseQuestion("Can a Jain and nut free person eat almond?", NL.makeContext(seed));
+ok(jq.kind === "diet" && (jq.lenses || []).join() === "Jain," + (nut || {}).id, "\"Can a Jain and nut free person eat almond?\" asks two lenses together: " + JSON.stringify(jq.lenses));
+const co = Core.compose ? Core.compose(base.V, "Almond", [lens(seed, "Jain"), nut]) : {};
+ok(co.verdict === "not_suitable" && (co.decided || []).join() === (nut || {}).id && co.by.length === 2, "lenses together give the strictest answer and say which lens decided: nut free decides almond");
+const co2 = Core.compose ? Core.compose(base.V, "Potato", [lens(seed, "Jain"), nut]) : {};
+ok(co2.verdict === "not_suitable" && (co2.decided || []).join() === "Jain", "for potato the Jain lens decides");
+st = clone();
+ok(NL.parseQuestion("Can I eat onion powder?", NL.makeContext(st)).needsMine === true, "\"Can I eat ...?\" before you wrote your own diet asks you to write it first");
+const mine = NL.parseStatement("I do not eat onion or garlic", NL.makeContext(st));
+ok(mine.ok && mine.kind === "rule" && mine.mine && mine.targets.join("|") === "onion|garlic" && mine.anyForm === true, "\"I do not eat onion or garlic\" is your own lens: two rules, in any form");
+const said = NL.describe ? NL.describe(mine, NL.makeContext(st)) : "";
+ok(/onion/i.test(said) && /garlic/i.test(said) && /made from/i.test(said), "the studio reads it back before using it: " + said);
+NL.apply(mine, st, { kind: "written", by: "you, in the studio", date: "2026-12-08" });
+const myL = st.lenses.find((L) => L.id === "Mine");
+ok(myL && myL.rules.length === 2 && NL.parseQuestion("Can I eat onion powder?", NL.makeContext(st)).lens === "Mine", "once used, \"Can I eat ...?\" asks your own lens");
+r = run(st);
+ok(myL && r.V.of("OnionPowder", myL).verdict === "not_suitable" && r.V.of("GarlicBread", myL).verdict === "not_suitable" && r.V.of("Potato", myL).verdict === "suitable", "your lens says No to onion powder and garlic bread, and Yes to potato");
+let silent = [];
+seed.lenses.filter((L) => !L.group).forEach((L) => seed.pages.filter((p) => p.kind === "ingredient" || p.kind === "product").forEach((p) => {
+  const v = base.V.of(p.id, L);
+  if (v.verdict === "caution" && !settleOf(seed, v, p.id, L).length) silent.push(p.id + "/" + L.id);
+}));
+ok(silent.length === 0, "every check first on the published ontology says what would settle it: " + silent.slice(0, 5).join(", "));
+st = clone();
+const myst = { id: "Mystery", name: "Mystery flavour", kind: "page", alt: [], text: "", src: [], facts: [] };
+st.pages.push(myst);
+r = run(st);
+ok(settleOf(st, r.V.of("Mystery", lens(st, "Jain")), "Mystery", lens(st, "Jain")).some((s) => /nothing is known/i.test(s)), "for a page with nothing known, it says to write what it is");
+st = clone();
+st.pages.find((p) => p.id === "FreshTurmeric").alt.push("turmeric");
+st.pages.find((p) => p.id === "TurmericPowder").alt.push("turmeric");
+const tl = NL.readLabel("Ingredients: turmeric, salt", NL.makeContext(st));
+const tp = NL.labelPages(tl, "ZzTurmeric", "Turmeric label");
+r = run({ pages: st.pages.concat(tp), lenses: st.lenses });
+const tj = r.V.of("ZzTurmeric", lens(st, "Jain"));
+ok(tj.verdict === "caution" && settleOf({ pages: st.pages.concat(tp), lenses: st.lenses }, tj, "ZzTurmeric", lens(st, "Jain")).some((s) => /which one/i.test(s)), "\"turmeric\" on a label: fresh root and powder differ for a Jain, so it is check first and asks which one");
+ok(r.V.of("ZzTurmeric", lens(st, "Vegan")).verdict === "suitable", "for a vegan both senses agree, so the label is Yes");
+
+// 12b) Custom lenses: a published lens plus what you also eat ("vegan with honey") or do not ("vegetarian without dairy").
+// Five named diets ship unpublished, each based on FSSAI vegetarian and linked to its definition.
+const verdictOf = (res, st, pid, id) => { const L = lens(st, id); return L ? res.V.of(pid, L).verdict : "no such lens"; };
+const PRESETS = { Pescatarian: [["PrawnCurry", "suitable"], ["SwordfishSteak", "suitable"], ["ChickenBiryani", "not_suitable"], ["EggBhurji", "not_suitable"], ["GelatinIng", "not_suitable"], ["Fish", "suitable"]],
+  Pollotarian: [["ChickenBiryani", "suitable"], ["PrawnCurry", "not_suitable"], ["EggBhurji", "not_suitable"]],
+  LactoOvoVegetarian: [["EggBhurji", "suitable"], ["Milk", "suitable"], ["ChickenBiryani", "not_suitable"], ["PrawnCurry", "not_suitable"]],
+  OvoVegetarian: [["EggBhurji", "suitable"], ["HoneyIng", "suitable"], ["Milk", "not_suitable"], ["Butter", "not_suitable"]],
+  LactoVegetarian: [["Milk", "suitable"], ["EggBhurji", "not_suitable"], ["HoneyIng", "suitable"]] };
+const presetLenses = Object.keys(PRESETS).map((id) => lens(seed, id));
+ok(presetLenses.every((L) => L && L.base === "Vegetarian" && L.published === false && (L.sources || []).length > 0 && L.group === "Other diets"),
+  "five named diets ship as unpublished lenses based on FSSAI vegetarian, each with its source");
+const presetMiss = [];
+Object.entries(PRESETS).forEach(([id, want]) => want.forEach(([pid, w]) => { const got = verdictOf(base, seed, pid, id); if (got !== w) presetMiss.push(`${pid}/${id} ${got}, want ${w}`); }));
+ok(presetMiss.length === 0, "pescatarian, pollotarian, lacto ovo, ovo and lacto vegetarian give the verdicts their definitions say: " + presetMiss.slice(0, 4).join("; "));
+const lv = lens(seed, "LactoVegetarian"), vg = lens(seed, "Vegetarian");
+ok(lv && seed.pages.every((p) => base.V.of(p.id, lv).verdict === base.V.of(p.id, vg).verdict), "lacto vegetarian answers exactly as FSSAI vegetarian on every page");
+const pq1 = NL.parseQuestion("Can a vegan with honey eat honey?", NL.makeContext(seed));
+ok(pq1.kind === "diet" && pq1.phrase && pq1.phrase.base === "Vegan" && pq1.phrase.allow.join() === "honey", "\"a vegan with honey\" in a question reads as the Vegan lens plus honey");
+const pq2 = NL.parseQuestion("Can a vegetarian who eats egg but no dairy eat egg bhurji?", NL.makeContext(seed));
+ok(pq2.phrase && pq2.phrase.base === "Vegetarian" && pq2.phrase.allow.join() === "egg" && pq2.phrase.avoid.join() === "dairy", "\"who eats egg but no dairy\" reads as egg allowed and dairy avoided");
+ok(NL.parseQuestion("Can a pescatarian eat prawn curry?", NL.makeContext(seed)).lens === "Pescatarian", "\"pescatarian\" names the Pescatarian lens");
+const asLens = (q, st) => typeof NL.lensFromPhrase === "function" ? NL.lensFromPhrase(NL.parseQuestion(q, NL.makeContext(st)).phrase, st) : { problems: ["no lensFromPhrase"] };
+const vh = asLens("Can a vegan with honey eat honey?", seed);
+r = vh.lens ? run({ pages: seed.pages, lenses: seed.lenses.concat([vh.lens]) }) : null;
+ok(r && r.V.of("HoneyIng", vh.lens).verdict === "suitable" && r.V.of("Milk", vh.lens).verdict === "not_suitable" && r.V.of("HoneyIng", lens(seed, "Vegan")).verdict === "not_suitable",
+  "vegan with honey: honey Yes, milk still No, and the published Vegan lens still says No to honey");
+ok(vh.lens && vh.lens.allows.join() === "Honey", "\"honey\" in a lens phrase means the kind, Honey (kind), so every honey counts");
+const pe = asLens("Can a pescatarian with egg eat egg bhurji?", seed);
+r = pe.lens ? run({ pages: seed.pages, lenses: seed.lenses.concat([pe.lens]) }) : null;
+ok(r && r.V.of("EggBhurji", pe.lens).verdict === "suitable" && r.V.of("PrawnCurry", pe.lens).verdict === "suitable" && r.V.of("ChickenBiryani", pe.lens).verdict === "not_suitable",
+  "a phrase can build on a named diet: pescatarian with egg says Yes to egg bhurji and prawn curry, No to chicken biryani");
+ok((asLens("Can a vegan with dragonfruit eat honey?", seed).problems || []).length > 0, "a word the ontology does not know in a lens phrase is reported, never guessed");
+st = clone();
+let sv = NL.parseStatement("Vegetarian diet allows egg.", NL.makeContext(st));
+NL.apply(sv, st);
+r = run(st);
+ok(r.V.of("EggBhurji", lens(st, "Vegetarian")).verdict === "suitable", "\"Vegetarian diet allows egg\" reaches a lens that decides by how food is obtained (it did nothing before)");
+st = clone();
+sv = NL.parseStatement("Beegan is vegan with honey.", NL.makeContext(st));
+ok(sv.ok && sv.kind === "lensdef" && sv.name === "Beegan" && sv.base === "Vegan", "\"Beegan is vegan with honey\" reads as a new lens based on Vegan");
+NL.apply(sv, st);
+r = run(st);
+ok(verdictOf(r, st, "HoneyIng", "Beegan") === "suitable" && verdictOf(r, st, "Milk", "Beegan") === "not_suitable" && Core.compare(st, r.V, st.hermit).misses.length === 0,
+  "the Beegan lens says Yes to honey and No to milk, and no published verdict moves");
+st = clone();
+sv = NL.parseStatement("I am vegetarian, but I eat fish.", NL.makeContext(st));
+ok(sv.ok && sv.kind === "lensdef" && sv.mine && sv.base === "Vegetarian" && sv.allow.join() === "fish", "\"I am vegetarian, but I eat fish\" reads as your own diet: Vegetarian plus fish");
+NL.apply(sv, st);
+r = run(st);
+ok(verdictOf(r, st, "PrawnCurry", "Mine") === "not_suitable" && verdictOf(r, st, "SwordfishSteak", "Mine") === "suitable", "your diet then says Yes to swordfish and still No to prawn, which is shellfish, not fish");
+st = clone();
+sv = NL.parseStatement("I am vegetarian but I eat eggs", NL.makeContext(st));
+const egs = NL.apply(sv, st);
+ok(!egs.ambiguous.length && lens(st, "Mine") && lens(st, "Mine").allows.join() === "Egg", "\"eggs\" names Egg and Egg (kind); in a lens both mean the kind, so it is not asked as two meanings");
+st = clone();
+const clash = NL.apply(NL.parseStatement("Vegan is vegetarian with fish.", NL.makeContext(st)), st);
+ok(clash.refused && lens(st, "Vegan").base === undefined, "a published lens cannot be redefined: \"Vegan is vegetarian with fish\" is refused");
+ok(NL.parseStatement("Burdock is a type of vegetable.", NL.makeContext(seed)).kind === "fact" && NL.parseStatement("Butter is made with milk.", NL.makeContext(seed)).kind !== "lensdef",
+  "a fact that uses \"is\" or \"with\" is not read as a lens");
+
+// 12c) Decided by Aaron in chat on 9 Dec 2026: an EU allergen lens says check first for an additive or a gelatin whose
+// source the label does not state (lecithin can be made from soy, gelatin from fish), never Yes.
+const euL = seed.lenses.filter((L) => L.group === "EU allergens");
+const euYes = [];
+euL.forEach((L) => ["Emulsifier", "MonoDiglycerides", "GelatinIng"].forEach((pid) => { if (base.V.of(pid, L).verdict === "suitable") euYes.push(pid + "/" + L.id); }));
+ok(euL.length === 14 && euYes.length === 0, "no EU allergen lens says Yes to lecithin, mono and diglycerides or gelatin whose source is not stated: " + euYes.slice(0, 4).join(", "));
+const soyL = lens(seed, "AllergenSoybeans"), glutenL = lens(seed, "AllergenGluten");
+ok(base.V.of("WhiteBread", soyL).verdict === "caution" && base.V.of("WhiteBread", glutenL).verdict === "not_suitable",
+  "white sandwich bread (with INS 471 mono and diglycerides) is check first for soy free, and still No for gluten free, where a rule avoids it");
+ok(settleOf(seed, base.V.of("Emulsifier", soyL), "Emulsifier", soyL).length > 0, "soy free on lecithin of unstated source says what would settle it");
+
+// 13) The page is one file: it must carry the same core, language layer and seed as the files checked above
+const { build } = await import("./inline.mjs");
+const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+ok(build(page) === page, "index.html carries the current onto-core.js, onto-nl.js and ontology-seed.json (run node inline.mjs)");
+
 process.exit(failed ? 1 : 0);
