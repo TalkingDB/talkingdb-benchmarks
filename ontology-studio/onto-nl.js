@@ -55,13 +55,21 @@ var OntoNL = (function () {
     var t = clean(text).replace(/,\s*(?=(?:but|and|who|that|with|plus|minus)\b)/gi, " ");
     var parts = t.split(new RegExp(CONN.source, "gi"));
     if (parts.length < 3) return null;
+    // "eats candies with gelatin": a "with" right after what is eaten says where it is eaten, not a second allowance
+    for (var j = 3; j + 1 < parts.length; j += 2) if (/^with$/i.test(parts[j]) && /eats?$/i.test(parts[j - 2])) { parts.splice(j - 1, 3, parts[j - 1] + " with " + parts[j + 1]); j -= 2; }
     var base = lensSubject(parts[0], ctx).id;
     if (!base) return null;
-    var out = { base: base, baseName: lensSubject(parts[0], ctx).name, allow: [], avoid: [], text: key(t) };
+    var out = { base: base, baseName: lensSubject(parts[0], ctx).name, allow: [], avoid: [], within: [], text: key(t) };
     for (var i = 1; i + 1 < parts.length; i += 2) {
       var words = splitList(parts[i + 1].replace(/\s+or\s+/gi, ", ")).map(function (w) { return w.replace(/^(?:any|all)\s+/i, ""); });
       if (!words.length) return null;
-      Array.prototype.push.apply(/out$|minus|not|n't|never|no$/i.test(parts[i]) ? out.avoid : out.allow, words);
+      var no = /out$|minus|not|n't|never|no$/i.test(parts[i]);
+      words.forEach(function (w) {
+        // only inside a kind of product: "candies with gelatin", "candies that contain gelatin", "gelatin in candies"
+        var m = !no && /^(.+?)\s+(?:with|that\s+contains?|containing)\s+(.+)$/i.exec(w), n = !no && !m && /^(.+?)\s+in\s+(.+)$/i.exec(w);
+        if (m || n) out.within.push({ allow: clean(m ? m[2] : n[1]), within: clean(m ? m[1] : n[2]) });
+        else (no ? out.avoid : out.allow).push(w);
+      });
     }
     return out;
   }
@@ -89,10 +97,11 @@ var OntoNL = (function () {
       return c[0];
     };
     var allow = ph.allow.map(find), avoid = ph.avoid.map(find);
+    var within = (ph.within || []).map(function (x) { var c = ctx.senses(x.within); if (c.length !== 1) problems.push({ word: clean(x.within), ids: c }); return { allow: find(x.allow), within: c[0], by: "your question", said: ph.text }; });
     if (problems.length) return { problems: problems };
     var name = ph.text.charAt(0).toUpperCase() + ph.text.slice(1);
     return { lens: { id: "ZzLens", name: name, short: name, person: (/^[aeiou]/.test(ph.text) ? "an " : "a ") + ph.text, about: "", sources: [],
-      rulings: null, why: {}, published: false, base: ph.base, allows: allow, aka: [],
+      rulings: null, why: {}, published: false, base: ph.base, allows: allow, aka: [], exceptions: within,
       rules: avoid.map(function (a) { return { effect: "avoid", target: a, except: [], anyForm: true, why: "", sources: [], written: true }; }) } };
   }
 
@@ -105,10 +114,10 @@ var OntoNL = (function () {
     if (iam && !/^allergic\b/i.test(iam[1])) {
       var said = iam[1].replace(/\b(but|and)\s+i\s+(?:also\s+)?eat\b/gi, "$1 eats").replace(/\b(but|and)\s+i\s+(?:do\s+not|don't|never)\s+eat\b/gi, "$1 does not eat");
       var mp = lensPhrase(said, ctx), only = lensSubject(said, ctx).id;
-      if (mp || only) return { ok: true, kind: "lensdef", mine: true, name: "My diet", base: mp ? mp.base : only, baseName: mp ? mp.baseName : lensSubject(said, ctx).name, allow: mp ? mp.allow : [], avoid: mp ? mp.avoid : [] };
+      if (mp || only) return { ok: true, kind: "lensdef", mine: true, name: "My diet", base: mp ? mp.base : only, baseName: mp ? mp.baseName : lensSubject(said, ctx).name, allow: mp ? mp.allow : [], avoid: mp ? mp.avoid : [], within: mp ? mp.within : [], said: text };
     }
     var named = /^(.+?)\s+(?:is|means)\s+(?:an?\s+)?(.+)$/i.exec(text), np = named && !ctx.senses(named[1]).length && lensPhrase(named[2], ctx);
-    if (np) return { ok: true, kind: "lensdef", name: clean(named[1]).replace(/^(?:a|an|the)\s+/i, ""), base: np.base, baseName: np.baseName, allow: np.allow, avoid: np.avoid };
+    if (np) return { ok: true, kind: "lensdef", name: clean(named[1]).replace(/^(?:a|an|the)\s+/i, ""), base: np.base, baseName: np.baseName, allow: np.allow, avoid: np.avoid, within: np.within, said: text };
     if (/\b(?:is|are)\s+not\b|\bisn't\b|\baren't\b/i.test(text)) return { ok: false, hint: "Negative facts are not stored. Write what something is, contains or grows from." };
     var m = SPLIT.exec(text);
     if (!m) return { ok: false, hint: "Start with what you describe, then a verb such as is a type of, contains, grows underground, or does not eat." };
@@ -268,8 +277,8 @@ var OntoNL = (function () {
     st.lenses.forEach(function (L) { taken[L.id] = 1; });
     var byId = {}; st.pages.forEach(function (p) { byId[p.id] = p; });
     // a word with two meanings is never resolved by guessing: the whole statement waits until it names one
-    var lensWords = (s.allow || []).concat(s.avoid || []);
-    [s.subject, s.genus, s.value].concat(s.kind === "alias" ? [] : s.targets || [], s.except || [], lensWords).forEach(function (n) {
+    var lensWords = (s.allow || []).concat(s.avoid || [], (s.within || []).map(function (x) { return x.allow; }));
+    [s.subject, s.genus, s.value].concat(s.kind === "alias" ? [] : s.targets || [], s.except || [], lensWords, (s.within || []).map(function (x) { return x.within; })).forEach(function (n) {
       var c = !n ? [] : lensWords.indexOf(n) >= 0 ? ctx.kinds(n) : ctx.senses(n);
       if (c.length > 1) out.ambiguous.push({ word: clean(n), ids: c });
     });
@@ -314,7 +323,8 @@ var OntoNL = (function () {
       if (!B || (D && (D.published || D.id === B.id))) { out.refused = !B ? "no such lens" : D.published ? D.name + " is a published lens; give yours another name" : "a lens cannot be based on itself"; return out; }
       var kindPage = function (w) { var c = ctx.kinds(w); return c.length === 1 ? c[0] : page(w); };
       var al = s.allow.map(kindPage), av = s.avoid.map(kindPage);
-      if (al.concat(av).some(function (x) { return !x; })) return out;
+      var wi = (s.within || []).map(function (x) { return { allow: kindPage(x.allow), within: page(x.within) }; });
+      if (al.concat(av).some(function (x) { return !x; }) || wi.some(function (x) { return !x.allow || !x.within; })) return out;
       if (!D) {
         var did2 = s.mine && !taken.Mine ? "Mine" : idFor(s.name, taken); taken[did2] = 1;
         D = { id: did2, name: s.name, short: s.name, person: (/^[aeiou]/i.test(s.name) ? "an " : "a ") + s.name.toLowerCase(), about: "", sources: [], rulings: null, why: {}, rules: [], aka: [key(s.name)], published: false };
@@ -324,6 +334,10 @@ var OntoNL = (function () {
       D.base = B.id; out.changes.push([D.id, "base", B.id]);
       D.allows = al;
       D.allows.forEach(function (a) { out.changes.push([D.id, "allows", a]); });
+      // each exception keeps who wrote it, when, and the sentence; the verdicts that use it say so
+      var who = { by: (source && source.by) || "", at: (source && (source.at || source.date)) || "", said: s.said || "" };
+      D.exceptions = al.map(function (a) { return Object.assign({ allow: a }, who); }).concat(wi.map(function (x) { return Object.assign({ allow: x.allow, within: x.within }, who); }));
+      wi.forEach(function (x) { out.changes.push([D.id, "allows", x.allow + " in " + x.within]); });
       av.forEach(function (a) {
         if (D.rules.some(function (r) { return !r.fromBase && r.effect === "avoid" && r.target === a; })) return;
         D.rules.push(Object.assign({ effect: "avoid", target: a, except: [], anyForm: true, why: "", sources: [], written: true }, sid ? { prov: sid } : {}));
@@ -550,13 +564,52 @@ var OntoNL = (function () {
     return pages;
   }
 
-  // A thing in a question: one known concept, or a list read as a label ("potato, salt and sunflower oil")
+  // A dish name states some of its parts: "chicken curry" names chicken. The name is read word by word, the longest
+  // known name first. A word such as "veg", "mock", "eggless" or "flavour" changes what the other words mean, so a
+  // name with one of them is not read at all. Returns { parts: [{ text, ids }], blocked: word or undefined }.
+  var NOT_PART = /\b(?:mock|veg|vegan|vegetarian|eggless|less|free|without|no|non|imitation|faux|fake|plant based|flavou?r(?:ed|ing|s)?|style|substitute|meatless|alternative|analogue|like|type)\b/i;
+  function namedParts(text, ctx) {
+    var k = key(text), b = NOT_PART.exec(k);
+    if (b) return { parts: [], blocked: b[0] };
+    var w = k.split(" "), out = [];
+    for (var i = 0; i < w.length;) {
+      var hit = null;
+      for (var j = Math.min(w.length, i + 4); j > i && !hit; j--) {
+        var c = ctx.senses(w.slice(i, j).join(" "));
+        if (c.length) hit = { text: w.slice(i, j).join(" "), ids: c, end: j };
+      }
+      if (!hit) { i++; continue; }
+      if (!out.some(function (x) { return x.ids.join() === hit.ids.join(); })) out.push({ text: hit.text, ids: hit.ids });
+      i = hit.end;
+    }
+    return { parts: out };
+  }
+  // The pages a dish read from its name adds for the reasoner: a product that contains every part the name states,
+  // and the rest of the recipe, which nothing states, so the answer is never Yes.
+  function dishPages(th, id, name) {
+    var dish = { id: id, name: name, kind: "product", dish: true, alt: [], text: "", src: [], facts: [] }, pages = [dish];
+    th.parts.forEach(function (x, n) {
+      if (x.ids.length === 1) { dish.facts.push(["contains", x.ids[0]]); return; }
+      pages.push({ id: id + "Part" + n, name: x.text, kind: "page", alt: [], text: "", src: [], facts: [], oneOf: x.ids.slice() });
+      dish.facts.push(["contains", id + "Part" + n]);
+    });
+    pages.push({ id: id + "Rest", name: "the rest of " + name.toLowerCase(), kind: "page", alt: [], text: "", src: [], facts: [],
+      settle: "What else is in " + name.toLowerCase() + " is not stated. The recipe, or the maker, settles it." });
+    dish.facts.push(["contains", id + "Rest"]);
+    return pages;
+  }
+
+  // A thing in a question: one known concept, or a list read as a label ("potato, salt and sunflower oil"), or a dish
+  // name that states its parts ("chicken curry")
   function resolveThing(text, st) {
     var ctx = makeContext(st), c = ctx.senses(text);
     if (c.length === 1) return { id: c[0] };
     if (c.length > 1) return { ambiguous: c, word: clean(text) };
     var r = readLabel(text, ctx);
-    if (!r.ok || (r.items.length < 2 && !r.items.some(function (x) { return x.children.length; }))) return { unknown: clean(text) };
+    if (!r.ok || (r.items.length < 2 && !r.items.some(function (x) { return x.children.length; }))) {
+      var np = /[,;\n]/.test(text) ? { parts: [] } : namedParts(text, ctx);
+      return np.parts.length ? { dish: clean(text), parts: np.parts } : { unknown: clean(text), blocked: np.blocked };
+    }
     var items = [];
     (function walk(ns) { ns.forEach(function (x) { if (x.children.length) { if (x.id) items.push({ text: x.text, id: x.id }); walk(x.children); } else items.push({ text: x.text, id: x.id }); }); })(r.items);
     return { items: items, label: r };
@@ -566,7 +619,8 @@ var OntoNL = (function () {
     var join = function (xs) { return xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1]; };
     var word = function (t) { var c = ctx.kinds(t); return c.length > 1 ? t + " (" + c.length + " meanings, say which)" : c.length ? t : t + " (new to the ontology)"; };
     var B = s.baseName || s.base, who = s.mine ? "your own diet" : "a new lens, " + s.name, v = s.mine ? "" : "s";
-    var a = s.allow.length ? "also eat" + v + " " + join(s.allow.map(word)) : "", n = s.avoid.length ? "avoid" + v + " " + join(s.avoid.map(word)) + " in any form" : "";
+    var also = s.allow.map(word).concat((s.within || []).map(function (x) { return word(x.allow) + " only in " + word(x.within); }));
+    var a = also.length ? "also eat" + v + " " + join(also) : "", n = s.avoid.length ? "avoid" + v + " " + join(s.avoid.map(word)) + " in any form" : "";
     return "I read this as " + who + ": the " + B + " lens" + (a || n ? ", but " + (s.mine ? "you " : "it ") + [a, n].filter(Boolean).join(" and ") : ", as it is") + ".";
   }
 
@@ -585,7 +639,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, resolveThing: resolveThing, idFor: idFor,
+           makeContext: makeContext, apply: apply, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;

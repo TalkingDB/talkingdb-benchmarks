@@ -47,7 +47,7 @@ function itemChain(id, v) {
   return best;
 }
 
-const ingredients = seed.pages.filter((p) => p.kind === "ingredient").map((p) => p.id);
+const ingredients = seed.pages.filter((p) => p.kind === "ingredient" && !p.from).map((p) => p.id);
 const rows = [];
 for (const L of Object.keys(seed.hermit.ingredients)) {
   const lens = lensById[L];

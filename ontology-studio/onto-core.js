@@ -14,17 +14,23 @@ var OntoCore = (function () {
   // "is made from" is followed only by rules that say "in any form". A class with a definition (a genus plus a
   // property value, its differentia) collects everything that meets it. Lens rules may name exceptions.
   // Closed world: a lens that decides by how food is obtained must allow every way an ingredient is obtained.
+  // "up" is "under" without the step from a thing to itself, and "viaMade" follows the paths with a "made from" on
+  // them; they give the same under and underAny facts as the plain rules, with fewer joins (npm test compares them).
   var RULES = [
+    "{ ?x :typeOf ?y } => { ?x :up ?y }.",
+    "{ ?x :obtainedBy ?y } => { ?x :up ?y }.",
+    "{ ?x :classifiedAs ?y } => { ?x :up ?y }.",
+    "{ ?x :up ?y. ?y :up ?z } => { ?x :up ?z }.",
+    "{ ?x :up ?y } => { ?x :under ?y }.",
     "{ ?x a :Concept } => { ?x :under ?x }.",
-    "{ ?x :typeOf ?y } => { ?x :under ?y }.",
-    "{ ?x :obtainedBy ?y } => { ?x :under ?y }.",
-    "{ ?x :classifiedAs ?y } => { ?x :under ?y }.",
-    "{ ?x :under ?y. ?y :under ?z } => { ?x :under ?z }.",
-    "{ ?p a :Attribute. ?c ?p ?v. ?x :under ?c } => { ?x ?p ?v }.",
+    "{ ?p a :Attribute. ?c ?p ?v. ?x :up ?c } => { ?x ?p ?v }.",
     "{ ?d :genus ?g; :prop ?p; :value ?v. ?x :under ?g. ?x ?p ?v } => { ?x :classifiedAs ?d }.",
+    "{ ?x :madeFrom ?y } => { ?x :viaMade ?y }.",
+    "{ ?x :up ?a. ?a :madeFrom ?y } => { ?x :viaMade ?y }.",
+    "{ ?x :viaMade ?y. ?y :up ?z } => { ?x :viaMade ?z }.",
+    "{ ?x :viaMade ?y. ?y :viaMade ?z } => { ?x :viaMade ?z }.",
     "{ ?x :under ?y } => { ?x :underAny ?y }.",
-    "{ ?x :madeFrom ?y } => { ?x :underAny ?y }.",
-    "{ ?x :underAny ?y. ?y :underAny ?z } => { ?x :underAny ?z }.",
+    "{ ?x :viaMade ?y } => { ?x :underAny ?y }.",
     "{ ?x :contains ?y. ?y :contains ?z } => { ?x :contains ?z }.",
     "{ ?r :except ?e. ?x :under ?e } => { ?x :exempt ?r }.",
     "{ ?r :target ?c. ?x :under ?c. ?SCOPE log:notIncludes { ?x :exempt ?r } } => { ?x :hit ?r }.",
@@ -158,6 +164,22 @@ var OntoCore = (function () {
     return out.join("\n") + "\n";
   }
 
+  // The pages one answer rests on: the seeds, everything their facts lead to, and every definition (a definition
+  // collects members by itself, so nothing leads to it). A question about one thing reasons over these only.
+  function slice(pages, seeds) {
+    var byId = {}, keep = {}, q = seeds.slice();
+    pages.forEach(function (p) { byId[p.id] = p; if (p.def) q.push(p.id); });
+    while (q.length) {
+      var x = q.pop(), p = byId[x];
+      if (keep[x] || !p) continue;
+      keep[x] = 1;
+      p.facts.forEach(function (f) { q.push(f[1]); });
+      if (p.def) q.push(p.def.genus, p.def.value);
+      (p.oneOf || []).forEach(function (o) { q.push(o); });
+    }
+    return pages.filter(function (p) { return keep[p.id]; });
+  }
+
   // eyeling prints one derived triple per line, ":S :p :O ." (EYE without the space before the full stop).
   function parse(text) {
     var F = {};
@@ -182,6 +204,13 @@ var OntoCore = (function () {
     st.pages.forEach(function (p) { byId[p.id] = p; });
     st.lenses.forEach(function (L) { rulesOf[L.id] = lensRules(L); rulesOf[L.id].forEach(function (r) { ruleById[r.id] = r; }); });
     function get(rel, s) { return (F[rel] && F[rel][s]) || []; }
+    // An exception that holds only inside a type of product ("I am vegetarian but I eat candies with gelatin"):
+    // L.exceptions [{ allow, within, by, at, said }]. Inside a product under "within", an item under "allow" is
+    // cleared, and the verdict lists the exception it used. Returns that exception, or null.
+    function clearedBy(pid, y, L) {
+      var inside = get("under", pid), uy = get("under", y);
+      return (L.exceptions || []).filter(function (e) { return e.within && inside.indexOf(e.within) >= 0 && uy.indexOf(e.allow) >= 0; })[0] || null;
+    }
     var memo = {};
     function own(pid, L) {
       var p = byId[pid], hits = get("hit", pid).filter(function (r) { return ruleById[r] && rulesOf[L.id].indexOf(ruleById[r]) >= 0; }).map(function (r) { return ruleById[r]; });
@@ -200,7 +229,13 @@ var OntoCore = (function () {
       res.mayUnknown = mayFacts.filter(function (y) { return !get("under", y).some(function (c) { return c !== y; }); });
       // a trace the lens does not clear is check first: one a rule of the lens hits, or one that is not Yes on its own
       // (a way of obtaining the lens does not rule on, for example). Decided by Aaron in chat on 8 Dec 2026.
-      res.mayItems = mayFacts.filter(function (y) { return res.mayUnknown.indexOf(y) < 0 && one(y, L).verdict !== "suitable"; });
+      res.excepted = [];
+      res.mayItems = mayFacts.filter(function (y) {
+        if (res.mayUnknown.indexOf(y) >= 0) return false;
+        var yv = one(y, L).verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
+        if (e) res.excepted.push({ item: y, exception: e, was: yv, may: true });
+        return yv !== "suitable" && !e;
+      });
       var composite = p && p.facts.some(function (f) { return f[0] === "contains" || f[0] === "mayContain"; });
       var known = get("under", pid).some(function (c) { return c !== pid; }) || composite;
       if (!known) { res.unknown = true; return res; }
@@ -219,8 +254,10 @@ var OntoCore = (function () {
       if (memo[key]) return memo[key];
       var v = own(pid, L);
       v.via = [];
+      v.excepted = v.excepted || [];
       get("contains", pid).forEach(function (c) {
-        var cv = own(c, L);
+        var cv = own(c, L), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
+        if (e) { v.excepted.push({ item: c, exception: e, was: cv.verdict }); return; }
         if (cv.verdict !== "suitable") v.via.push({ item: c, v: cv });
         v.verdict = worst(v.verdict, cv.verdict);
       });
@@ -285,21 +322,24 @@ var OntoCore = (function () {
       if (!r || r.verdict !== "caution") return;
       var n = name(pid);
       if (r.ambiguous) add("“" + n + "” can mean " + r.ambiguous.map(name).join(" or ") + ", and they get different answers. Say which one.");
-      if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
+      if (r.unknown && byId[pid] && byId[pid].settle) add(byId[pid].settle);
+      else if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
       if (r.unknownOrigin) add("How " + n + " is obtained is not stated, and " + L.short + " decides by how food is obtained. Writing it (“" + n + " is obtained by …”) would settle it.");
       (r.open || []).forEach(function (pr) { add(L.short + " has no ruling on " + name(pr) + ". A ruling on it from a source the lens follows would settle " + n + "."); });
       (r.rules || []).filter(function (x) { return x.effect === "caution"; }).forEach(function (x) {
         add(L.short + " says check first for " + name(x.target) + (x.why ? " (" + x.why.replace(/[.\s]+$/, "") + ")" : "") + ". How " + n + " was made, or the practice you follow, settles it: ask the maker, or write your own rule.");
       });
-      (r.mayItems || []).forEach(function (y) { add("The label says it may contain " + name(y) + ". Ask the maker whether " + name(y) + " is present, or treat it as present if a trace matters to you."); });
-      (r.mayUnknown || []).forEach(function (y) { add("The label says it may contain " + name(y) + ", which the ontology does not know. Write what " + name(y) + " is."); });
+      // a dish's "may contain" comes from what recipes for it can use, not from a label
+      var dish = byId[pid] && byId[pid].dish, says = dish ? "Recipes for " + n + " can use " : "The label says it may contain ";
+      (r.mayItems || []).forEach(function (y) { add(says + name(y) + ". Ask " + (dish ? "how it was made" : "the maker") + " whether " + name(y) + " is present, or treat it as present if a trace matters to you."); });
+      (r.mayUnknown || []).forEach(function (y) { add(says + name(y) + ", which the ontology does not know. Write what " + name(y) + " is."); });
     }
     reasons(id, v);
     (v.via || []).forEach(function (x) { reasons(x.item, x.v); });
     return out;
   }
 
-  return { REL: REL, toN3: toN3, parse: parse, verdicts: verdicts, chain: chain, compare: compare, lensRules: lensRules, derive: derive,
+  return { REL: REL, RULES: RULES, toN3: toN3, parse: parse, slice: slice, verdicts: verdicts, chain: chain, compare: compare, lensRules: lensRules, derive: derive,
            upgrade: upgrade, provOf: provOf, sensesVerdict: sensesVerdict, compose: compose, settle: settle };
 })();
 if (typeof module !== "undefined") module.exports = OntoCore;

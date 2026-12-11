@@ -190,8 +190,8 @@ ok(agree.verdict === "suitable" && agree.by.length === 2, "when every sense gets
 const lsq = NL.readLabel("Ingredients: sugars, salt", sctx);
 ok(lsq.ok && lsq.items[0].id === null && (lsq.items[0].senses || []).length === 2, "a label word with two senses is kept unresolved, with both senses listed");
 
-// 10) Provenance on every fact, seed format 2.4, and the old format still loads
-ok(/^2\.4/.test(seed.version) && seed.sources && seed.sources[seed.defaultSource], "the seed is version 2.4 and names its sources");
+// 10) Provenance on every fact, seed format 2.5, and the old format still loads
+ok(/^2\.5/.test(seed.version) && seed.sources && seed.sources[seed.defaultSource], "the seed is version 2.5 and names its sources");
 const pv = Core.provOf ? Core.provOf(seed, "Potato", ["typeOf", "Tuber"]) : {};
 ok(pv.kind === "written" && pv.date === "2026-11-29" && /Sustainable Shopping/.test(pv.by) && pv.links.length === 2, "a seed fact says who wrote it, when, and the links on its concept");
 const old = clone(); delete old.sources; delete old.defaultSource; old.version = "2.3 (29 November 2026)";
@@ -220,7 +220,8 @@ ok(prc.misses.length === 0 && prc.checked === 916, "the N3 download with provena
 const Imp = await import("./imports.mjs");
 const impFile = Imp.load();
 ok(Imp.problems(seed, impFile).length === 0, "every import proposal names its source line and points at concepts that exist: " + Imp.problems(seed, impFile).slice(0, 3).join("; "));
-ok(!seed.pages.some((p) => p.from), "no proposal is in the seed until Aaron accepts it");
+const propIds = new Set(impFile.proposals.map((p) => p.id));
+ok(!seed.pages.some((p) => propIds.has(p.from)) && !seed.pages.some((p) => impFile.proposals.some((q) => q.change === "new concept" && q.page.id === p.id)), "no proposal is in the seed until Aaron accepts it");
 const impRes = Imp.review(seed, impFile);
 ok(impRes.misses.length === 0, `adding all ${impFile.proposals.length} proposals at once moves none of HermiT's published verdicts`);
 const lyso = impRes.rows.find((x) => x.p.change === "new concept" && x.p.page.id === "Lysozyme");
@@ -362,6 +363,89 @@ const soyL = lens(seed, "AllergenSoybeans"), glutenL = lens(seed, "AllergenGlute
 ok(base.V.of("WhiteBread", soyL).verdict === "caution" && base.V.of("WhiteBread", glutenL).verdict === "not_suitable",
   "white sandwich bread (with INS 471 mono and diglycerides) is check first for soy free, and still No for gluten free, where a rule avoids it");
 ok(settleOf(seed, base.V.of("Emulsifier", soyL), "Emulsifier", soyL).length > 0, "soy free on lecithin of unstated source says what would settle it");
+
+// 14) The import of 11 Dec 2026: well known ingredients from Open Food Facts and dishes from Wikidata, each with its source
+const imp = seed.pages.filter((p) => p.from);
+const impBy = (src, kind) => imp.filter((p) => p.from === src && p.kind === kind).length;
+console.log(`     ${seed.pages.length} concepts; imported ${impBy("off20261211", "ingredient")} ingredients from Open Food Facts, ${imp.filter((p) => p.dish).length} dishes from Wikidata`);
+ok(seed.pages.length >= 1000 && impBy("off20261211", "ingredient") > 500 && imp.filter((p) => p.dish).length > 200, "the ontology has about 1,000 or more concepts, most of them imported");
+const impBad = imp.filter((p) => !seed.sources[p.from] || (p.from === "tdbmap20261211" ? !p.text : !(p.src || []).length || !p.ref)).map((p) => p.id);
+const factBad = [], altBad = [];
+seed.pages.forEach((p) => {
+  p.facts.forEach((f) => { if (f[2] !== undefined && !seed.sources[f[2]]) factBad.push(p.id + " " + f.join(" ")); if (p.from && !f[2]) factBad.push(p.id + " " + f.join(" ")); });
+  (p.from ? p.alt || [] : []).forEach((a) => { if (!seed.sources[(p.altSrc || {})[a]]) altBad.push(p.id + ": " + a); });
+  Object.keys(p.altSrc || {}).forEach((a) => { if (!(p.alt || []).includes(a) || !seed.sources[p.altSrc[a]]) altBad.push(p.id + ": " + a); });
+});
+ok(impBad.length === 0, "every imported concept names its source; one from Open Food Facts or Wikidata also its link and entry, one of our own helper groups says what it is for: " + impBad.slice(0, 4).join(", "));
+ok(factBad.length === 0 && altBad.length === 0, "every imported fact and every imported other name says which source it came from: " + factBad.concat(altBad).slice(0, 4).join("; "));
+// The gate: Open Food Facts says maybe or no, so the answer can never be Yes on that lens
+const tagged = (cls) => seed.pages.filter((p) => p.facts.some((f) => f[0] === "typeOf" && f[1] === cls)).map((p) => p.id);
+const gateYes = [];
+[["OffVeganUnsure", ["Vegan"]], ["OffVegetarianUnsure", ["Vegetarian", "Jain", "StrictJain"]]].forEach(([c, ls]) =>
+  tagged(c).forEach((pid) => ls.forEach((l) => { if (base.V.of(pid, lens(seed, l)).verdict === "suitable") gateYes.push(pid + "/" + l); })));
+ok(tagged("OffVeganUnsure").length > 0 && gateYes.length === 0, `no imported item is Yes on a lens where Open Food Facts says maybe or no (${tagged("OffVeganUnsure").length} vegan, ${tagged("OffVegetarianUnsure").length} vegetarian): ` + gateYes.slice(0, 4).join(", "));
+const vegan = lens(seed, "Vegan");
+ok(base.V.of("BrownSugar", vegan).verdict === "caution" && base.V.of("AppleJuice", vegan).verdict === "suitable",
+  "brown sugar is imported as check first for a vegan (bone char), apple juice as Yes: the gate keeps both instead of dropping them");
+ok(base.V.of("Lassi", vegan).verdict === "caution" && base.V.of("Lassi", lens(seed, "Vegetarian")).verdict !== "not_suitable",
+  "a Wikidata dish only may contain what Wikidata says it is made from: lassi (curd) is check first for a vegan, not No");
+const dishYes = imp.filter((p) => p.dish).filter((p) => ["Vegetarian", "Jain", "StrictJain", "Vegan"].some((l) => base.V.of(p.id, lens(seed, l)).verdict === "suitable")).map((p) => p.id);
+ok(imp.filter((p) => p.dish).every((p) => p.facts.some((f) => f[0] === "contains" && f[1] === "RecipeRest")) && dishYes.length === 0,
+  "every Wikidata dish keeps the rest of its recipe unstated, so no dish is Yes on a diet lens (dhokla, papad): " + dishYes.slice(0, 4).join(", "));
+const jainL = lens(seed, "Jain");
+ok(["Ginger", "Courgette", "Kiwifruit"].every((x) => base.V.of(x, jainL).verdict === "caution") && base.V.of("BasmatiRice", jainL).verdict === "suitable",
+  "an imported spice, fruit or vegetable is check first for a Jain, because the source does not say which part or how many seeds: ginger, courgette, kiwi; basmati rice stays Yes");
+ok(seed.pages.some((p) => p.id === "Candy" && p.from === "wd20261211") && base.F.under && (base.F.under.FruitGummies || []).includes("Candy"),
+  "product types come from Wikidata: fruit gummies are a candy");
+// The rules were rewritten for speed: same under and underAny facts as the plain rules of 9 Dec 2026 (e3c36a2)
+const PLAIN = ["{ ?x a :Concept } => { ?x :under ?x }.", "{ ?x :typeOf ?y } => { ?x :under ?y }.", "{ ?x :obtainedBy ?y } => { ?x :under ?y }.",
+  "{ ?x :classifiedAs ?y } => { ?x :under ?y }.", "{ ?x :under ?y. ?y :under ?z } => { ?x :under ?z }.",
+  "{ ?p a :Attribute. ?c ?p ?v. ?x :under ?c } => { ?x ?p ?v }.", "{ ?d :genus ?g; :prop ?p; :value ?v. ?x :under ?g. ?x ?p ?v } => { ?x :classifiedAs ?d }.",
+  "{ ?x :under ?y } => { ?x :underAny ?y }.", "{ ?x :madeFrom ?y } => { ?x :underAny ?y }.", "{ ?x :underAny ?y. ?y :underAny ?z } => { ?x :underAny ?z }.",
+  "{ ?x :contains ?y. ?y :contains ?z } => { ?x :contains ?z }.", "{ ?r :except ?e. ?x :under ?e } => { ?x :exempt ?r }.",
+  "{ ?r :target ?c. ?x :under ?c. ?SCOPE log:notIncludes { ?x :exempt ?r } } => { ?x :hit ?r }.",
+  "{ ?r :target ?c; :anyForm :yes. ?x :underAny ?c. ?SCOPE log:notIncludes { ?x :exempt ?r } } => { ?x :hit ?r }.",
+  "{ ?r :pairTarget ?c; :with ?w. ?x :under ?c. ?p :contains ?x. ?p :contains ?y. ?y :under ?w } => { ?p :hit ?r }.",
+  "{ ?p :mayContain ?y. ?y :hit ?r } => { ?p :mayHit ?r }.", "{ ?x :under ?p. ?p a :Process } => { ?x :obtainedSome :yes }.",
+  "{ ?L :decidesByProcess :yes. ?p a :Process. ?x :under ?p. ?SCOPE log:notIncludes { ?L :allows ?p } } => { ?x :notAllowedBy ?L }."].join("\n");
+const n3now = Core.toN3(clone());
+t = Date.now();
+const plainOut = n3now.includes(Core.RULES) ? reasonStream(n3now.split(Core.RULES).join(PLAIN), { proof: false }).closureN3 : "";
+const plainMs = Date.now() - t; t = Date.now();
+const nowOut = reasonStream(n3now, { proof: false }).closureN3, nowMs = Date.now() - t;
+const lineSet = (txt) => new Set(txt.split("\n").map((l) => l.trim()).filter((l) => l && !/ :(up|viaMade) /.test(l)));
+const pl = lineSet(plainOut), nw = lineSet(nowOut), diff = [...pl].filter((l) => !nw.has(l)).concat([...nw].filter((l) => !pl.has(l)));
+ok(pl.size > 1000 && diff.length === 0, `the rewritten rules derive the same ${nw.size} facts as the plain rules (${nowMs} ms against ${plainMs} ms): ` + diff.slice(0, 3).join(" "));
+// A question about one thing reasons over the pages its answer rests on; the verdict must be the same as on everything
+t = Date.now();
+const sliceMiss = []; let sliced = 0;
+seed.pages.filter((p, i) => p.kind === "product" || i % 9 === 0).forEach((p) => {
+  const sr = run({ pages: Core.slice(seed.pages, [p.id]), lenses: seed.lenses, sources: seed.sources, defaultSource: seed.defaultSource });
+  sliced++;
+  seed.lenses.forEach((L) => { const a = base.V.of(p.id, L), b = sr.V.of(p.id, L); if (a.verdict !== b.verdict) sliceMiss.push(p.id + "/" + L.id + " " + a.verdict + " vs " + b.verdict); });
+});
+ok(sliceMiss.length === 0, `reasoning over one question's pages gives the same verdict as over all ${seed.pages.length}, for ${sliced} concepts on ${seed.lenses.length} lenses (${Math.round((Date.now() - t) / sliced)} ms each): ` + sliceMiss.slice(0, 4).join(", "));
+// A name the ontology does not know is read word by word as a dish; "veg" says nothing about what is in it
+const cc = NL.resolveThing("chicken curry", seed), vb = NL.resolveThing("veg biryani", seed);
+ok(cc.dish && cc.parts.map((x) => x.ids[0]).join() === "Chicken,Curry" && vb.blocked === "veg", "\"chicken curry\" is read as chicken and curry; \"veg biryani\" is not guessed, because veg names nothing");
+const ccr = run({ pages: Core.slice(seed.pages.concat(NL.dishPages(cc, "ZzDish", "chicken curry")), ["ZzDish"]), lenses: seed.lenses, sources: seed.sources, defaultSource: seed.defaultSource });
+ok(ccr.V.of("ZzDish", vegan).verdict === "not_suitable", "chicken curry is No for a vegan");
+// Your own lens with an exception inside one kind of product: "I am vegetarian but I eat candies with gelatin"
+st = clone();
+const exStatement = NL.parseStatement("I am vegetarian but I eat candies with gelatin", NL.makeContext(st));
+NL.apply(exStatement, st, { kind: "written", by: "Aaron, in the studio", date: "2026-12-11", at: "2026-12-11 12:18" });
+const mineL = lens(st, "Mine"), exc = ((mineL || {}).exceptions || []).find((e) => e.within) || {};
+ok(exc.allow === "Gelatin" && exc.within === "Candy" && exc.by === "Aaron, in the studio" && exc.at === "2026-12-11 12:18" && /candies with gelatin/.test(exc.said || ""),
+  "an exception records what it allows, inside what, who wrote it, when, and the sentence: " + JSON.stringify(exc));
+st.pages.push({ id: "ZzJelly", name: "Test jelly sweets", kind: "product", alt: [], text: "", src: [], facts: [["typeOf", "Candy"], ["contains", "Sugar"], ["contains", "GelatinIng"]] },
+  { id: "ZzJellyCake", name: "Test jelly cake", kind: "product", alt: [], text: "", src: [], facts: [["typeOf", "Cake"], ["contains", "GelatinIng"]] });
+r = run(st);
+const jv = r.V.of("ZzJelly", mineL);
+ok(jv.verdict === "suitable" && jv.excepted.some((x) => x.item === "GelatinIng" && x.exception === exc), "a candy with gelatin is Yes on that lens, and the verdict says which exception applied");
+ok(r.V.of("ZzJellyCake", mineL).verdict === "not_suitable" && r.V.of("GelatinIng", mineL).verdict === "not_suitable" && r.V.of("ZzJelly", lens(st, "Vegetarian")).verdict === "not_suitable",
+  "the exception stays inside candies: a cake with gelatin, gelatin itself, and the published vegetarian lens all stay No");
+ok(r.V.of("FruitGummies", mineL).verdict === "not_suitable" && r.V.of("FruitGummies", mineL).excepted.length > 0,
+  "fruit gummies stay No on that lens because of the carmine, and still show the gelatin exception");
 
 // 13) The page is one file: it must carry the same core, language layer and seed as the files checked above
 const { build } = await import("./inline.mjs");

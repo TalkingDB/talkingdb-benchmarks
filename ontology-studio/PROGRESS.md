@@ -46,6 +46,54 @@ Branch `ontology-studio-labels-senses`, cut on 8 Dec 2026 from `ontology-studio-
 6. **Measured.** `npm test`: 113 of 113 ok, 0 FAIL, still 916 of 916 against HermiT. 18 new checks; 16 were seen failing first (14 in the first red run, the "eggs" check in a second). Two passed on their first run: "a fact that uses is or with is not read as a lens" was already true, and the refusal of a published name was written together with the lens definitions. `npm run multi-hop`: `results/multi_hop.json` byte for byte the same as before. `node labels.mjs reader`: 153 of 163, 2 of 2 refusals, unchanged. In the browser (localhost, 1440 and 390): every question above answered as listed, no sideways scroll, 0 console errors or warnings. Screenshots: `review-2026-12-08/after-1440-custom-lens.png`, `after-390-other-diets.png`.
 7. **Two choices the sources did not settle (open for Aaron).** Pescatarian: Wikipedia says eggs and dairy "may also be included". I left eggs out (FSSAI vegetarian has no eggs), so an egg answer is the stricter one; "pescatarian with egg" adds them. Pollotarian gets the same treatment. And "eggitarian" is not an alias of anything: Wikipedia uses it for ovo vegetarian (no dairy), while in Indian use it usually means a vegetarian who eats eggs.
 
+## Import of well known foods, and exceptions (11 Dec 2026)
+
+Asked by Aaron: about 1,000 well known ingredients and products, each with its source, and lenses a visitor can bend with an exception ("I am vegetarian but I eat candies with gelatin"). An earlier run of this work stopped on a usage limit at 11:03 IST with the build uncommitted; I continued it rather than restarting.
+
+1. **What the earlier run claimed, checked.** (1) Wikidata gave 2,745 dishes with what they are made from, and "made from" is kept as may contain: true. The Open Food Facts taxonomies were not unavailable; they had downloaded. (2) An imported item gets a group only from the Open Food Facts hierarchy, and plant items of unclear Jain status go to a check first group: true in the code, but the group was skipped whenever the parent was one of our own classes (Spice, Fruit, Vegetable), so ginger, kiwi and courgette came out Yes for a Jain. Fixed. (3) The rules rewrite gives the same facts line for line: true, 27,511 facts with none different, now a check in `npm test`. (4) An unknown dish name is read word by word and "veg" is refused: true. (5) Concepts covered by the 50 open proposals are skipped: not for tree nut (proposal p28), which the import created; fixed, and walnut waits for p28 too. (6) The gate dropped sugar and juice: true; it now never drops, it marks them check first, and the build stops if anything would still be Yes where Open Food Facts says maybe or no.
+2. **What is in the seed now (2.5).** 1,249 concepts: the 328 hand curated ones, 657 ingredients and additives from Open Food Facts, 246 dishes and 9 product types (candy, cake, bread and others) from Wikidata, and 9 helper groups of ours. 3,335 facts, every one naming its source; 1,711 other names, each with its source. Well known means a Wikipedia page in at least 30 languages for an ingredient, 20 for a dish, 8 for a dish from India, or an entry in the Indian Food Composition Tables. 2,273 Open Food Facts entries were left out as not well known; `imports/EXPAND.md` lists every entry and dish left out and why.
+3. **Nothing published moved.** HermiT 916 of 916. All 7,544 verdicts on the 328 hand curated concepts (23 lenses) are the same as on the committed seed. `npm run multi-hop` gives the same counts as before, line for line. No seed word changed meaning (an imported "eggs" had briefly taken the word from Egg (kind); the import now refuses a name the seed already uses).
+4. **Exceptions.** A lens sentence can say "X with Y", "X that contain Y", "X containing Y" or "Y in X". The exception records what it allows, inside what, who wrote it (the name you give, kept in this browser), when, and your sentence. A verdict it changes lists the item it let through and the exception, with its author and time. Checked: a candy with gelatin is Yes on that lens; a cake with gelatin, gelatin on its own, and the published vegetarian lens stay No; fruit gummies stay No because of the carmine.
+5. **Speed.** In the page (the in app browser on this laptop): the full run on load takes 0.7 to 0.9 s for 1,249 concepts. A question reasons only over the concepts its answer rests on, so the 30 spot checks took 7 to 52 ms each; a pasted label about 50 ms (it was 0.77 s at 328 concepts before). A question that needs the whole ontology still takes 0.8 to 1.7 s: "Use this as my diet", and a group such as gelatin asked with a lens made in the question (1.3 s). `npm test` checks that reasoning over a question's concepts gives the same verdict as over all of them, for 390 concepts on all 23 lenses (20 ms each in Node).
+6. **A state saved on 2.4 upgrades.** I saved a 2.4 state with one page of my own, reloaded, and got the 2.5 seed plus that page, with nothing else different.
+7. **Measured.** `npm test`: 133 of 133 ok, 0 FAIL. `node labels.mjs reader`: 153 of 163, the same as before. `node expand.mjs` run again on its own output gives the same seed, byte for byte.
+8. **Spot checks, 30 answers read by hand in the page.** After the fixes every verdict is right. Before them, ginger was Yes for a Jain, and dhokla, papad and kimchi were Yes for a vegan or a Jain because the "rest of the recipe" marker never reached the dishes (a bug in expand.mjs) and Open Food Facts files kimchi as a kind of white cabbage (now left out, with the reason). Three answers are right but give a thin reason: curcumin (check first for a Jain as an additive of unstated origin, where the real question is turmeric root), gulab jamun and rasgulla (check first for a vegan because of saffron and sugar, where the real reason is khoa and chhena, which Wikidata lists but the ontology does not have yet).
+
+| # | Question | Answer |
+| ---: | :--- | :--- |
+| 1 | Can a vegan eat brown sugar? | Check first (Open Food Facts marks it vegan maybe) |
+| 2 | Can a vegan eat apple juice? | Yes |
+| 3 | Can a vegetarian eat cochineal? | No (carmine, obtained by killing insects) |
+| 4 | Can a vegan eat shellac? | No (insect resin) |
+| 5 | Can a Jain eat curcumin? | Check first (additive of unstated origin) |
+| 6 | Can a Jain eat ginger? | Check first (part of the plant not stated); was Yes before the fix |
+| 7 | Can a Jain eat mushroom? | No (fungus) |
+| 8 | Can a Jain eat tomato? | Yes |
+| 9 | Can a vegan eat paneer? | No (dairy) |
+| 10 | Can a Jain eat ghee? | Yes |
+| 11 | Can a pescatarian eat prawns? | Yes (pescatarian also eats shellfish) |
+| 12 | Can a vegetarian eat anchovy? | No (obtained by fishing) |
+| 13 | Can a vegan eat gulab jamun? | Check first (saffron; rest of the recipe not stated) |
+| 14 | Can a Jain eat samosa? | Check first (recipes can use potato and carrot) |
+| 15 | Can a vegetarian eat biryani? | Check first (recipes can use meat or fish) |
+| 16 | Can a Jain eat papad? | Check first (rest of the recipe not stated); was Yes before the fix |
+| 17 | Can a vegan eat dhokla? | Check first (rest of the recipe not stated); was Yes before the fix |
+| 18 | Can a vegan eat rasgulla? | Check first (sugar; rest of the recipe not stated) |
+| 19 | Can a vegetarian eat paella? | Check first (recipes can use chicken) |
+| 20 | Can a vegetarian eat marshmallow? | Check first (how it is obtained is not stated) |
+| 21 | Can a vegetarian eat lard? | No (slaughter) |
+| 22 | Can a vegetarian eat rennet? | Check first (animal or microbial) |
+| 23 | Can a vegan eat wine? | Check first (Open Food Facts marks it vegan maybe) |
+| 24 | Can a Jain eat potato chips? | No (potato is anantkay) |
+| 25 | Can a Jain eat basmati rice? | Yes |
+| 26 | Can a vegan eat chicken curry? | No (read word by word: chicken) |
+| 27 | Can a Jain eat veg biryani? | Not answered: "veg" names nothing, so it is not guessed |
+| 28 | Can a vegetarian who eats candies with gelatin eat fruit gummies? | No (carmine); the gelatin exception is shown |
+| 29 | Can a vegetarian who eats candies with gelatin eat gelatin? | No (the exception is only inside candies) |
+| 30 | Can a Jain eat aloo bhujia? | No (potato) |
+
+9. **Open, for Aaron.** (1) Some near duplicates came in: Burdock next to Burdock root, Rice next to White rice, Wine next to Cooking wine. (2) Counting Wikipedia languages lets in a few odd "ingredients" (horse, snail); I kept the rule simple rather than hand pick. (3) An exception inside a kind of product is applied when verdicts are read, not in the N3 download, and a lens built on a custom lens does not inherit it. (4) Khoa and chhena are worth adding by hand, so gulab jamun and rasgulla get their real reason.
+
 ## Design reviews (critique, audit, finish review)
 
 Scores, before and after the redesign (same contracts, separate reviewers each time):
