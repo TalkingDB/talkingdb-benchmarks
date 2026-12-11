@@ -3,7 +3,7 @@
 // Shared by ontology.html (inlined by make_ontology.py) and the Node check (check_ontology.mjs).
 var OntoCore = (function () {
   "use strict";
-  var REL = { typeOf: "is a type of", madeFrom: "is made from", contains: "contains", obtainedBy: "is obtained by", grows: "grows", has: "has" };
+  var REL = { typeOf: "is a type of", madeFrom: "is made from", contains: "contains", mayContain: "may contain", obtainedBy: "is obtained by", grows: "grows", has: "has" };
   var ATTR = ["grows", "has"];
   var SAFE = /^[A-Za-z][A-Za-z0-9]*$/;
   function id(x) { if (!SAFE.test(x)) throw new Error("unsafe id: " + x); return ":" + x; }
@@ -14,42 +14,133 @@ var OntoCore = (function () {
   // "is made from" is followed only by rules that say "in any form". A class with a definition (a genus plus a
   // property value, its differentia) collects everything that meets it. Lens rules may name exceptions.
   // Closed world: a lens that decides by how food is obtained must allow every way an ingredient is obtained.
+  // "up" is "under" without the step from a thing to itself, and "viaMade" follows the paths with a "made from" on
+  // them; they give the same under and underAny facts as the plain rules, with fewer joins (npm test compares them).
   var RULES = [
+    "{ ?x :typeOf ?y } => { ?x :up ?y }.",
+    "{ ?x :obtainedBy ?y } => { ?x :up ?y }.",
+    "{ ?x :classifiedAs ?y } => { ?x :up ?y }.",
+    "{ ?x :up ?y. ?y :up ?z } => { ?x :up ?z }.",
+    "{ ?x :up ?y } => { ?x :under ?y }.",
     "{ ?x a :Concept } => { ?x :under ?x }.",
-    "{ ?x :typeOf ?y } => { ?x :under ?y }.",
-    "{ ?x :obtainedBy ?y } => { ?x :under ?y }.",
-    "{ ?x :classifiedAs ?y } => { ?x :under ?y }.",
-    "{ ?x :under ?y. ?y :under ?z } => { ?x :under ?z }.",
-    "{ ?p a :Attribute. ?c ?p ?v. ?x :under ?c } => { ?x ?p ?v }.",
+    "{ ?p a :Attribute. ?c ?p ?v. ?x :up ?c } => { ?x ?p ?v }.",
     "{ ?d :genus ?g; :prop ?p; :value ?v. ?x :under ?g. ?x ?p ?v } => { ?x :classifiedAs ?d }.",
+    "{ ?x :madeFrom ?y } => { ?x :viaMade ?y }.",
+    "{ ?x :up ?a. ?a :madeFrom ?y } => { ?x :viaMade ?y }.",
+    "{ ?x :viaMade ?y. ?y :up ?z } => { ?x :viaMade ?z }.",
+    "{ ?x :viaMade ?y. ?y :viaMade ?z } => { ?x :viaMade ?z }.",
     "{ ?x :under ?y } => { ?x :underAny ?y }.",
-    "{ ?x :madeFrom ?y } => { ?x :underAny ?y }.",
-    "{ ?x :underAny ?y. ?y :underAny ?z } => { ?x :underAny ?z }.",
+    "{ ?x :viaMade ?y } => { ?x :underAny ?y }.",
     "{ ?x :contains ?y. ?y :contains ?z } => { ?x :contains ?z }.",
     "{ ?r :except ?e. ?x :under ?e } => { ?x :exempt ?r }.",
     "{ ?r :target ?c. ?x :under ?c. ?SCOPE log:notIncludes { ?x :exempt ?r } } => { ?x :hit ?r }.",
     "{ ?r :target ?c; :anyForm :yes. ?x :underAny ?c. ?SCOPE log:notIncludes { ?x :exempt ?r } } => { ?x :hit ?r }.",
     "{ ?r :pairTarget ?c; :with ?w. ?x :under ?c. ?p :contains ?x. ?p :contains ?y. ?y :under ?w } => { ?p :hit ?r }.",
+    // a label's "may contain" warning: the rule would apply if the trace were there, so the answer is check first
+    "{ ?p :mayContain ?y. ?y :hit ?r } => { ?p :mayHit ?r }.",
     "{ ?x :under ?p. ?p a :Process } => { ?x :obtainedSome :yes }.",
     "{ ?L :decidesByProcess :yes. ?p a :Process. ?x :under ?p. ?SCOPE log:notIncludes { ?L :allows ?p } } => { ?x :notAllowedBy ?L }."
   ].join("\n");
 
   // Every lens rule as one list: written rules plus the rulings of a lens that decides by process.
   function lensRules(L) {
-    // "allows" (for example "Jain diet allows ghee") is an exception to every written rule of the lens
-    var allows = L.allows || [];
+    // "allows" (for example "Jain diet allows ghee") is an exception to every rule of the lens, rulings included
+    var allows = L.allowed || L.allows || [];
     var out = L.rules.map(function (r, n) {
       return Object.assign({ id: "R" + L.id + "x" + n }, r, { except: (r.except || []).concat(allows.filter(function (a) { return (r.except || []).indexOf(a) < 0; })) });
     });
     if (L.rulings) Object.keys(L.rulings).forEach(function (p) {
       var v = L.rulings[p];
-      if (v !== "veg") out.push({ id: "R" + L.id + "x" + p, effect: v === "not" ? "avoid" : "caution", target: p, except: [], why: (L.why || {})[p] || "", sources: L.sources, ruling: true });
+      if (v !== "veg") out.push({ id: "R" + L.id + "x" + p, effect: v === "not" ? "avoid" : "caution", target: p, except: allows.slice(), why: (L.why || {})[p] || "", sources: L.sources, ruling: true });
     });
     return out;
   }
 
-  // st: {pages: [{id, kind, facts: [[rel, to]], def}], lenses: [{id, rules, rulings}]}
-  function toN3(st) {
+  // A custom lens names a base lens ("Pescatarian" is based on Vegetarian): it takes every rule and ruling of the base,
+  // then its own rules, and allows what the base allows plus its own allows. Run before every use, so a change to the
+  // base reaches it. A base that is missing leaves the lens with its own rules only.
+  function derive(st) {
+    var byId = {};
+    st.lenses.forEach(function (L) { byId[L.id] = L; });
+    function fill(L, seen) {
+      if (!L.base || seen[L.id]) return;
+      seen[L.id] = 1;
+      var B = byId[L.base], own = L.rules.filter(function (r) { return !r.fromBase; });
+      if (!B) { L.rules = own; L.allowed = (L.allows || []).slice(); L.baseMissing = true; return; }
+      fill(B, seen);
+      L.rules = B.rules.map(function (r) { return Object.assign({}, r, { fromBase: true }); }).concat(own);
+      L.rulings = B.rulings ? Object.assign({}, B.rulings) : null;
+      L.why = Object.assign({}, B.why || {}, L.why || {});
+      L.allowed = (B.allowed || B.allows || []).concat((L.allows || []).filter(function (a) { return (B.allowed || B.allows || []).indexOf(a) < 0; }));
+      delete L.baseMissing;
+    }
+    st.lenses.forEach(function (L) { fill(L, {}); });
+    return st;
+  }
+
+  // ---------- provenance (seed format 2.4) ----------
+  // A fact is [rel, to] or [rel, to, sourceId]; st.sources[sourceId] is {kind, by, date, url, note}, where kind is
+  // written, imported or derived. A fact with no source id comes from st.defaultSource, and the links listed on its
+  // concept (page.src) are its sources, as in seed 2.3.
+  var SS23 = { kind: "written", by: "Sustainable Shopping food ontology, version 2.3", date: "2026-11-29",
+    note: "Hand curated and checked by HermiT 1.3.8. The links listed on a concept are its sources; they were not checked fact by fact." };
+  // A 2.3 seed or a saved 2.3 state: add the sources table, and turn the studio's factSrc notes into source ids.
+  function upgrade(st) {
+    if (!st.sources) { st.sources = { ss23: Object.assign({}, SS23) }; st.defaultSource = "ss23"; }
+    st.pages.forEach(function (p) {
+      if (!p.factSrc) return;
+      p.facts.forEach(function (f) {
+        var said = p.factSrc[f[0] + " " + f[1]];
+        if (!said || f[2]) return;
+        var date = (/\d{4}-\d{2}-\d{2}/.exec(said) || [""])[0], sid = "studio" + date.replace(/\D/g, "");
+        if (!st.sources[sid]) st.sources[sid] = { kind: "written", by: "you, in the studio", date: date, note: said };
+        f[2] = sid;
+      });
+      delete p.factSrc;
+    });
+    return st;
+  }
+  // f is a fact [rel, to, source] or a definition {genus, prop, value, src}
+  function provOf(st, pid, f) {
+    var p = (st.pages || []).find(function (x) { return x.id === pid; }) || {}, srcs = st.sources || {};
+    var own = f && (f[2] || f.src), s = own ? srcs[own] : srcs[st.defaultSource];
+    if (!s) return { kind: "written", by: "", date: "", links: p.src || [], note: "No source is recorded." };
+    return { id: own || st.defaultSource, kind: s.kind, by: s.by || "", date: s.date || "", links: s.url ? [s.url] : own ? [] : (p.src || []), note: s.note || "" };
+  }
+  // Each sense of a word, judged on its own: when all agree, the answer holds whichever sense was meant.
+  function sensesVerdict(V, ids, L) {
+    var by = ids.map(function (x) { return { id: x, verdict: V.of(x, L).verdict }; });
+    return { verdict: by.every(function (x) { return x.verdict === by[0].verdict; }) ? by[0].verdict : null, by: by };
+  }
+  var IRI_OK = /^https?:\/\/[^\s<>"{}|^`\\]+$/;
+  function lit(v) { return JSON.stringify(String(v)); }
+  // Provenance as PROV-O, for the download only. A quoted fact { :a :p :b } is a term, not a claim, so the reasoner's
+  // answers do not change (npm test checks that).
+  function provN3(st) {
+    var out = ["@prefix prov: <http://www.w3.org/ns/prov#>.", "@prefix xsd: <http://www.w3.org/2001/XMLSchema#>."];
+    var srcs = st.sources || {};
+    Object.keys(srcs).forEach(function (k) {
+      var s = srcs[k];
+      if (!SAFE.test(k)) return;
+      out.push(":src_" + k + " a prov:Entity; :kind " + lit(s.kind) + "; prov:wasAttributedTo " + lit(s.by || "") +
+        (/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? "; prov:generatedAtTime " + lit(s.date) + "^^xsd:date" : "") +
+        (s.url && IRI_OK.test(s.url) ? "; prov:wasDerivedFrom <" + s.url + ">" : "") + ".");
+    });
+    var iris = function (list) { return (list || []).filter(function (u) { return IRI_OK.test(u); }).map(function (u) { return "<" + u + ">"; }); };
+    st.pages.forEach(function (p) {
+      if (iris(p.src).length) out.push(id(p.id) + " prov:wasDerivedFrom " + iris(p.src).join(", ") + ".");
+      p.facts.forEach(function (f) {
+        var k = f[2] || st.defaultSource;
+        if (k && srcs[k] && SAFE.test(k)) out.push("{ " + id(p.id) + " :" + f[0] + " " + id(f[1]) + " } prov:wasDerivedFrom :src_" + k + ".");
+      });
+    });
+    st.lenses.forEach(function (L) { if (iris(L.sources).length) out.push(id(L.id) + " prov:wasDerivedFrom " + iris(L.sources).join(", ") + "."); });
+    return out.join("\n");
+  }
+
+  // st: {pages: [{id, kind, facts: [[rel, to, source?]], def}], lenses: [{id, rules, rulings}]}; opts.prov adds PROV-O
+  function toN3(st, opts) {
+    derive(st);
     var out = ["@prefix : <https://talkingdb.io/ns/onto#>.", "@prefix log: <http://www.w3.org/2000/10/swap/log#>.",
       ATTR.map(function (a) { return ":" + a + " a :Attribute."; }).join(" ")];
     st.pages.forEach(function (p) {
@@ -68,8 +159,25 @@ var OntoCore = (function () {
           (r.anyForm ? "; :anyForm :yes" : "") + ".");
       });
     });
+    if (opts && opts.prov) out.push(provN3(st));
     out.push(RULES);
     return out.join("\n") + "\n";
+  }
+
+  // The pages one answer rests on: the seeds, everything their facts lead to, and every definition (a definition
+  // collects members by itself, so nothing leads to it). A question about one thing reasons over these only.
+  function slice(pages, seeds) {
+    var byId = {}, keep = {}, q = seeds.slice();
+    pages.forEach(function (p) { byId[p.id] = p; if (p.def) q.push(p.id); });
+    while (q.length) {
+      var x = q.pop(), p = byId[x];
+      if (keep[x] || !p) continue;
+      keep[x] = 1;
+      p.facts.forEach(function (f) { q.push(f[1]); });
+      if (p.def) q.push(p.def.genus, p.def.value);
+      (p.oneOf || []).forEach(function (o) { q.push(o); });
+    }
+    return pages.filter(function (p) { return keep[p.id]; });
   }
 
   // eyeling prints one derived triple per line, ":S :p :O ." (EYE without the space before the full stop).
@@ -91,25 +199,54 @@ var OntoCore = (function () {
   // (a caution rule, a way of obtaining the lens does not allow, no known way, or nothing known), else suitable.
   // A page that contains others takes the worst verdict of what it contains.
   function verdicts(st, F) {
+    derive(st);
     var byId = {}, rulesOf = {}, ruleById = {};
     st.pages.forEach(function (p) { byId[p.id] = p; });
     st.lenses.forEach(function (L) { rulesOf[L.id] = lensRules(L); rulesOf[L.id].forEach(function (r) { ruleById[r.id] = r; }); });
     function get(rel, s) { return (F[rel] && F[rel][s]) || []; }
+    // An exception that holds only inside a type of product ("I am vegetarian but I eat candies with gelatin"):
+    // L.exceptions [{ allow, within, by, at, said }]. Inside a product under "within", an item under "allow" is
+    // cleared, and the verdict lists the exception it used. Returns that exception, or null.
+    function clearedBy(pid, y, L) {
+      var inside = get("under", pid), uy = get("under", y);
+      return (L.exceptions || []).filter(function (e) { return e.within && inside.indexOf(e.within) >= 0 && uy.indexOf(e.allow) >= 0; })[0] || null;
+    }
     var memo = {};
     function own(pid, L) {
       var p = byId[pid], hits = get("hit", pid).filter(function (r) { return ruleById[r] && rulesOf[L.id].indexOf(ruleById[r]) >= 0; }).map(function (r) { return ruleById[r]; });
+      // a label word with two senses is one of them, not known which: if every sense gets the same verdict that is the
+      // answer, otherwise check first and ask which one
+      if (p && p.oneOf && p.oneOf.length) {
+        var vs = p.oneOf.map(function (x) { return own(x, L); });
+        if (vs.every(function (x) { return x.verdict === vs[0].verdict; })) return Object.assign({}, vs[0], { oneOf: p.oneOf });
+        return { verdict: "caution", rules: [], open: [], may: [], mayItems: [], mayUnknown: [], unknown: false, unknownOrigin: false, ambiguous: p.oneOf };
+      }
       var av = hits.filter(function (r) { return r.effect === "avoid"; });
       if (av.length) return { verdict: "not_suitable", rules: av };
       var res = { verdict: "caution", rules: hits, open: [], unknown: false, unknownOrigin: false };
-      var composite = p && p.facts.some(function (f) { return f[0] === "contains"; });
+      var mayFacts = p ? p.facts.filter(function (f) { return f[0] === "mayContain"; }).map(function (f) { return f[1]; }) : [];
+      res.may = get("mayHit", pid).filter(function (r) { return ruleById[r] && rulesOf[L.id].indexOf(ruleById[r]) >= 0; }).map(function (r) { return ruleById[r]; });
+      res.mayUnknown = mayFacts.filter(function (y) { return !get("under", y).some(function (c) { return c !== y; }); });
+      // a trace the lens does not clear is check first: one a rule of the lens hits, or one that is not Yes on its own
+      // (a way of obtaining the lens does not rule on, for example). Decided by Aaron in chat on 8 Dec 2026.
+      res.excepted = [];
+      res.mayItems = mayFacts.filter(function (y) {
+        if (res.mayUnknown.indexOf(y) >= 0) return false;
+        var yv = one(y, L).verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
+        if (e) res.excepted.push({ item: y, exception: e, was: yv, may: true });
+        return yv !== "suitable" && !e;
+      });
+      var composite = p && p.facts.some(function (f) { return f[0] === "contains" || f[0] === "mayContain"; });
       var known = get("under", pid).some(function (c) { return c !== pid; }) || composite;
       if (!known) { res.unknown = true; return res; }
-      if (L.rulings && !composite) {
+      // what the lens allows ("vegetarian with egg") is cleared whatever way it is obtained
+      var allowed = (L.allowed || L.allows || []).some(function (a) { return get("under", pid).indexOf(a) >= 0; });
+      if (L.rulings && !composite && !allowed) {
         if (!get("obtainedSome", pid).length) { res.unknownOrigin = true; return res; }
         if (get("notAllowedBy", pid).indexOf(L.id) >= 0)
           res.open = get("under", pid).filter(function (c) { return byId[c] && byId[c].kind === "process" && L.rulings[c] === undefined; });
       }
-      if (hits.length || res.open.length) return res;
+      if (hits.length || res.open.length || res.may.length || res.mayItems.length || res.mayUnknown.length) return res;
       return { verdict: "suitable", rules: [] };
     }
     function one(pid, L) {
@@ -117,8 +254,10 @@ var OntoCore = (function () {
       if (memo[key]) return memo[key];
       var v = own(pid, L);
       v.via = [];
+      v.excepted = v.excepted || [];
       get("contains", pid).forEach(function (c) {
-        var cv = own(c, L);
+        var cv = own(c, L), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
+        if (e) { v.excepted.push({ item: c, exception: e, was: cv.verdict }); return; }
         if (cv.verdict !== "suitable") v.via.push({ item: c, v: cv });
         v.verdict = worst(v.verdict, cv.verdict);
       });
@@ -151,7 +290,8 @@ var OntoCore = (function () {
     var miss = [], n = 0, lens = {};
     st.lenses.forEach(function (L) { lens[L.id] = L; });
     Object.keys(hermit.ingredients).forEach(function (L) {
-      st.pages.filter(function (p) { return p.kind === "ingredient"; }).forEach(function (p) {
+      // a page added from an accepted import (p.from) has no HermiT verdict to compare with
+      st.pages.filter(function (p) { return p.kind === "ingredient" && !p.from; }).forEach(function (p) {
         var h = hermit.ingredients[L][p.id], want = h === "avoid" ? "not_suitable" : h === "caution" ? "caution" : "suitable";
         var got = V.of(p.id, lens[L]).verdict;
         n++; if (got !== want) miss.push([p.id, L, got, want]);
@@ -164,6 +304,42 @@ var OntoCore = (function () {
     return { checked: n, misses: miss };
   }
 
-  return { REL: REL, toN3: toN3, parse: parse, verdicts: verdicts, chain: chain, compare: compare, lensRules: lensRules };
+  // Several lenses at once ("a Jain and nut free person"): the strictest verdict wins, and the answer names the lens
+  // or lenses that gave it.
+  function compose(V, id, lenses) {
+    var by = lenses.map(function (L) { return { lens: L.id, short: L.short, v: V.of(id, L) }; });
+    var top = by.reduce(function (w, x) { return worst(w, x.v.verdict); }, "suitable");
+    return { verdict: top, by: by, decided: top === "suitable" ? [] : by.filter(function (x) { return x.v.verdict === top; }).map(function (x) { return x.lens; }) };
+  }
+
+  // What would settle a check first: one plain sentence per open question, for the page and for what it contains.
+  function settle(st, v, id, L) {
+    var byId = {}, out = [];
+    st.pages.forEach(function (p) { byId[p.id] = p; });
+    var name = function (x) { return byId[x] ? byId[x].name : x; };
+    var add = function (s) { if (out.indexOf(s) < 0) out.push(s); };
+    function reasons(pid, r) {
+      if (!r || r.verdict !== "caution") return;
+      var n = name(pid);
+      if (r.ambiguous) add("“" + n + "” can mean " + r.ambiguous.map(name).join(" or ") + ", and they get different answers. Say which one.");
+      if (r.unknown && byId[pid] && byId[pid].settle) add(byId[pid].settle);
+      else if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
+      if (r.unknownOrigin) add("How " + n + " is obtained is not stated, and " + L.short + " decides by how food is obtained. Writing it (“" + n + " is obtained by …”) would settle it.");
+      (r.open || []).forEach(function (pr) { add(L.short + " has no ruling on " + name(pr) + ". A ruling on it from a source the lens follows would settle " + n + "."); });
+      (r.rules || []).filter(function (x) { return x.effect === "caution"; }).forEach(function (x) {
+        add(L.short + " says check first for " + name(x.target) + (x.why ? " (" + x.why.replace(/[.\s]+$/, "") + ")" : "") + ". How " + n + " was made, or the practice you follow, settles it: ask the maker, or write your own rule.");
+      });
+      // a dish's "may contain" comes from what recipes for it can use, not from a label
+      var dish = byId[pid] && byId[pid].dish, says = dish ? "Recipes for " + n + " can use " : "The label says it may contain ";
+      (r.mayItems || []).forEach(function (y) { add(says + name(y) + ". Ask " + (dish ? "how it was made" : "the maker") + " whether " + name(y) + " is present, or treat it as present if a trace matters to you."); });
+      (r.mayUnknown || []).forEach(function (y) { add(says + name(y) + ", which the ontology does not know. Write what " + name(y) + " is."); });
+    }
+    reasons(id, v);
+    (v.via || []).forEach(function (x) { reasons(x.item, x.v); });
+    return out;
+  }
+
+  return { REL: REL, RULES: RULES, toN3: toN3, parse: parse, slice: slice, verdicts: verdicts, chain: chain, compare: compare, lensRules: lensRules, derive: derive,
+           upgrade: upgrade, provOf: provOf, sensesVerdict: sensesVerdict, compose: compose, settle: settle };
 })();
 if (typeof module !== "undefined") module.exports = OntoCore;

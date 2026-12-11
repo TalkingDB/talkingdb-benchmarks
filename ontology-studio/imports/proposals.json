@@ -1,0 +1,2108 @@
+{
+ "about": "Proposed imports for the ontology studio. Every proposal starts open. Aaron sets status to accepted or rejected; node imports.mjs --apply adds the accepted ones to ontology-seed.json with their source. Nothing here is used for a verdict until then.",
+ "version": 1,
+ "made": "2026-12-08",
+ "sources": {
+  "ins2026": {
+   "short": "INS list 2026",
+   "kind": "imported",
+   "by": "Codex Alimentarius CXG 36-1989, Class names and the International Numbering System for food additives (revised 2026)",
+   "date": "2026-12-08",
+   "url": "https://codex.fao.org/restapi/searchstandard/CXG_036e.pdf?lang=en&id=428",
+   "note": "Read on 8 Dec 2026 from the PDF; the line quoted is the INS number, name and functional classes."
+  },
+  "eu231": {
+   "short": "EU 231/2012 specifications",
+   "kind": "imported",
+   "by": "Commission Regulation (EU) No 231/2012, specifications for food additives (as published)",
+   "date": "2026-12-08",
+   "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32012R0231",
+   "note": "Read on 8 Dec 2026; the line quoted is the Definition of the additive."
+  },
+  "eu1129": {
+   "short": "EU 1129/2011 Union list",
+   "kind": "imported",
+   "by": "Commission Regulation (EU) No 1129/2011, Union list of food additives, Annex Part B (as published)",
+   "date": "2026-12-08",
+   "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32011R1129",
+   "note": "Read on 8 Dec 2026; the original 2011 text, not a consolidated version."
+  },
+  "eu1169": {
+   "short": "EU 1169/2011 Annex II",
+   "kind": "imported",
+   "by": "Regulation (EU) No 1169/2011, Annex II, substances or products causing allergies or intolerances (consolidated 1 January 2018)",
+   "date": "2026-12-08",
+   "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02011R1169-20180101",
+   "note": "Read on 8 Dec 2026."
+  },
+  "off": {
+   "short": "Open Food Facts taxonomy",
+   "kind": "imported",
+   "by": "Open Food Facts ingredients and additives taxonomies (Open Database License)",
+   "date": "2026-12-08",
+   "url": "https://world.openfoodfacts.org/api/v2/taxonomy",
+   "note": "Taxonomy entries only, read by taxonomy id on 8 Dec 2026 and saved in imports/off-taxonomy-2026-12-08.json. Never products."
+  },
+  "labels": {
+   "short": "label set",
+   "kind": "imported",
+   "by": "The studio's label set (labels/label-set.json)",
+   "date": "2026-12-08",
+   "url": "",
+   "note": "Used only for a spelling that appears on a real label."
+  }
+ },
+ "proposals": [
+  {
+   "id": "p01",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Lysozyme",
+    "name": "Lysozyme (INS 1105)",
+    "kind": "ingredient",
+    "alt": [
+     "E1105",
+     "lysozyme hydrochloride"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "Egg"
+     ],
+     [
+      "obtainedBy",
+      "EggProduction"
+     ]
+    ]
+   },
+   "why": "The EU specification says it is obtained from hens' egg whites, so I put it under egg.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 1105 LYSOZYME ... Definition: Lysozyme is a linear polypeptide obtained from hens' egg whites consisting of 129 amino acids."
+    },
+    {
+     "source": "ins2026",
+     "line": "1105 Lysozyme Preservative preservative"
+    },
+    {
+     "source": "off",
+     "line": "en:e1105 \"E1105 - Lysozyme\"; vegan: maybe; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:e1105",
+    "vegan": "maybe",
+    "vegetarian": "yes"
+   },
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p02",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Lactitol",
+    "name": "Lactitol (INS 966)",
+    "kind": "ingredient",
+    "alt": [
+     "E966"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "Dairy"
+     ],
+     [
+      "madeFrom",
+      "Milk"
+     ],
+     [
+      "obtainedBy",
+      "Milking"
+     ]
+    ]
+   },
+   "why": "The EU specification says it is made from lactose, and Annex II lists it under milk products (as an exception to the milk allergen label). I put it under dairy.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 966 LACTITOL ... Definition: Lactitol is manufactured via catalytic hydrogenation of lactose"
+    },
+    {
+     "source": "eu1169",
+     "line": "7. Milk and products thereof (including lactose), except: (a) whey used for making alcoholic distillates ...; (b) lactitol;"
+    },
+    {
+     "source": "ins2026",
+     "line": "966 Lactitol Emulsifier emulsifier Sweetener sweetener Thickener texturizing agent"
+    },
+    {
+     "source": "off",
+     "line": "en:e966 \"E966 - Lactitol\"; vegan: no; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:e966",
+    "vegan": "no",
+    "vegetarian": "yes"
+   },
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p03",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "BonePhosphate",
+    "name": "Bone phosphate (INS 542)",
+    "kind": "ingredient",
+    "alt": [
+     "E542"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AnimalIngredient"
+     ],
+     [
+      "obtainedBy",
+      "SlaughterByProduct"
+     ]
+    ]
+   },
+   "why": "Only the INS name says bone; the EU list has no E 542, so I found no specification text. A person should confirm the origin before accepting.",
+   "sources": [
+    {
+     "source": "ins2026",
+     "line": "542 Bone phosphate Anticaking agent anticaking agent Emulsifier emulsifier Humectant moisture-retention agent Stabilizer stabilizer Thickener thickener"
+    },
+    {
+     "source": "eu1129",
+     "line": "No row for E 542 in Annex Part B, so it is not on the EU Union list as published."
+    },
+    {
+     "source": "off",
+     "line": "en:e542 \"E542 - Bone phosphate\"; vegan: no; vegetarian: no"
+    }
+   ],
+   "off": {
+    "tag": "en:e542",
+    "vegan": "no",
+    "vegetarian": "no"
+   },
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p04",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Lanolin",
+    "name": "Lanolin (INS 913)",
+    "kind": "ingredient",
+    "alt": [
+     "E913"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AnimalIngredient"
+     ]
+    ]
+   },
+   "why": "INS names it a glazing agent and Open Food Facts marks it not vegan. No source I read says how it is obtained, so I gave it no process, and FSSAI will say check first.",
+   "sources": [
+    {
+     "source": "ins2026",
+     "line": "913 Lanolin Glazing agent glazing agent"
+    },
+    {
+     "source": "eu1129",
+     "line": "No row for E 913 in Annex Part B, so it is not on the EU Union list as published."
+    },
+    {
+     "source": "off",
+     "line": "en:e913 \"E913 - Lanolin\"; vegan: no; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:e913",
+    "vegan": "no",
+    "vegetarian": "yes"
+   },
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p05",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "SuperglycerinatedRapeseedOil",
+    "name": "Superglycerinated hydrogenated rapeseed oil (INS 441)",
+    "kind": "ingredient",
+    "alt": [
+     "E441"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "HydrogenatedOil"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest"
+     ]
+    ]
+   },
+   "why": "The brief listed E441 as gelatine. The 2026 INS list names 441 a rapeseed oil, so it is plant based; the EU list has no E 441.",
+   "sources": [
+    {
+     "source": "ins2026",
+     "line": "441 Superglycerinated hydrogenated rapeseed oil Emulsifier emulsifier"
+    },
+    {
+     "source": "eu1129",
+     "line": "No row for E 441 in Annex Part B, so it is not on the EU Union list as published."
+    },
+    {
+     "source": "off",
+     "line": "en:e441 \"E441 - Superglycerinated hydrogenated rapeseed oil\"; vegan: yes; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:e441",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p06",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "LCysteine",
+    "name": "L-cysteine (INS 920)",
+    "kind": "ingredient",
+    "alt": [
+     "E920",
+     "cysteine"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin"
+     ]
+    ]
+   },
+   "why": "The EU specification rules out human hair but does not say what the source is, so the origin stays unstated.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 920 L-CYSTEINE ... Definition: L-cysteine hydrochloride or hydrochloride monohydrate. Human hair may not be used as a source for this substance"
+    },
+    {
+     "source": "ins2026",
+     "line": "920 Cysteine, L- and its hydrochlorides – sodium and potassium salts Flour treatment agent flour treatment agent"
+    },
+    {
+     "source": "off",
+     "line": "en:e920 \"E920 - l-cysteine\"; vegan: maybe; vegetarian: maybe"
+    }
+   ],
+   "off": {
+    "tag": "en:e920",
+    "vegan": "maybe",
+    "vegetarian": "maybe"
+   },
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p07",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "DisodiumGuanylate",
+    "name": "Disodium guanylate (INS 627)",
+    "kind": "ingredient",
+    "alt": [
+     "E627",
+     "sodium guanylate"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin"
+     ]
+    ]
+   },
+   "why": "The EU specification gives only the chemical name, not the source.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 627 DISODIUM GUANYLATE Synonyms Sodium guanylate; Sodium 5'-guanylate. Definition: Chemical name Disodium guanosine-5'-monophosphate"
+    },
+    {
+     "source": "ins2026",
+     "line": "627 Disodium 5’-guanylate Flavour enhancer flavour enhancer"
+    },
+    {
+     "source": "off",
+     "line": "en:e627 \"E627 - Disodium guanylate\"; vegan: maybe; vegetarian: maybe"
+    }
+   ],
+   "off": {
+    "tag": "en:e627",
+    "vegan": "maybe",
+    "vegetarian": "maybe"
+   },
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p08",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "DisodiumInosinate",
+    "name": "Disodium inosinate (INS 631)",
+    "kind": "ingredient",
+    "alt": [
+     "E631",
+     "sodium inosinate"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin"
+     ]
+    ]
+   },
+   "why": "The EU specification gives only the chemical name, not the source.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 631 DISODIUM INOSINATE Synonyms Sodium inosinate; Sodium 5'-inosinate. Definition: Chemical name Disodium inosine-5'-monophosphate"
+    },
+    {
+     "source": "ins2026",
+     "line": "631 Disodium 5’-inosinate Flavour enhancer flavour enhancer"
+    },
+    {
+     "source": "off",
+     "line": "en:e631 \"E631 - Disodium inosinate\"; vegan: maybe; vegetarian: maybe"
+    }
+   ],
+   "off": {
+    "tag": "en:e631",
+    "vegan": "maybe",
+    "vegetarian": "maybe"
+   },
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p09",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "DisodiumRibonucleotides",
+    "name": "Disodium 5'-ribonucleotides (INS 635)",
+    "kind": "ingredient",
+    "alt": [
+     "E635",
+     "disodium ribonucleotides"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin"
+     ]
+    ]
+   },
+   "why": "The EU specification gives only the chemical make up, not the source.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 635 DISODIUM 5'-RIBONUCLEOTIDE ... Disodium 5'-ribonucleotide is essentially a mixture of disodium inosine-5'-monophosphate and disodium guanosine-5'-monophosphate"
+    },
+    {
+     "source": "ins2026",
+     "line": "635 Disodium 5’-ribonucleotides Flavour enhancer flavour enhancer"
+    },
+    {
+     "source": "off",
+     "line": "en:e635 \"E635 - Disodium 5'-ribonucleotide\"; vegan: maybe; vegetarian: maybe"
+    }
+   ],
+   "off": {
+    "tag": "en:e635",
+    "vegan": "maybe",
+    "vegetarian": "maybe"
+   },
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p10",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "CitricAcid",
+    "name": "Citric acid (INS 330)",
+    "kind": "ingredient",
+    "alt": [
+     "E330"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "Ingredient"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest"
+     ],
+     [
+      "obtainedBy",
+      "Fermentation"
+     ]
+    ]
+   },
+   "why": "The EU specification allows lemon or pineapple juice, or fermentation with Candida or Aspergillus niger. A label does not say which, so I recorded both; a lens that objects to either will say so.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 330 CITRIC ACID ... Definition: Citric acid is produced from lemon or pineapple juice, by fermentation of carbohydrate solutions or other suitable media using Candida spp. or non-toxicogenic strains of Aspergillus niger"
+    },
+    {
+     "source": "ins2026",
+     "line": "330 Citric acid Acidity regulator acidity regulator Antioxidant antioxidant Colour-retention agent colour-retention agent Sequestrant sequestrant"
+    },
+    {
+     "source": "off",
+     "line": "en:e330 \"E330 - Citric acid\"; vegan: yes; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:e330",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img2",
+    "ingred2"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p11",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Carrageenan",
+    "name": "Carrageenan (INS 407)",
+    "kind": "ingredient",
+    "alt": [
+     "E407"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "PlantAdditive"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest"
+     ]
+    ]
+   },
+   "why": "The EU specification says it is extracted from red seaweeds.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 407 CARRAGEENAN ... Definition: Carrageenan is obtained by extraction with water or dilute aqueous alkali of strains of seaweeds of Gigartinaceae, Solieriaceae, Hypneaceae and Furcellariaceae, families of the class Rhodophyceae (red seaweeds)."
+    },
+    {
+     "source": "ins2026",
+     "line": "407 Carrageenan Bulking agent bulking agent Carrier carrier Emulsifier emulsifier Gelling agent gelling agent ..."
+    },
+    {
+     "source": "off",
+     "line": "en:e407 \"E407 - Carrageenan\"; vegan: yes; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:e407",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img2",
+    "ingred2"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p12",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "AscorbicAcid",
+    "name": "Ascorbic acid (INS 300)",
+    "kind": "ingredient",
+    "alt": [
+     "E300"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin"
+     ]
+    ]
+   },
+   "why": "The EU specification gives only the chemical name, not the source.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 300 ASCORBIC ACID, L-ASCORBIC ACID ... Definition: Chemical name L-ascorbic acid; Ascorbic acid ..."
+    },
+    {
+     "source": "ins2026",
+     "line": "300 Ascorbic acid, L- Acidity regulator acidity regulator Antioxidant antioxidant Flour treatment agent flour treatment agent Sequestrant sequestrant"
+    },
+    {
+     "source": "off",
+     "line": "en:e300 \"E300 - Ascorbic acid\"; vegan: yes; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:e300",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img1"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p13",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "MonosodiumGlutamate",
+    "name": "Monosodium glutamate (INS 621)",
+    "kind": "ingredient",
+    "alt": [
+     "E621",
+     "MSG",
+     "sodium glutamate"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin"
+     ]
+    ]
+   },
+   "why": "The EU specification gives only the chemical name, not the source.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 621 MONOSODIUM GLUTAMATE Synonyms Sodium glutamate; MSG. Definition: Chemical name Monosodium L-glutamate monohydrate"
+    },
+    {
+     "source": "ins2026",
+     "line": "621 Monosodium L-glutamate Flavour enhancer flavour enhancer"
+    },
+    {
+     "source": "off",
+     "line": "en:e621 \"E621 - Monosodium glutamate\"; vegan: yes; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:e621",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p14",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "SiliconDioxide",
+    "name": "Silicon dioxide (INS 551)",
+    "kind": "ingredient",
+    "alt": [
+     "E551",
+     "silica"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "SaltOrMineral"
+     ],
+     [
+      "obtainedBy",
+      "MineralSource"
+     ]
+    ]
+   },
+   "why": "The EU specification says it is produced synthetically, by vapour phase hydrolysis or a wet process; it is a mineral, not plant or animal.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 551 SILICON DIOXIDE Synonyms Silica; Silicium dioxide. Definition: Silicon dioxide is an amorphous substance, which is produced synthetically by either a vapour-phase hydrolysis process ... or by a wet process"
+    },
+    {
+     "source": "ins2026",
+     "line": "551 Silicon dioxide, amorphous Anticaking agent anticaking agent Carrier carrier Antifoaming agent defoaming agent"
+    }
+   ],
+   "off": null,
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p15",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "PotassiumChloride",
+    "name": "Potassium chloride (INS 508)",
+    "kind": "ingredient",
+    "alt": [
+     "E508"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "SaltOrMineral"
+     ],
+     [
+      "obtainedBy",
+      "MineralSource"
+     ]
+    ]
+   },
+   "why": "The EU specification names the minerals sylvine and sylvite as synonyms.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 508 POTASSIUM CHLORIDE Synonyms Sylvine; Sylvite. Definition: Chemical name Potassium chloride; Chemical formula KCl"
+    },
+    {
+     "source": "ins2026",
+     "line": "508 Potassium chloride Firming agent firming agent Flavour enhancer flavour enhancer Stabilizer ..."
+    },
+    {
+     "source": "off",
+     "line": "en:potassium-chloride \"undefined\" < en:potassium; vegan: yes; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:potassium-chloride",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p16",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "PotassiumSorbate",
+    "name": "Potassium sorbate (INS 202)",
+    "kind": "ingredient",
+    "alt": [
+     "E202"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin"
+     ]
+    ]
+   },
+   "why": "The EU specification gives only the chemical name, not the source.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 202 POTASSIUM SORBATE ... Definition: Chemical name Potassium sorbate; Potassium (E,E)-2,4-hexadienoate"
+    },
+    {
+     "source": "ins2026",
+     "line": "202 Potassium sorbate Preservative preservative"
+    }
+   ],
+   "off": null,
+   "neededBy": [
+    "img2",
+    "ingred2"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p17",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "SodiumCitrate",
+    "name": "Sodium citrate (INS 331)",
+    "kind": "ingredient",
+    "alt": [
+     "E331",
+     "sodium citrates"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin"
+     ]
+    ]
+   },
+   "why": "The EU specification gives only the chemical name. Open Food Facts files it under minerals, but a citrate comes from citric acid, which can be made by fermentation, so I left the origin unstated.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 331 (i) MONOSODIUM CITRATE ... Definition: Chemical name Monosodium citrate; Monosodium salt of 2-hydroxy-1,2,3-propanetricarboxylic acid"
+    },
+    {
+     "source": "ins2026",
+     "line": "331 Sodium citrates 331(i) Sodium dihydrogen citrate Acidity regulator acidity regulator Emulsifier emulsifier ..."
+    },
+    {
+     "source": "off",
+     "line": "en:sodium-citrate \"sodium citrate\" < en:sodium; vegan: yes; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:sodium-citrate",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img2",
+    "ingred2"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p18",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "ButylatedHydroxyanisole",
+    "name": "Butylated hydroxyanisole (INS 320)",
+    "kind": "ingredient",
+    "alt": [
+     "E320",
+     "BHA"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin"
+     ]
+    ]
+   },
+   "why": "The EU specification gives only the chemical name, not the source.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 320 BUTYLATED HYDROXYANISOLE (BHA) Synonyms BHA. Definition: Chemical name 3-Tertiary-butyl-4-hydroxyanisole ..."
+    },
+    {
+     "source": "ins2026",
+     "line": "320 Butylated hydroxyanisole Antioxidant antioxidant"
+    }
+   ],
+   "off": null,
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p19",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "ButylatedHydroxytoluene",
+    "name": "Butylated hydroxytoluene (INS 321)",
+    "kind": "ingredient",
+    "alt": [
+     "E321",
+     "BHT"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin"
+     ]
+    ]
+   },
+   "why": "The EU specification gives only the chemical name, not the source.",
+   "sources": [
+    {
+     "source": "eu231",
+     "line": "E 321 BUTYLATED HYDROXYTOLUENE (BHT) Synonyms BHT. Definition: Chemical name 2,6-Ditertiary-butyl-p-cresol ..."
+    },
+    {
+     "source": "ins2026",
+     "line": "321 Butylated hydroxytoluene Antioxidant antioxidant"
+    }
+   ],
+   "off": null,
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p20",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Wheat",
+    "name": "Wheat",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "GlutenCereal"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest"
+     ]
+    ]
+   },
+   "why": "Annex II names wheat among the cereals containing gluten.",
+   "sources": [
+    {
+     "source": "eu1169",
+     "line": "1. Cereals containing gluten, namely: wheat (such as spelt and khorasan wheat), rye, barley, oats or their hybridised strains, and products thereof"
+    },
+    {
+     "source": "off",
+     "line": "en:wheat \"wheat\" < en:cereal; vegan: yes (from en:cereal); vegetarian: yes (from en:cereal)"
+    }
+   ],
+   "off": {
+    "tag": "en:wheat",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img1",
+    "sample-02-biscuit"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p21",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "WheatStarch",
+    "name": "Wheat starch",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "madeFrom",
+      "Wheat"
+     ],
+     [
+      "typeOf",
+      "Wheat"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under starch; Annex II counts products of wheat with wheat, so I put it under wheat.",
+   "sources": [
+    {
+     "source": "eu1169",
+     "line": "1. Cereals containing gluten, namely: wheat ... and products thereof"
+    },
+    {
+     "source": "off",
+     "line": "en:wheat-starch \"wheat starch\" < en:starch; vegan: yes (from en:starch); vegetarian: yes (from en:starch)"
+    }
+   ],
+   "off": {
+    "tag": "en:wheat-starch",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "ingred4"
+   ],
+   "needs": [
+    "Wheat"
+   ]
+  },
+  {
+   "id": "p22",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "WholeWheatFlour",
+    "name": "Whole wheat flour",
+    "kind": "ingredient",
+    "alt": [
+     "wholemeal wheat flour",
+     "wholewheat flour"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "WheatFlour"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under wheat flour, and lists the label's spelling as a synonym.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:whole-wheat-flour \"whole wheat flour\" < en:wheat-flour, en:wholemeal-flour; vegan: yes (from en:flour); vegetarian: yes (from en:flour)"
+    }
+   ],
+   "off": {
+    "tag": "en:whole-wheat-flour",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "ingred4"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p23",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "FortifiedWheatFlour",
+    "name": "Fortified wheat flour",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "WheatFlour"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under wheat flour.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:fortified-wheat-flour \"fortified wheat flour\" < en:wheat-flour; vegan: yes (from en:flour); vegetarian: yes (from en:flour)"
+    }
+   ],
+   "off": {
+    "tag": "en:fortified-wheat-flour",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "ingred4"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p24",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "BarleyMaltFlour",
+    "name": "Barley malt flour",
+    "kind": "ingredient",
+    "alt": [
+     "malted barley flour"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "Barley"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under barley flour, and lists the label's spelling as a synonym.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:barley-malt-flour \"barley malt flour\" < en:barley-flour; vegan: yes (from en:cereal); vegetarian: yes (from en:cereal)"
+    }
+   ],
+   "off": {
+    "tag": "en:barley-malt-flour",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img1"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p25",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "ModifiedCornStarch",
+    "name": "Modified corn starch",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "CornStarch"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under corn starch.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:modified-corn-starch \"modified corn starch\" < en:corn-starch, en:modified-starch; vegan: yes (from en:starch); vegetarian: yes (from en:starch)"
+    }
+   ],
+   "off": {
+    "tag": "en:modified-corn-starch",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img2",
+    "ingred2"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p26",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Celery",
+    "name": "Celery",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "Vegetable"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under stalk vegetable, then vegetable. Annex II names celery as an allergen.",
+   "sources": [
+    {
+     "source": "eu1169",
+     "line": "9. Celery and products thereof;"
+    },
+    {
+     "source": "off",
+     "line": "en:celery \"celery\" < en:stalk-vegetable; vegan: yes (from en:vegetable); vegetarian: yes (from en:vegetable)"
+    }
+   ],
+   "off": {
+    "tag": "en:celery",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p27",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Parsley",
+    "name": "Parsley",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "Vegetable"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under herb, then leaf vegetable, then vegetable.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:parsley \"parsley\" < en:herb, en:leaf-vegetable; vegan: yes (from en:herb); vegetarian: yes (from en:herb)"
+    }
+   ],
+   "off": {
+    "tag": "en:parsley",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p28",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "TreeNut",
+    "name": "Tree nut",
+    "kind": "class",
+    "alt": [
+     "tree nuts"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "NutOrSeed"
+     ]
+    ]
+   },
+   "why": "Annex II item 8 lists the nuts that count; peanuts are item 5, a separate allergen.",
+   "sources": [
+    {
+     "source": "eu1169",
+     "line": "8. Nuts, namely: almonds, hazelnuts, walnuts, cashews, pecan nuts, Brazil nuts, pistachio nuts, macadamia or Queensland nuts, and products thereof"
+    },
+    {
+     "source": "off",
+     "line": "en:tree-nut \"tree nut\" < en:nut; vegan: yes (from en:nut); vegetarian: yes (from en:nut)"
+    }
+   ],
+   "off": {
+    "tag": "en:tree-nut",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img1"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p29",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Hazelnut",
+    "name": "Hazelnut",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "TreeNut"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under tree nut; Annex II item 8 names hazelnuts.",
+   "sources": [
+    {
+     "source": "eu1169",
+     "line": "8. Nuts, namely: almonds, hazelnuts, ..."
+    },
+    {
+     "source": "off",
+     "line": "en:hazelnut \"hazelnut\" < en:tree-nut; vegan: yes (from en:nut); vegetarian: yes (from en:nut)"
+    }
+   ],
+   "off": {
+    "tag": "en:hazelnut",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img4"
+   ],
+   "needs": [
+    "TreeNut"
+   ]
+  },
+  {
+   "id": "p30",
+   "status": "open",
+   "change": "new fact",
+   "to": "Almond",
+   "fact": [
+    "typeOf",
+    "TreeNut"
+   ],
+   "why": "Annex II item 8 names almonds.",
+   "sources": [
+    {
+     "source": "eu1169",
+     "line": "8. Nuts, namely: almonds, ..."
+    }
+   ],
+   "off": null,
+   "neededBy": [],
+   "needs": [
+    "TreeNut"
+   ]
+  },
+  {
+   "id": "p31",
+   "status": "open",
+   "change": "new fact",
+   "to": "Cashew",
+   "fact": [
+    "typeOf",
+    "TreeNut"
+   ],
+   "why": "Annex II item 8 names cashews.",
+   "sources": [
+    {
+     "source": "eu1169",
+     "line": "8. Nuts, namely: ... cashews, ..."
+    }
+   ],
+   "off": null,
+   "neededBy": [],
+   "needs": [
+    "TreeNut"
+   ]
+  },
+  {
+   "id": "p32",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "RoastedPeanut",
+    "name": "Roasted peanut",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "Peanut"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under peanut.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:roasted-peanut \"roasted peanut\" < en:peanut; vegan: yes (from en:nut); vegetarian: yes (from en:nut)"
+    }
+   ],
+   "off": {
+    "tag": "en:roasted-peanut",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "sample-01-peanut-bar"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p33",
+   "status": "open",
+   "change": "new name",
+   "to": "Soybean",
+   "alt": [
+    "soy"
+   ],
+   "why": "Open Food Facts lists soy as a synonym of soya, which the ontology already names.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:soya \"soya\"; vegan: yes; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:soya",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img1",
+    "img4",
+    "sample-03-noodles"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p34",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "SoybeanOil",
+    "name": "Soybean oil",
+    "kind": "ingredient",
+    "alt": [
+     "soya oil",
+     "soy oil",
+     "soyabean oil"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "PlantOil"
+     ],
+     [
+      "madeFrom",
+      "Soybean"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under vegetable oil and lists these synonyms.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:soya-oil \"soya oil\" < en:vegetable-oil; vegan: yes (from en:vegetable-oil-and-fat); vegetarian: yes (from en:vegetable-oil-and-fat)"
+    }
+   ],
+   "off": {
+    "tag": "en:soya-oil",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img1"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p35",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "HydrolysedSoyProtein",
+    "name": "Hydrolysed soy protein",
+    "kind": "ingredient",
+    "alt": [
+     "hydrolyzed soy protein"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "PlantIngredient"
+     ],
+     [
+      "madeFrom",
+      "Soybean"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under hydrolysed vegetable protein and soy protein.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:hydrolysed-soy-protein \"hydrolysed soy protein\" < en:hydrolysed-vegetable-protein, en:soy-protein; vegan: yes (from en:plant-protein); vegetarian: yes (from en:plant-protein)"
+    }
+   ],
+   "off": {
+    "tag": "en:hydrolysed-soy-protein",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p36",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "VegetableOil",
+    "name": "Vegetable oil (plant not stated)",
+    "kind": "ingredient",
+    "alt": [
+     "vegetable oils",
+     "plant oils"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "PlantOil"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under vegetable oil and fat; the plant is not named.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:vegetable-oil \"vegetable oil\" < en:vegetable-oil-and-fat; vegan: yes (from en:vegetable-oil-and-fat); vegetarian: yes (from en:vegetable-oil-and-fat)"
+    }
+   ],
+   "off": {
+    "tag": "en:vegetable-oil",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img4"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p37",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "WholeMilk",
+    "name": "Whole milk",
+    "kind": "ingredient",
+    "alt": [
+     "full cream milk"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "Milk"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under milk.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:whole-milk \"whole milk\" < en:milk; vegan: no (from en:milk); vegetarian: yes (from en:milk)"
+    }
+   ],
+   "off": {
+    "tag": "en:whole-milk",
+    "vegan": "no",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img2",
+    "ingred2"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p38",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "SkimmedMilkPowder",
+    "name": "Skimmed milk powder",
+    "kind": "ingredient",
+    "alt": [
+     "skim milk powder",
+     "nonfat dry milk"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "MilkPowder"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under milk powder. \"skim milk powder\" is the spelling on label img4.",
+   "sources": [
+    {
+     "source": "labels",
+     "line": "img4: ... skim milk powder ..."
+    },
+    {
+     "source": "off",
+     "line": "en:skimmed-milk-powder \"skimmed milk powder\" < en:milk-powder; vegan: no (from en:milk-powder); vegetarian: yes (from en:milk-powder)"
+    }
+   ],
+   "off": {
+    "tag": "en:skimmed-milk-powder",
+    "vegan": "no",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img4"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p39",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "MilkProteinConcentrate",
+    "name": "Milk protein concentrate",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "Dairy"
+     ],
+     [
+      "madeFrom",
+      "Milk"
+     ],
+     [
+      "obtainedBy",
+      "Milking"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under milk proteins, then animal protein.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:milk-protein-concentrate \"milk protein concentrate\" < en:milk-proteins; vegan: no (from en:animal-protein); vegetarian: yes (from en:milk-proteins)"
+    }
+   ],
+   "off": {
+    "tag": "en:milk-protein-concentrate",
+    "vegan": "no",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img2",
+    "ingred2"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p40",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "ChickenBroth",
+    "name": "Chicken broth",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "Chicken"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under chicken, then poultry.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:chicken-broth \"chicken broth\" < en:chicken, en:poultry-broth; vegan: no (from en:poultry-broth); vegetarian: no (from en:poultry-broth)"
+    }
+   ],
+   "off": {
+    "tag": "en:chicken-broth",
+    "vegan": "no",
+    "vegetarian": "no"
+   },
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p41",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "IodisedSalt",
+    "name": "Iodised salt",
+    "kind": "ingredient",
+    "alt": [
+     "iodized salt"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "Salt"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under salt.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:iodised-salt \"iodised salt\" < en:salt; vegan: yes (from en:salt); vegetarian: yes (from en:salt)"
+    }
+   ],
+   "off": {
+    "tag": "en:iodised-salt",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "sample-02-biscuit"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p42",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "HighFructoseCornSyrup",
+    "name": "High fructose corn syrup",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "SugarSweetener"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under glucose fructose syrup and added sugar; corn is a plant.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:high-fructose-corn-syrup \"high fructose corn syrup\" < en:glucose-fructose-syrup; vegan: yes (from en:fructose); vegetarian: yes (from en:fructose)"
+    }
+   ],
+   "off": {
+    "tag": "en:high-fructose-corn-syrup",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p43",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "InvertSugarSyrup",
+    "name": "Invert sugar syrup",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "SugarSweetener"
+     ],
+     [
+      "madeFrom",
+      "Sugar"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under invert sugar and added sugar.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:invert-sugar-syrup \"invert sugar syrup\" < en:invert-sugar, en:sugar-syrup; vegan: yes (from en:sugar-syrup); vegetarian: yes (from en:sugar-syrup)"
+    }
+   ],
+   "off": {
+    "tag": "en:invert-sugar-syrup",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "sample-02-biscuit"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p44",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Maltodextrin",
+    "name": "Maltodextrin (starch not stated)",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin"
+     ]
+    ]
+   },
+   "why": "Made from starch, and the label does not say which plant. Annex II mentions wheat based maltodextrins, so wheat is one possible source, and potato starch would matter to a Jain.",
+   "sources": [
+    {
+     "source": "eu1169",
+     "line": "1. Cereals containing gluten ... except: ... (b) wheat based maltodextrins;"
+    },
+    {
+     "source": "off",
+     "line": "en:maltodextrin \"maltodextrin\"; vegan: yes; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:maltodextrin",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p45",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "ReducedIron",
+    "name": "Reduced iron",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "SaltOrMineral"
+     ],
+     [
+      "obtainedBy",
+      "MineralSource"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under iron, then minerals.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:reduced-iron \"reduced iron\" < en:iron; vegan: yes; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:reduced-iron",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img1"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p46",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Water",
+    "name": "Water",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "Ingredient"
+     ],
+     [
+      "obtainedBy",
+      "MineralSource"
+     ]
+    ]
+   },
+   "why": "Open Food Facts marks water vegan and vegetarian. I put it under the mineral source process so the FSSAI lens can rule; a person should confirm that process fits.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:water \"water\"; vegan: yes; vegetarian: yes"
+    }
+   ],
+   "off": {
+    "tag": "en:water",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img2",
+    "sample-04-juice",
+    "ingred2",
+    "ingred4"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p47",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Flavouring",
+    "name": "Flavouring (source not stated)",
+    "kind": "class",
+    "alt": [
+     "flavouring",
+     "flavourings",
+     "flavoring",
+     "flavour",
+     "flavor"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin"
+     ]
+    ]
+   },
+   "why": "Open Food Facts marks flavouring maybe vegan and maybe vegetarian: a flavouring can come from plant or animal sources.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:flavouring \"flavouring\"; vegan: maybe; vegetarian: maybe"
+    }
+   ],
+   "off": {
+    "tag": "en:flavouring",
+    "vegan": "maybe",
+    "vegetarian": "maybe"
+   },
+   "neededBy": [
+    "img3",
+    "img4"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p48",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "NaturalFlavouring",
+    "name": "Natural flavouring (source not stated)",
+    "kind": "ingredient",
+    "alt": [
+     "natural flavour",
+     "natural flavor",
+     "natural flavoring",
+     "natural flavourings",
+     "natural flavorings"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "Flavouring"
+     ]
+    ]
+   },
+   "why": "Open Food Facts files it under flavouring and lists these synonyms.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:natural-flavouring \"natural flavouring\" < en:flavouring; vegan: maybe; vegetarian: maybe"
+    }
+   ],
+   "off": {
+    "tag": "en:natural-flavouring",
+    "vegan": "maybe",
+    "vegetarian": "maybe"
+   },
+   "neededBy": [
+    "img1"
+   ],
+   "needs": [
+    "Flavouring"
+   ]
+  },
+  {
+   "id": "p49",
+   "status": "open",
+   "change": "new name",
+   "to": "FreshTurmeric",
+   "alt": [
+    "turmeric"
+   ],
+   "why": "\"turmeric\" can mean the fresh root or the powder. With this name on both, the studio asks which one instead of picking. Open Food Facts files turmeric under spice, which points to the powder.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:turmeric \"turmeric\" < en:spice; vegan: yes (from en:spice); vegetarian: yes (from en:spice)"
+    }
+   ],
+   "off": {
+    "tag": "en:turmeric",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  },
+  {
+   "id": "p50",
+   "status": "open",
+   "change": "new name",
+   "to": "TurmericPowder",
+   "alt": [
+    "turmeric"
+   ],
+   "why": "The second sense of \"turmeric\"; see the proposal before this one.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:turmeric \"turmeric\" < en:spice; vegan: yes (from en:spice); vegetarian: yes (from en:spice)"
+    }
+   ],
+   "off": {
+    "tag": "en:turmeric",
+    "vegan": "yes",
+    "vegetarian": "yes"
+   },
+   "neededBy": [
+    "img3"
+   ],
+   "needs": []
+  }
+ ],
+ "checked": [
+  {
+   "id": "Carmine",
+   "code": "E120",
+   "line": "E 120 COCHINEAL, CARMINIC ACID, CARMINES ... Definition: Carmines and carminic acid are obtained from aqueous, aqueous alcoholic or alcoholic extracts from Cochineal, which consists of the dried bodies of the female insect Dactylopius coccus Costa.",
+   "source": "eu231",
+   "ours": "type of insect colour, obtained by insect killing",
+   "agrees": true
+  },
+  {
+   "id": "Shellac",
+   "code": "E904",
+   "line": "E 904 SHELLAC ... Definition: Shellac is the purified and bleached lac, the resinous secretion of the insect Laccifer (Tachardia) lacca Kerr",
+   "source": "eu231",
+   "ours": "type of insect resin, obtained by lac harvest",
+   "agrees": true
+  },
+  {
+   "id": "BeeswaxIng",
+   "code": "E901",
+   "line": "E 901 BEESWAX, WHITE AND YELLOW ... Definition: Yellow bees wax is the wax obtained by melting the walls of the honeycomb made by the honey bee, Apis mellifera L., with hot water",
+   "source": "eu231",
+   "ours": "type of beeswax, obtained by beekeeping",
+   "agrees": true
+  },
+  {
+   "id": "Emulsifier",
+   "code": "E322",
+   "line": "E 322 LECITHINS ... Definition: Lecithins are mixtures or fractions of phosphatides obtained by physical procedures from animal or vegetable foodstuffs",
+   "source": "eu231",
+   "ours": "additive of unstated origin",
+   "agrees": true
+  },
+  {
+   "id": "MonoDiglycerides",
+   "code": "E471",
+   "line": "E 471 MONO- AND DIGLYCERIDES OF FATTY ACIDS ... Definition: Mono- and diglycerides of fatty acids consist of mixtures of glycerol mono-, di- and triesters of fatty acids occurring in food oils and fats.",
+   "source": "eu231",
+   "ours": "additive of unstated origin",
+   "agrees": true
+  },
+  {
+   "id": "GuarGum",
+   "code": "E412",
+   "line": "E 412 GUAR GUM ... Definition: Guar gum is the ground endosperm of the seeds of strains of the guar plant, Cyamopsis tetragonolobus (L.) Taub.",
+   "source": "eu231",
+   "ours": "plant or algae additive, obtained by plant harvest",
+   "agrees": true
+  },
+  {
+   "id": "Pectin",
+   "code": "E440",
+   "line": "E 440 (i) PECTIN ... It is obtained by extraction in an aqueous medium of strains of appropriate edible plant material, usually citrus fruits or apples.",
+   "source": "eu231",
+   "ours": "plant or algae additive, obtained by plant harvest",
+   "agrees": true
+  },
+  {
+   "id": "Sucralose",
+   "code": "E955",
+   "line": "E 955 SUCRALOSE ... Definition: Chemical name 1,6-Dichloro-1,6-dideoxy-β-D-fructofuranosyl-4-chloro-4-deoxy-α-D-galactopyranoside",
+   "source": "eu231",
+   "ours": "non sugar sweetener, obtained by plant harvest",
+   "agrees": null,
+   "note": "The specification gives only the chemical name, so it neither confirms nor contradicts \"obtained by plant harvest\". I left the published fact alone."
+  }
+ ],
+ "notProposed": [
+  {
+   "items": "acidity regulator, antioxidant, emulsifier, humectant, preservative, raising agent, flour treatment agent",
+   "why": "A role word alone names no ingredient; the reader keeps it as the item's role when a name or code follows."
+  },
+  {
+   "items": "niacin, riboflavin, thiamin mononitrate",
+   "why": "Added vitamins: the ontology has no class for them yet, and the sources I read do not state their origin."
+  },
+  {
+   "items": "tolic acid, rosemary pact, fat-reduced cocua powder",
+   "why": "Words misread on the label photo: a name should not be added for a misreading."
+  },
+  {
+   "items": "cooked chicken, degermed yellow cornmeal, enriched wheat flour, enriched unbleached flour wheat flour, leavening baking soda, mango pulp, honey powder, interesterified soybean oil, sodium acid pyrophosphate, edible vegetable oil, added flavours, contains permitted natural colour",
+   "why": "No Open Food Facts entry by taxonomy id, and no other source I read names them. Each needs a person or a reader rule for its qualifier."
+  },
+  {
+   "items": "dark chocolate paste, protein blend, seasoning, noodles",
+   "why": "Compound items whose own list is on the label; the reader already reads their bracket lists."
+  },
+  {
+   "items": "bacterial cultures, natural",
+   "why": "Too vague to place without a source."
+  },
+  {
+   "items": "eggs, sugars",
+   "why": "Already known: two senses each, and both senses give the same answer, so the studio answers and says so."
+  }
+ ]
+}

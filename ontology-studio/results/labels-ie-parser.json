@@ -1,0 +1,193 @@
+{
+ "reader": "SustainableShopping/ingredient-extraction parser at b30ee9c, Open Food Facts answers replayed from tests/fixtures/off",
+ "labels": [
+  {
+   "id": "img1",
+   "status": "SUCCESS",
+   "failure_reason": null,
+   "items": [
+    "Enriched unbleached flour wheat flour",
+    "malted barley flour",
+    "ascorbic acid",
+    "dough conditioner",
+    "niacin",
+    "reduced iron",
+    "thiamin mononitrate",
+    "riboflavin",
+    "tolic acid",
+    "sugar",
+    "degermed yellow cornmeal",
+    "salt",
+    "leavening baking soda",
+    "sodium acid pyrophosphate",
+    "soybean oil",
+    "honey powder",
+    "natural flavor"
+   ],
+   "allergen_statements": [
+    "CONTAINS: Wheat.",
+    "May contain milk, eggs, soy and tree nuts."
+   ],
+   "used_recorded_response": true
+  },
+  {
+   "id": "img2",
+   "status": "SUCCESS",
+   "failure_reason": null,
+   "items": [
+    "Whole milk",
+    "Sugars",
+    "sugar",
+    "strawberry puree",
+    "raspberry puree",
+    "blueberry puree",
+    "blackberry puree",
+    "Water",
+    "Milk protein concentrate",
+    "Modified corn starch",
+    "Natural and artifical flavour",
+    "Guar gum",
+    "Bacterial cultures",
+    "Carrageenan",
+    "Sodium citrate",
+    "Citric acid",
+    "Potassium sorbate",
+    "Sucralose"
+   ],
+   "allergen_statements": [
+    "Contains: Milk."
+   ],
+   "used_recorded_response": true
+  },
+  {
+   "id": "img3",
+   "status": "SUCCESS",
+   "failure_reason": null,
+   "items": [
+    "ENRICHED WHEAT FLOUR",
+    "WHEAT FLOUR",
+    "NIACIN",
+    "REDUCED IRON",
+    "THIAMIN MONONITRATE",
+    "VITAMIN B1",
+    "RIBOFLAVIN",
+    "FOLIC ACID",
+    "HIGH FRUCTOSE CORN SYRUP",
+    "ONIONS",
+    "SALT",
+    "HYDROLYZED SOY PROTEIN",
+    "YEAST",
+    "INTERESTERIFIED SOYBEAN OIL",
+    "COOKED CHICKEN",
+    "CELERY",
+    "MONOSODIUM GLUTAMATE",
+    "PARSLEY",
+    "SPICE",
+    "MALTODEXTRIN",
+    "POTASSIUM CHLORIDE",
+    "SUGAR",
+    "CHICKEN BROTH",
+    "TURMERIC",
+    "COLOR",
+    "SILICON DIOXIDE AS AN ANTICAKING AGENT",
+    "DISODIUM GUANYLATE",
+    "DISODIUM INOSINATE",
+    "NATURAL",
+    "FLAVOR",
+    "BHA",
+    "BHT",
+    "ROSEMARY PACT AS PRESERVATIVES"
+   ],
+   "allergen_statements": [],
+   "used_recorded_response": true
+  },
+  {
+   "id": "img4",
+   "status": "SUCCESS",
+   "failure_reason": null,
+   "items": [
+    "SUGAR",
+    "VEGETABLE OIL",
+    "HAZELNUTS",
+    "SKIM MILK POWDER",
+    "FAT-REDUCED COCUA POWDER",
+    "EMULSIFIER",
+    "SOY LECITHIN",
+    "FLAVOURING",
+    "VANILLIN"
+   ],
+   "allergen_statements": [
+    "CONTAINS HAZELNUTS, MILK, SOY."
+   ],
+   "used_recorded_response": true
+  },
+  {
+   "id": "sample-01-peanut-bar",
+   "status": "not run offline",
+   "failure_reason": null,
+   "items": [],
+   "allergen_statements": [],
+   "used_recorded_response": false
+  },
+  {
+   "id": "sample-02-biscuit",
+   "status": "not run offline",
+   "failure_reason": null,
+   "items": [],
+   "allergen_statements": [
+    "Contains Wheat and Milk."
+   ],
+   "used_recorded_response": false
+  },
+  {
+   "id": "sample-03-noodles",
+   "status": "not run offline",
+   "failure_reason": null,
+   "items": [],
+   "allergen_statements": [
+    "May contain traces of egg and soy."
+   ],
+   "used_recorded_response": false
+  },
+  {
+   "id": "sample-04-juice",
+   "status": "not run offline",
+   "failure_reason": null,
+   "items": [],
+   "allergen_statements": [],
+   "used_recorded_response": false
+  },
+  {
+   "id": "sample-05-front-of-pack",
+   "status": "not run offline",
+   "failure_reason": null,
+   "items": [],
+   "allergen_statements": [],
+   "used_recorded_response": false
+  },
+  {
+   "id": "sample-06-cut-off",
+   "status": "FAILED",
+   "failure_reason": "PARTIAL_INGREDIENT_LIST",
+   "items": [],
+   "allergen_statements": [],
+   "used_recorded_response": false
+  },
+  {
+   "id": "ingred2",
+   "status": "not run offline",
+   "failure_reason": null,
+   "items": [],
+   "allergen_statements": [],
+   "used_recorded_response": false
+  },
+  {
+   "id": "ingred4",
+   "status": "not run offline",
+   "failure_reason": null,
+   "items": [],
+   "allergen_statements": [],
+   "used_recorded_response": false
+  }
+ ]
+}
