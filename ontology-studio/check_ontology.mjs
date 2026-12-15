@@ -232,7 +232,7 @@ const eu = seed.lenses.filter((L) => L.group === "EU allergens");
 ok(eu.length === 14 && eu.every((L) => L.published === false && (L.sources || []).some((u) => /32011R1169|02011R1169/.test(u))), "14 EU allergen lenses, each from Regulation 1169/2011 Annex II, none counted as published: " + eu.length);
 const allergen = (short) => seed.lenses.find((L) => L.short === short);
 const nut = allergen("Nut free"), peanutFree = allergen("Peanut free"), milkFree = allergen("Milk free"), glutenFree = allergen("Gluten free");
-ok(nut && base.V.of("Almond", nut).verdict === "not_suitable" && base.V.of("Peanut", nut).verdict === "suitable", "nut free follows Annex II item 8: almond is No, peanut (item 5, a separate allergen) is Yes");
+ok(nut && base.V.of("Almond", nut).verdict === "not_suitable" && base.V.of("Peanut", nut).verdict === "caution", "nut free follows Annex II item 8: almond is No, peanut (item 5, a separate allergen) is not No, and is check first as no rule applies (tsa#65)");
 ok(peanutFree && base.V.of("GroundnutOilIng", peanutFree).verdict === "not_suitable", "peanut free reaches groundnut oil, a product of peanut");
 ok(glutenFree && base.V.of("Oats", glutenFree).verdict === "not_suitable" && base.V.of("Maida", glutenFree).verdict === "not_suitable", "gluten free follows Annex II item 1: oats and maida are No");
 st = clone();
@@ -446,6 +446,20 @@ ok(r.V.of("ZzJellyCake", mineL).verdict === "not_suitable" && r.V.of("GelatinIng
   "the exception stays inside candies: a cake with gelatin, gelatin itself, and the published vegetarian lens all stay No");
 ok(r.V.of("FruitGummies", mineL).verdict === "not_suitable" && r.V.of("FruitGummies", mineL).excepted.length > 0,
   "fruit gummies stay No on that lens because of the carmine, and still show the gelatin exception");
+
+// tsa#65: an allergen lens never answers Yes. When no rule applies the answer is check first, because finding nothing
+// against a food does not prove it is free of the allergen. A lens built on one does the same; diet lenses do not change.
+const amaretto = base.V.of("Amaretto", nut);
+ok(amaretto.verdict === "caution", "tsa#65: a nut free person asking about amaretto gets check first, never Yes: " + amaretto.verdict);
+ok(settleOf(seed, amaretto, "Amaretto", nut).some((s) => /cannot prove/i.test(s)), "tsa#65: and it says that finding nothing does not prove it is safe");
+const allergenYes = [];
+seed.pages.forEach((p) => eu.forEach((L) => { if (base.V.of(p.id, L).verdict === "suitable") allergenYes.push(p.id + " under " + L.short); }));
+ok(allergenYes.length === 0, `tsa#65: no EU allergen lens answers Yes on any of the ${seed.pages.length} entries (${allergenYes.length} Yes, for example ${allergenYes.slice(0, 3).join("; ")})`);
+st = clone();
+st.lenses.push({ id: "MyNutFree", name: "My nut free", short: "My nut free", base: nut.id, rules: [], published: false });
+r = run(st);
+ok(r.V.of("Amaretto", lens(st, "MyNutFree")).verdict === "caution", "tsa#65: a lens built on nut free gives check first for amaretto too");
+ok(base.V.of("Amaretto", lens(seed, "Vegetarian")).verdict === "suitable", "tsa#65: a diet lens is unchanged: amaretto is still Yes for FSSAI vegetarian (check 1 holds all four against HermiT)");
 
 // 13) The page is one file: it must carry the same core, language layer and seed as the files checked above
 const { build } = await import("./inline.mjs");
