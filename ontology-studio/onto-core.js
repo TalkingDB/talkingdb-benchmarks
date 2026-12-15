@@ -204,6 +204,13 @@ var OntoCore = (function () {
     st.pages.forEach(function (p) { byId[p.id] = p; });
     st.lenses.forEach(function (L) { rulesOf[L.id] = lensRules(L); rulesOf[L.id].forEach(function (r) { ruleById[r.id] = r; }); });
     function get(rel, s) { return (F[rel] && F[rel][s]) || []; }
+    var lensById = {};
+    st.lenses.forEach(function (L) { lensById[L.id] = L; });
+    // an EU allergen lens, or a lens built on one (seen stops a base loop)
+    function allergenLens(L) {
+      for (var x = L, seen = {}; x && !seen[x.id]; seen[x.id] = 1, x = lensById[x.base]) if (x.group === "EU allergens") return true;
+      return false;
+    }
     // An exception that holds only inside a type of product ("I am vegetarian but I eat candies with gelatin"):
     // L.exceptions [{ allow, within, by, at, said }]. Inside a product under "within", an item under "allow" is
     // cleared, and the verdict lists the exception it used. Returns that exception, or null.
@@ -247,6 +254,8 @@ var OntoCore = (function () {
           res.open = get("under", pid).filter(function (c) { return byId[c] && byId[c].kind === "process" && L.rulings[c] === undefined; });
       }
       if (hits.length || res.open.length || res.may.length || res.mayItems.length || res.mayUnknown.length) return res;
+      // an allergen lens never says Yes: finding no rule does not prove a food is free of the allergen (tsa#65)
+      if (allergenLens(L)) { res.noRule = true; return res; }
       return { verdict: "suitable", rules: [] };
     }
     function one(pid, L) {
@@ -324,6 +333,7 @@ var OntoCore = (function () {
       if (r.ambiguous) add("“" + n + "” can mean " + r.ambiguous.map(name).join(" or ") + ", and they get different answers. Say which one.");
       if (r.unknown && byId[pid] && byId[pid].settle) add(byId[pid].settle);
       else if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
+      if (r.noRule) add("I found nothing against " + n + " for " + L.short + ", and I cannot prove it is safe. The label or the maker settles it.");
       if (r.unknownOrigin) add("How " + n + " is obtained is not stated, and " + L.short + " decides by how food is obtained. Writing it (“" + n + " is obtained by …”) would settle it.");
       (r.open || []).forEach(function (pr) { add(L.short + " has no ruling on " + name(pr) + ". A ruling on it from a source the lens follows would settle " + n + "."); });
       (r.rules || []).filter(function (x) { return x.effect === "caution"; }).forEach(function (x) {
