@@ -460,6 +460,17 @@ st.lenses.push({ id: "MyNutFree", name: "My nut free", short: "My nut free", bas
 r = run(st);
 ok(r.V.of("Amaretto", lens(st, "MyNutFree")).verdict === "caution", "tsa#65: a lens built on nut free gives check first for amaretto too");
 ok(base.V.of("Amaretto", lens(seed, "Vegetarian")).verdict === "suitable", "tsa#65: a diet lens is unchanged: amaretto is still Yes for FSSAI vegetarian (check 1 holds all four against HermiT)");
+// The explanation, not only the verdict: an item that is check first only because no rule applies adds no reason, so it
+// is not listed as a trace or as a step, and a real reason comes first (PR 24 review).
+const lassiNut = base.V.of("Lassi", nut);
+ok(lassiNut.verdict === "caution" && lassiNut.mayItems.length === 0, "tsa#65: lassi under nut free lists no trace that is check first only because no rule applies: [" + lassiNut.mayItems.join(", ") + "]");
+const abNut = settleOf(seed, base.V.of("AlooBhujia", nut), "AlooBhujia", nut);
+ok(/lecithin/i.test(abNut[0] || "") && !abNut.some((s) => /cannot prove/i.test(s)), "tsa#65: aloo bhujia under nut free gives the lecithin rule first, and no line saying nothing was found: " + abNut.length + " lines, first: " + abNut[0]);
+st = clone();
+st.lenses.push({ id: "LoopA", name: "Loop A", short: "Loop A", base: "LoopB", rules: [], published: false },
+  { id: "LoopB", name: "Loop B", short: "Loop B", base: "LoopA", rules: [], published: false });
+r = run(st);
+ok(r.V.of("Amaretto", lens(st, "LoopA")).verdict === "suitable", "tsa#65: two lenses based on each other stop, and are not taken for allergen lenses");
 
 // 13) The page is one file: it must carry the same core, language layer and seed as the files checked above
 const { build } = await import("./inline.mjs");

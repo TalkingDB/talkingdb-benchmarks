@@ -239,9 +239,10 @@ var OntoCore = (function () {
       res.excepted = [];
       res.mayItems = mayFacts.filter(function (y) {
         if (res.mayUnknown.indexOf(y) >= 0) return false;
-        var yv = one(y, L).verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
+        var yr = one(y, L), yv = yr.verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
         if (e) res.excepted.push({ item: y, exception: e, was: yv, may: true });
-        return yv !== "suitable" && !e;
+        // a trace that is check first only because no rule applies (tsa#65) adds no reason of its own
+        return yv !== "suitable" && !e && !(yr.noRule && yv === "caution" && !yr.via.length);
       });
       var composite = p && p.facts.some(function (f) { return f[0] === "contains" || f[0] === "mayContain"; });
       var known = get("under", pid).some(function (c) { return c !== pid; }) || composite;
@@ -267,7 +268,8 @@ var OntoCore = (function () {
       get("contains", pid).forEach(function (c) {
         var cv = own(c, L), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
         if (e) { v.excepted.push({ item: c, exception: e, was: cv.verdict }); return; }
-        if (cv.verdict !== "suitable") v.via.push({ item: c, v: cv });
+        // an item that is check first only because no rule applies still sets the verdict, but is not a step of the why
+        if (cv.verdict !== "suitable" && !cv.noRule) v.via.push({ item: c, v: cv });
         v.verdict = worst(v.verdict, cv.verdict);
       });
       return (memo[key] = v);
@@ -333,7 +335,6 @@ var OntoCore = (function () {
       if (r.ambiguous) add("“" + n + "” can mean " + r.ambiguous.map(name).join(" or ") + ", and they get different answers. Say which one.");
       if (r.unknown && byId[pid] && byId[pid].settle) add(byId[pid].settle);
       else if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
-      if (r.noRule) add("I found nothing against " + n + " for " + L.short + ", and I cannot prove it is safe. The label or the maker settles it.");
       if (r.unknownOrigin) add("How " + n + " is obtained is not stated, and " + L.short + " decides by how food is obtained. Writing it (“" + n + " is obtained by …”) would settle it.");
       (r.open || []).forEach(function (pr) { add(L.short + " has no ruling on " + name(pr) + ". A ruling on it from a source the lens follows would settle " + n + "."); });
       (r.rules || []).filter(function (x) { return x.effect === "caution"; }).forEach(function (x) {
@@ -346,6 +347,8 @@ var OntoCore = (function () {
     }
     reasons(id, v);
     (v.via || []).forEach(function (x) { reasons(x.item, x.v); });
+    // said only when nothing else was found, so a real reason (the lecithin rule, say) is never pushed down (tsa#65)
+    if (!out.length && v.noRule) add("I found nothing against " + name(id) + " for " + L.short + ", and I cannot prove it is safe. The label or the maker settles it.");
     return out;
   }
 
