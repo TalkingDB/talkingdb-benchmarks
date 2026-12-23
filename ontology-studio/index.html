@@ -371,6 +371,13 @@ var OntoCore = (function () {
     st.pages.forEach(function (p) { byId[p.id] = p; });
     st.lenses.forEach(function (L) { rulesOf[L.id] = lensRules(L); rulesOf[L.id].forEach(function (r) { ruleById[r.id] = r; }); });
     function get(rel, s) { return (F[rel] && F[rel][s]) || []; }
+    var lensById = {};
+    st.lenses.forEach(function (L) { lensById[L.id] = L; });
+    // an EU allergen lens, or a lens built on one (seen stops a base loop)
+    function allergenLens(L) {
+      for (var x = L, seen = {}; x && !seen[x.id]; seen[x.id] = 1, x = lensById[x.base]) if (x.group === "EU allergens") return true;
+      return false;
+    }
     // An exception that holds only inside a type of product ("I am vegetarian but I eat candies with gelatin"):
     // L.exceptions [{ allow, within, by, at, said }]. Inside a product under "within", an item under "allow" is
     // cleared, and the verdict lists the exception it used. Returns that exception, or null.
@@ -399,9 +406,10 @@ var OntoCore = (function () {
       res.excepted = [];
       res.mayItems = mayFacts.filter(function (y) {
         if (res.mayUnknown.indexOf(y) >= 0) return false;
-        var yv = one(y, L).verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
+        var yr = one(y, L), yv = yr.verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
         if (e) res.excepted.push({ item: y, exception: e, was: yv, may: true });
-        return yv !== "suitable" && !e;
+        // a trace that is check first only because no rule applies (tsa#65) adds no reason of its own
+        return yv !== "suitable" && !e && !(yr.noRule && yv === "caution" && !yr.via.length);
       });
       var composite = p && p.facts.some(function (f) { return f[0] === "contains" || f[0] === "mayContain"; });
       var known = get("under", pid).some(function (c) { return c !== pid; }) || composite;
@@ -414,6 +422,8 @@ var OntoCore = (function () {
           res.open = get("under", pid).filter(function (c) { return byId[c] && byId[c].kind === "process" && L.rulings[c] === undefined; });
       }
       if (hits.length || res.open.length || res.may.length || res.mayItems.length || res.mayUnknown.length) return res;
+      // an allergen lens never says Yes: finding no rule does not prove a food is free of the allergen (tsa#65)
+      if (allergenLens(L)) { res.noRule = true; return res; }
       return { verdict: "suitable", rules: [] };
     }
     function one(pid, L) {
@@ -425,7 +435,8 @@ var OntoCore = (function () {
       get("contains", pid).forEach(function (c) {
         var cv = own(c, L), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
         if (e) { v.excepted.push({ item: c, exception: e, was: cv.verdict }); return; }
-        if (cv.verdict !== "suitable") v.via.push({ item: c, v: cv });
+        // an item that is check first only because no rule applies still sets the verdict, but is not a step of the why
+        if (cv.verdict !== "suitable" && !cv.noRule) v.via.push({ item: c, v: cv });
         v.verdict = worst(v.verdict, cv.verdict);
       });
       return (memo[key] = v);
@@ -503,6 +514,8 @@ var OntoCore = (function () {
     }
     reasons(id, v);
     (v.via || []).forEach(function (x) { reasons(x.item, x.v); });
+    // said only when nothing else was found, so a real reason (the lecithin rule, say) is never pushed down (tsa#65)
+    if (!out.length && v.noRule) add("I found nothing against " + name(id) + " for " + L.short + ", and I cannot prove it is safe. The label or the maker settles it.");
     return out;
   }
 
