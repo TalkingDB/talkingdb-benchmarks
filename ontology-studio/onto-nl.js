@@ -262,10 +262,27 @@ var OntoNL = (function () {
     return id;
   }
 
+  // What a rule cannot check: an amount ("sugar above 10 g") or something missing ("product without a unit"). As the
+  // name of a thing nothing is ever under it, so the rule would be saved and never apply (benchmarks#35). A name that
+  // only starts with a number stays a name: "2% milk", "E920 L-cysteine".
+  var AMOUNT = /\s*(?:\b(?:more|less|greater|fewer|higher|lower|smaller|larger|bigger|shorter|longer|thicker|thinner|heavier|lighter)\s+than\b|\bat\s+(?:least|most)\b|\btoo\s+(?:much|many)\b|(?:\b(?:above|below|over|under|up\s+to|exceeding|within|between)\b|[<>≤≥=])\s*(?:[a-z]{0,2}\.?\d|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[a-z]+teen|twenty|thirty|forty|fifty|hundred|half)\b)|\b(?:with|containing)\s+\d+(?:[.,]\d+)?\s*(?:%|per\s*cent)|(?:(?<![\w.,])\d+(?:[.,]\d+)?|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[a-z]+teen|twenty|thirty|forty|fifty|hundred|half))\s*(?:(?:%|per\s*cent)(?=\s*(?:of\b|$))|(?:mg|milligrams?|mcg|µg|kg|gms?|g|grams?|oz|ounces?|lbs?|pounds?|ml|lit(?:er|re)s?|l|mm|cm|inch(?:es)?|kcal|kj|calories|ppm|servings?|(?:tea|table)?spoons?|cups?)(?![\w-]))).*$/i;
+  var MISSING = /\s*\b(?:without|missing|lacking|(?:with|has|have|having|contains?|lists?)\s+no|not\s+having|(?:do|does)(?:\s+not|n['’]t)\s+(?:have|contain|list|show|say))\b.*$/i;
+  function cannotCheck(words, ctx) {
+    for (var i = 0; i < words.length; i++) {
+      var w = clean(words[i]), rx = ctx.kinds(w).length ? null : AMOUNT.test(w) ? AMOUNT : MISSING.test(w) ? MISSING : null;
+      if (!rx) continue;
+      var kind = w.replace(rx, "").replace(/(?:\s+(?:with|of|that|which|is|are|has|have|having|contain(?:s|ing)?|to|by|at))+$/i, "");
+      return "I cannot check " + (rx === AMOUNT ? "amounts" : "what is missing") + " yet: “" + w + "”. Write a kind of thing instead" + (kind ? ", for example “" + kind + "”" : "");
+    }
+    return "";
+  }
+
   // Apply one understood statement to st (pages and lenses). Returns {changes: [...], created: [...]} in plain words.
   // source: who wrote it, {kind, by, date}; it is stored once in st.sources and each new fact points to it.
   function apply(s, st, source) {
-    var ctx = makeContext(st), taken = {}, out = { changes: [], created: [], ambiguous: [], shared: [] };
+    var ctx = makeContext(st), taken = {}, out = { changes: [], created: [], ambiguous: [], shared: [], about: [] };
+    if (s.kind === "rule" || s.kind === "lensdef") out.refused = cannotCheck([].concat(s.targets || [], s.except || [], s.allow || [], s.avoid || [], (s.within || []).map(function (x) { return x.allow; }), (s.within || []).map(function (x) { return x.within; })), ctx);
+    if (out.refused) return out;
     var sid = null;
     if (source) {
       if (typeof source === "string") source = { kind: "written", by: source };
@@ -332,7 +349,7 @@ var OntoNL = (function () {
         st.lenses.push(D); out.created.push(s.name + " (lens)");
       }
       D.base = B.id; out.changes.push([D.id, "base", B.id]);
-      D.allows = al;
+      D.allows = al; out.about = al.concat(av).map(function (a) { return [a, true]; });
       D.allows.forEach(function (a) { out.changes.push([D.id, "allows", a]); });
       // each exception keeps who wrote it, when, and the sentence; the verdicts that use it say so
       var who = { by: (source && source.by) || "", at: (source && (source.at || source.date)) || "", said: s.said || "" };
@@ -357,6 +374,7 @@ var OntoNL = (function () {
       s.targets.forEach(function (t) {
         var tid = page(t);
         if (!tid) return;
+        out.about.push([tid, !!s.anyForm]);
         if (s.effect === "allow") { L.allows = L.allows || []; if (L.allows.indexOf(tid) < 0) L.allows.push(tid); out.changes.push([L.id, "allows", tid]); return; }
         if (L.rules.some(function (r) { return r.effect === s.effect && r.target === tid && !r.with && !!r.anyForm === !!s.anyForm && (r.except || []).join() === exc.join(); })) return;
         L.rules.push(Object.assign({ effect: s.effect, target: tid, except: exc, anyForm: s.anyForm, why: "", sources: [], written: true }, sid ? { prov: sid } : {}));
