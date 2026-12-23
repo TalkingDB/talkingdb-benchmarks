@@ -125,6 +125,16 @@ ok(!NL.parseStatement("Butterfly eats nectar", NL.makeContext(st)).ok, "'Butterf
 const def = NL.parseStatement("An anantkay is a vegetable that grows underground.", NL.makeContext(st));
 ok(def.ok && def.kind === "define" && def.genus === "vegetable" && def.value === "Underground", "a definition sentence becomes genus plus differentia");
 
+// A name that is also a word JavaScript gives every object, "constructor", is looked up like any other name.
+st = clone();
+let nameError = "";
+try {
+  ok(NL.makeContext(st).senses("constructor").length === 0 && NL.makeContext(st).lens("constructor") === null, "a name nobody wrote, constructor, is not known, as an entry or as a lens");
+  NL.apply(NL.parseStatement("Constructor is a type of ingredient.", NL.makeContext(st)), st, { kind: "written", by: "check", date: "2026-12-23" });
+  ok(NL.makeContext(st).senses("constructor").join() === "Constructor", "written once, constructor is found");
+} catch (e) { nameError = e.message; }
+ok(!nameError, "looking up the name constructor does not stop the page: " + (nameError || "no error"));
+
 // 8) Reading real ingredient labels (onto-nl.js readLabel): a tree, never a guess
 const lctx = NL.makeContext(seed);
 const readL = (text) => { try { return NL.readLabel(text, lctx); } catch (e) { return { ok: false, why: "readLabel threw: " + e.message, items: [], allergens: [] }; } };
