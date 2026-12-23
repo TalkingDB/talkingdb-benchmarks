@@ -479,6 +479,7 @@ const missingEntries = (st) => {
     ...L.rules.filter((x) => !x.fromBase).flatMap((x) => [[x.effect === "avoid" ? "avoids" : "checks first", x.target],
       ...(x.except || []).map((e) => ["except", e]), ...(x.with || []).map((e) => ["with", e])]),
     ...(L.allows || []).map((e) => ["allows", e]),
+    ...(L.exceptions || []).flatMap((e) => [["allows", e.allow], ["allows only inside", e.within]]).filter(([, e]) => e),
     ...Object.keys((!L.base && L.rulings) || {}).map((e) => ["has a ruling on", e]),
   ].filter(([, e]) => !ids.has(e)).map(([how, e]) => `${L.short} ${how} ${e}`)))];
 };
