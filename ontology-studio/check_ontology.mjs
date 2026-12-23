@@ -512,6 +512,10 @@ const cc = NL.resolveThing("chicken curry", seed), vb = NL.resolveThing("veg bir
 ok(cc.dish && cc.parts.map((x) => x.ids[0]).join() === "Chicken,Curry" && vb.blocked === "veg", "\"chicken curry\" is read as chicken and curry; \"veg biryani\" is not guessed, because veg names nothing");
 const ccr = run({ pages: Core.slice(seed.pages.concat(NL.dishPages(cc, "ZzDish", "chicken curry")), ["ZzDish"]), lenses: seed.lenses, sources: seed.sources, defaultSource: seed.defaultSource });
 ok(ccr.V.of("ZzDish", vegan).verdict === "not_suitable", "chicken curry is No for a vegan");
+// A name on a label that the ontology does not know is read word by word too, so it gets the answer a question gives (tsa#76)
+const onLabel = (text, L) => run({ pages: Core.slice(seed.pages.concat(NL.labelPages(NL.readLabel("INGREDIENTS: " + text, NL.makeContext(seed)), "ZzLabel", "This label")), ["ZzLabel"]), lenses: seed.lenses, sources: seed.sources, defaultSource: seed.defaultSource }).V.of("ZzLabel", L).verdict;
+const byWords = [["Almond flour, Salt", nut, "not_suitable"], ["Partially defatted peanut flour, Salt", peanutFree, "not_suitable"], ["Carrot delight, Salt", lens(seed, "Vegetarian"), "caution"], ["Veg almond bits, Salt", nut, "caution"], ["Natural almond flavourings, Salt", nut, "caution"]].map(([t, L, want]) => [t + " for " + L.short, onLabel(t, L), want]);
+ok(byWords.every((x) => x[1] === x[2]), "an unknown name on a label counts as what its words name, never as Yes, and a name with veg in it is not guessed: " + byWords.map((x) => x[0] + " " + x[1]).join("; "));
 // Your own lens with an exception inside one kind of product: "I am vegetarian but I eat candies with gelatin"
 st = clone();
 const exStatement = NL.parseStatement("I am vegetarian but I eat candies with gelatin", NL.makeContext(st));

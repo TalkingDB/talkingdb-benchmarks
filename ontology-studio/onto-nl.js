@@ -529,6 +529,8 @@ var OntoNL = (function () {
     }
     if (!n.id) n.id = ctx.concept(n.text) || null;
     if (!n.id && ctx.senses(n.text).length > 1) n.senses = ctx.senses(n.text);
+    // a name the ontology does not know, with nothing else to go by: what its words name, as for a question (tsa#76)
+    if (!n.id && !n.senses && !n.codes.length && !n.children.length) n.parts = namedParts(n.text, ctx).parts;
     return n;
   }
 
@@ -539,7 +541,8 @@ var OntoNL = (function () {
     return out;
   }
   // The pages a label adds for the reasoner: one product that contains every item the verdict rests on. Every additive
-  // code counts. A name the ontology does not know becomes an empty page, so the closed world makes it "check first":
+  // code counts. A name the ontology does not know is read by its words (dishPages: never Yes); when they name nothing
+  // it becomes an empty page, so the closed world makes it "check first":
   // a parent with sub-items too (unless it is only a function name such as "Humectant"), and anything not read.
   // "May contain" items become mayContain facts.
   function labelPages(r, id, name) {
@@ -555,6 +558,7 @@ var OntoNL = (function () {
         var ids = x.codeIds || [];
         if (ids.length) { ids.forEach(function (k) { add("contains", k); }); (x.codeUnknown || []).forEach(function (c) { add("contains", unknown(x.text + " " + c)); }); }
         else if (x.id && !(x.role && x.children.length)) add("contains", x.id); // "Modified starch (corn starch)": the bracket says which
+        else if ((x.parts || []).length) { var d = dishPages(x, id + "Unknown" + n++, x.text); pages.push.apply(pages, d); add("contains", d[0].id); }
         else if (!x.children.length || !x.role) add("contains", unknown(x.text, x.senses));
         walk(x.children);
       });
@@ -567,7 +571,7 @@ var OntoNL = (function () {
   // A dish name states some of its parts: "chicken curry" names chicken. The name is read word by word, the longest
   // known name first. A word such as "veg", "mock", "eggless" or "flavour" changes what the other words mean, so a
   // name with one of them is not read at all. Returns { parts: [{ text, ids }], blocked: word or undefined }.
-  var NOT_PART = /\b(?:mock|veg|vegan|vegetarian|eggless|less|free|without|no|non|imitation|faux|fake|plant based|flavou?r(?:ed|ing|s)?|style|substitute|meatless|alternative|analogue|like|type)\b/i;
+  var NOT_PART = /\b(?:mock|veg|vegan|vegetarian|eggless|less|free|without|no|non|imitation|faux|fake|plant based|flavou?r(?:ed|ings?|s)?|style|substitute|meatless|alternative|analogue|like|type)\b/i;
   function namedParts(text, ctx) {
     var k = key(text), b = NOT_PART.exec(k);
     if (b) return { parts: [], blocked: b[0] };
