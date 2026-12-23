@@ -17,19 +17,54 @@ const STATUS = ["open", "accepted", "rejected"];
 
 export function load() { return JSON.parse(readFileSync(here("imports/proposals.json"), "utf8")); }
 const subject = (p) => (p.change === "new concept" ? p.page.id : p.to);
+const factsOf = (p) => (p.change === "new concept" ? p.page.facts : p.change === "new fact" ? [p.fact] : []);
+const namesOf = (p) => (p.change === "new concept" ? p.page.alt : p.change === "new name" ? p.alt : []);
+const nameSrc = (p) => (p.change === "new concept" ? p.page.altSrc : p.altSrc) || {};
+const isIn = (st, p) => !!(st.accepted || {})[p.id];
 
-// Add one proposal to a state. Facts carry the proposal's first source; a page records which proposal added it.
+// Add one proposal to a state. Each fact is [relation, to, the source that states it, the proposal], and the state's
+// "accepted" register says who accepted each proposal and when. An open proposal has no source per fact yet, so the
+// review, which is never saved, falls back to its first source.
 export function applyOne(st, file, p) {
-  const key = (p.sources[0] || { source: "off" }).source, s = file.sources[key];
-  st.sources = st.sources || {};
-  if (!st.sources[key]) st.sources[key] = { kind: s.kind, by: s.by, date: s.date, url: s.url || undefined, note: s.note };
-  const byId = (x) => st.pages.find((q) => q.id === x);
+  const first = (p.sources[0] || { source: "off" }).source;
+  const cite = (key) => {
+    const s = file.sources[key];
+    st.sources = st.sources || {};
+    if (!st.sources[key]) st.sources[key] = { kind: s.kind, by: s.by, date: s.date, url: s.url || undefined, note: s.note };
+    return key;
+  };
+  const facts = factsOf(p).map((f) => [f[0], f[1], cite(f[2] || first), p.id]);
+  let page = st.pages.find((q) => q.id === subject(p));
   if (p.change === "new concept") {
     const urls = [...new Set(p.sources.map((x) => file.sources[x.source].url).filter(Boolean))];
-    st.pages.push({ id: p.page.id, name: p.page.name, kind: p.page.kind, alt: p.page.alt.slice(), text: p.why, src: urls,
-      facts: p.page.facts.map((f) => [f[0], f[1], key]), from: p.id });
-  } else if (p.change === "new fact") byId(p.to).facts.push([p.fact[0], p.fact[1], key]);
-  else if (p.change === "new name") p.alt.forEach((a) => { if (!byId(p.to).alt.includes(a)) byId(p.to).alt.push(a); });
+    page = { id: p.page.id, name: p.page.name, kind: p.page.kind, alt: [], text: p.why, src: urls, facts: [], from: cite(first), proposal: p.id };
+    if (p.off && p.off.tag) page.ref = p.off.tag;
+    st.pages.push(page);
+  }
+  page.facts.push(...facts);
+  namesOf(p).filter((a) => !page.alt.includes(a)).forEach((a) => { page.alt.push(a); page.altSrc = { ...page.altSrc, [a]: cite(nameSrc(p)[a] || first) }; });
+  st.accepted = { ...st.accepted, [p.id]: { ...p.accepted } };
+}
+
+// Why a yes is not enough yet: nobody or no date is recorded, or a fact or a name does not say which source states it.
+// That source is one the proposal quotes, or one of our own ("written"), dated.
+function refusals(file, p) {
+  const a = p.accepted || {}, out = [];
+  const states = (key) => p.sources.some((x) => x.source === key) || (file.sources[key] || {}).kind === "written";
+  if (!String(a.by || "").trim() || !/^\d{4}-\d{2}-\d{2}$/.test(a.on || "")) out.push('accepted, but not by who and when: add "accepted": {"by": name, "on": "YYYY-MM-DD"}');
+  factsOf(p).filter((f) => !states(f[2])).forEach((f) => out.push(`no quoted source for "${subject(p)} ${Core.REL[f[0]]} ${f[1]}"`));
+  namesOf(p).filter((n) => !states(nameSrc(p)[n])).forEach((n) => out.push(`no quoted source for the name "${n}"`));
+  return out.map((m) => p.id + ": " + m);
+}
+
+// Add every accepted proposal that is not in yet, all or none. Changes the state only when there is no error.
+export function applyAccepted(st, file) {
+  const acc = file.proposals.filter((p) => p.status === "accepted" && !isIn(st, p));
+  const have = new Set(st.pages.map((x) => x.id).concat(acc.filter((p) => p.change === "new concept").map((p) => p.page.id)));
+  const errors = acc.flatMap((p) => refusals(file, p).concat((p.needs || []).filter((n) => !have.has(n)).map((n) => `${p.id}: needs ${n}, accept that proposal too`)));
+  if (acc.length && !errors.length) errors.push(...review(st, { ...file, proposals: acc }).misses.map((m) => "would move a published verdict: " + m.join(" | ")));
+  if (!errors.length) acc.forEach((p) => applyOne(st, file, p));
+  return { errors, added: errors.length ? [] : acc.map((p) => p.id) };
 }
 
 export function problems(seed, file) {
@@ -41,14 +76,13 @@ export function problems(seed, file) {
     p.sources.forEach((x) => { if (!file.sources[x.source]) say("unknown source " + x.source); if (!x.line) say("a source without its line"); });
     if (p.change === "new concept") {
       if (!/^[A-Za-z][A-Za-z0-9]*$/.test(p.page.id)) say("unsafe id " + p.page.id);
-      if (ids.has(p.page.id) || mine.has(p.page.id)) say("id already used: " + p.page.id);
+      if ((ids.has(p.page.id) && !isIn(seed, p)) || mine.has(p.page.id)) say("id already used: " + p.page.id);
       mine.add(p.page.id);
     } else if (!ids.has(p.to)) say("no such concept: " + p.to);
   });
   const known = new Set([...ids, ...mine]);
   file.proposals.forEach((p) => {
-    const facts = p.change === "new concept" ? p.page.facts : p.change === "new fact" ? [p.fact] : [];
-    facts.forEach((f) => { if (!Core.REL[f[0]]) out.push(p.id + ": unknown relation " + f[0]); if (!known.has(f[1])) out.push(p.id + ": no such concept " + f[1]); });
+    factsOf(p).forEach((f) => { if (!Core.REL[f[0]]) out.push(p.id + ": unknown relation " + f[0]); if (!known.has(f[1])) out.push(p.id + ": no such concept " + f[1]); });
     (p.needs || []).forEach((n) => { if (!known.has(n)) out.push(p.id + ": needs " + n + ", which nothing provides"); });
   });
   return out;
@@ -57,16 +91,17 @@ export function problems(seed, file) {
 const run = (st) => { const F = Core.parse(reasonStream(Core.toN3(st), { proof: false }).closureN3); return { F, V: Core.verdicts(st, F) }; };
 const lensOf = (st, id) => st.lenses.find((L) => L.id === id);
 
-// Every proposal added at once: no published verdict may move. If one does, find which proposal moves it.
+// Every proposal that is not in yet, added at once: no published verdict may move. If one does, find which one moves it.
 export function review(seed, file) {
   const st = JSON.parse(JSON.stringify(seed));
-  file.proposals.forEach((p) => applyOne(st, file, p));
+  const todo = file.proposals.filter((p) => !isIn(seed, p));
+  todo.forEach((p) => applyOne(st, file, p));
   const r = run(st);
   const misses = Core.compare(seed, r.V, seed.hermit).misses;
   const culprits = [];
-  if (misses.length) file.proposals.forEach((p) => {
+  if (misses.length) todo.forEach((p) => {
     const one = JSON.parse(JSON.stringify(seed));
-    (p.needs || []).forEach((n) => { const q = file.proposals.find((x) => x.change === "new concept" && x.page.id === n); if (q) applyOne(one, file, q); });
+    (p.needs || []).forEach((n) => { const q = todo.find((x) => x.change === "new concept" && x.page.id === n); if (q) applyOne(one, file, q); });
     applyOne(one, file, p);
     const m = Core.compare(seed, run(one).V, seed.hermit).misses;
     if (m.length) culprits.push({ id: p.id, misses: m });
@@ -76,8 +111,7 @@ export function review(seed, file) {
 }
 
 const short = (file, x) => file.sources[x.source].short;
-const factText = (p) => p.change === "new concept" ? p.page.facts.map((f) => Core.REL[f[0]] + " " + f[1]).join("; ")
-  : p.change === "new fact" ? Core.REL[p.fact[0]] + " " + p.fact[1] : "also called " + p.alt.map((a) => "\"" + a + "\"").join(", ");
+const factText = (p) => factsOf(p).length ? factsOf(p).map((f) => Core.REL[f[0]] + " " + f[1] + (f[2] ? " [" + f[2] + "]" : "")).join("; ") : "also called " + p.alt.map((a) => "\"" + a + "\"").join(", ");
 const cell = (s) => String(s).replace(/\|/g, "/").replace(/\n/g, " ");
 
 function reviewMd(file, res) {
@@ -85,7 +119,7 @@ function reviewMd(file, res) {
   const L = [];
   L.push("# Import review, " + file.made, "");
   L.push(`Proposals: ${file.proposals.length}. Accepted ${n("accepted")}, rejected ${n("rejected")}, open ${n("open")}.`, "");
-  L.push("How to decide: set `status` to `accepted` or `rejected` in `imports/proposals.json`, then run `node imports.mjs --apply` and `npm test`.",
+  L.push("How to decide: in `imports/proposals.json` set `status` to `accepted` with `\"accepted\": {\"by\": name, \"on\": \"YYYY-MM-DD\"}`, or to `rejected`, and name the source that states each fact (third value) and each other name (`altSrc`). Then run `node imports.mjs --apply`, `node inline.mjs` and `npm test`.",
     "Until then nothing here is used for a verdict. The verdict columns show what each lens would say if the proposal were accepted (No, Yes or Check first).",
     `Published verdicts: adding all ${file.proposals.length} proposals at once moves ${res.misses.length} of HermiT's published verdicts.`, "");
   L.push("| id | change | concept | facts | FSSAI veg | Jain | Strict Jain | Vegan | Open Food Facts vegan / vegetarian | sources | needed by | status |");
@@ -147,14 +181,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   bad.forEach((m) => console.log("FAIL " + m));
   if (bad.length) process.exit(1);
   if (process.argv.includes("--apply")) {
-    const acc = file.proposals.filter((p) => p.status === "accepted");
-    const have = new Set(seed.pages.map((x) => x.id));
-    acc.forEach((p) => (p.needs || []).forEach((n) => { if (!have.has(n) && !acc.some((q) => q.change === "new concept" && q.page.id === n)) { console.log(`FAIL ${p.id} needs ${n}: accept that proposal too`); process.exit(1); } }));
-    const res = review(seed, { ...file, proposals: acc });
-    if (res.misses.length) { console.log("FAIL the accepted proposals would move published verdicts:"); res.misses.forEach((m) => console.log("     " + m.join(" | "))); process.exit(1); }
-    acc.filter((p) => !(p.change === "new concept" && have.has(p.page.id))).forEach((p) => applyOne(seed, file, p));
-    writeFileSync(seedFile, JSON.stringify(seed));
-    console.log(`added ${acc.length} accepted proposals to ontology-seed.json; now run npm test and node inline.mjs`);
+    const was = file.proposals.filter((p) => isIn(seed, p)).length, { errors, added } = applyAccepted(seed, file);
+    errors.forEach((m) => console.log("FAIL " + m));
+    if (errors.length) { console.log("nothing was added"); process.exit(1); }
+    if (added.length) writeFileSync(seedFile, JSON.stringify(seed));
+    console.log(`added ${added.length} accepted proposals to ontology-seed.json (${added.join(", ") || "none"}), ${was} already in; now run node inline.mjs and npm test`);
   } else {
     const t = Date.now();
     const res = review(seed, file);

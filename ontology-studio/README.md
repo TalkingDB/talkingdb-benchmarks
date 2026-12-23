@@ -68,7 +68,7 @@ npm install
 npm test
 ```
 
-You need Node 18 or later. Step 3 runs eyeling on the published ontology and prints 133 checks: the 916 verdicts, the stories below, the sentences and questions from the goal document, and the label reader, senses, sources, import proposals, lenses, custom lenses and exceptions, and the import of 11 December (a source on every imported fact, the check first gate, and that reasoning over one question's concepts gives the same verdict as over all of them). Then `npm run multi-hop` recounts the chains above.
+You need Node 18 or later. Step 3 runs eyeling on the published ontology and prints one line per check: the 916 verdicts, the stories below, the sentences and questions from the goal document, and the label reader, senses, sources, import proposals, lenses, custom lenses and exceptions, and the import of 11 December (a source on every imported fact, the check first gate, and that reasoning over one question's concepts gives the same verdict as over all of them). Then `npm run multi-hop` recounts the chains above.
 
 ## Three stories to try
 

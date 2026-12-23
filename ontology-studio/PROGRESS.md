@@ -101,6 +101,13 @@ Asked by Aaron: about 1,000 well known ingredients and products, each with its s
 3. **Review of 16 Dec, two explanation regressions, both fixed test first** (2 FAIL, then ok). A trace or an ingredient that is Check first only because no rule applies is no longer listed: under Nut free, lassi listed "can use Curd" and dosa "can use Rice". The line "I found nothing against ..." is said only when no other reason was found: aloo bhujia under Nut free gave 7 lines, the first six of them that line, and now gives 1, the lecithin rule, as on main. Verdicts did not move with this fix (the same 10,785). One more check: two lenses based on each other stop.
 4. `npm test` 141 of 141.
 
+## Accepted proposals go in batch by batch (tdb-symbolic-ai#68, 23 Dec 2026)
+
+1. **The change.** `node imports.mjs --apply` adds only the accepted proposals that are not in yet, all or none. Each fact and each other name goes in with the source that states it (`["typeOf", "Vegetable", "off", "p26"]`), and `accepted` in `ontology-seed.json` keeps who said yes and when. "Show the steps" shows both.
+2. **Refused, by name:** a yes with no name or date, and a fact or name whose source the proposal does not quote. A fact no line states is credited to TalkingDB with its date, as the import of 11 December did.
+3. **A visitor with saved changes** gets newly accepted entries once, next to what they wrote.
+4. **Measured on a copy** with p02, p20, p26, p28, p29, p30 and p31 accepted: 1,249 entries become 1,254; a second batch with p01 makes it 1,255 and adds nothing twice. 0 FAIL after each batch, still 916 of 916 against HermiT. Nothing is accepted in this change: every proposal is still open.
+
 ## Design reviews (critique, audit, finish review)
 
 Scores, before and after the redesign (same contracts, separate reviewers each time):
