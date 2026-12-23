@@ -1,5 +1,5 @@
 {
- "about": "Proposed imports for the ontology studio. Every proposal starts open. Aaron sets status to accepted or rejected; node imports.mjs --apply adds the accepted ones to ontology-seed.json with their source. Nothing here is used for a verdict until then.",
+ "about": "Proposed imports for the ontology studio. Every proposal starts open. Aaron sets status to accepted (with who and when) or rejected; node imports.mjs --apply adds the accepted ones to ontology-seed.json with their source. Nothing here is used for a verdict until then.",
  "version": 1,
  "made": "2026-12-08",
  "sources": {
@@ -50,6 +50,14 @@
    "date": "2026-12-08",
    "url": "",
    "note": "Used only for a spelling that appears on a real label."
+  },
+  "tdb20261223": {
+   "short": "TalkingDB",
+   "kind": "written",
+   "by": "TalkingDB, our own placement where no quoted line states it",
+   "date": "2026-12-23",
+   "url": "",
+   "note": "For example, that a cereal or a nut is obtained by plant harvest, or a plural. The 11 December import credits its placements the same way."
   }
  },
  "proposals": [
@@ -113,17 +121,23 @@
     "facts": [
      [
       "typeOf",
-      "Dairy"
+      "Dairy",
+      "tdb20261223"
      ],
      [
       "madeFrom",
-      "Milk"
+      "Milk",
+      "eu1169"
      ],
      [
       "obtainedBy",
-      "Milking"
+      "Milking",
+      "tdb20261223"
      ]
-    ]
+    ],
+    "altSrc": {
+     "E966": "off"
+    }
    },
    "why": "The EU specification says it is made from lactose, and Annex II lists it under milk products (as an exception to the milk allergen label). I put it under dairy.",
    "sources": [
@@ -895,11 +909,13 @@
     "facts": [
      [
       "typeOf",
-      "GlutenCereal"
+      "GlutenCereal",
+      "eu1169"
      ],
      [
       "obtainedBy",
-      "PlantHarvest"
+      "PlantHarvest",
+      "tdb20261223"
      ]
     ]
    },
@@ -1118,11 +1134,13 @@
     "facts": [
      [
       "typeOf",
-      "Vegetable"
+      "Vegetable",
+      "off"
      ],
      [
       "obtainedBy",
-      "PlantHarvest"
+      "PlantHarvest",
+      "tdb20261223"
      ]
     ]
    },
@@ -1198,9 +1216,13 @@
     "facts": [
      [
       "typeOf",
-      "NutOrSeed"
+      "NutOrSeed",
+      "off"
      ]
-    ]
+    ],
+    "altSrc": {
+     "tree nuts": "tdb20261223"
+    }
    },
    "why": "Annex II item 8 lists the nuts that count; peanuts are item 5, a separate allergen.",
    "sources": [
@@ -1235,11 +1257,13 @@
     "facts": [
      [
       "typeOf",
-      "TreeNut"
+      "TreeNut",
+      "off"
      ],
      [
       "obtainedBy",
-      "PlantHarvest"
+      "PlantHarvest",
+      "tdb20261223"
      ]
     ]
    },
@@ -1273,7 +1297,8 @@
    "to": "Almond",
    "fact": [
     "typeOf",
-    "TreeNut"
+    "TreeNut",
+    "eu1169"
    ],
    "why": "Annex II item 8 names almonds.",
    "sources": [
@@ -1295,7 +1320,8 @@
    "to": "Cashew",
    "fact": [
     "typeOf",
-    "TreeNut"
+    "TreeNut",
+    "eu1169"
    ],
    "why": "Annex II item 8 names cashews.",
    "sources": [

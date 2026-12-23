@@ -100,12 +100,14 @@ var OntoCore = (function () {
     });
     return st;
   }
-  // f is a fact [rel, to, source] or a definition {genus, prop, value, src}
+  // f is a fact [rel, to, source, proposal] or a definition {genus, prop, value, src}. A fact that came in as a
+  // proposal also says who accepted it and when.
   function provOf(st, pid, f) {
     var p = (st.pages || []).find(function (x) { return x.id === pid; }) || {}, srcs = st.sources || {};
     var own = f && (f[2] || f.src), s = own ? srcs[own] : srcs[st.defaultSource];
     if (!s) return { kind: "written", by: "", date: "", links: p.src || [], note: "No source is recorded." };
-    return { id: own || st.defaultSource, kind: s.kind, by: s.by || "", date: s.date || "", links: s.url ? [s.url] : own ? [] : (p.src || []), note: s.note || "" };
+    return { id: own || st.defaultSource, kind: s.kind, by: s.by || "", date: s.date || "", links: s.url ? [s.url] : own ? [] : (p.src || []), note: s.note || "",
+             accepted: f && f[3] && (st.accepted || {})[f[3]] };
   }
   // Each sense of a word, judged on its own: when all agree, the answer holds whichever sense was meant.
   function sensesVerdict(V, ids, L) {
