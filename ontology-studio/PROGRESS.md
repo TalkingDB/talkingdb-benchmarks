@@ -108,6 +108,7 @@ Asked by Aaron: about 1,000 well known ingredients and products, each with its s
 3. **A visitor with saved changes** gets newly accepted entries once, next to what they wrote, also from a copy saved by 2.3 or 2.4. A proposal edited or rejected after it went in is named by `--apply` and by `npm test`.
 4. **Measured on a copy** with p02, p20, p26, p28, p29, p30 and p31 accepted: 1,249 entries become 1,254; a second batch with p01, once its facts and names had sources on that copy, makes it 1,255 and adds nothing twice. 0 FAIL after each batch, still 916 of 916 against HermiT. Nothing is accepted in this change: every proposal is still open.
 5. **Not ready to accept yet:** the other 43 proposals do not say which line states each fact, so a yes on them is refused, by name, until they do. p01 is one: no line I could read states its name "lysozyme hydrochloride".
+6. **Accepted by Aaron Sequeira on 23 Dec 2026:** p02 lactitol, p20 wheat, p26 celery, p28 tree nut, p29 hazelnut, p30 almond and p31 cashew. The seed now has 1,254 entries. The five lens rules that named a missing entry (tdb-symbolic-ai#98) now find it. No answer on an entry that was there before changed. The other 43 proposals stay open.
 
 ## Design reviews (critique, audit, finish review)
 
