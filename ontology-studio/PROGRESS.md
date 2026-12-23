@@ -110,6 +110,18 @@ Asked by Aaron: about 1,000 well known ingredients and products, each with its s
 5. **Not ready to accept yet:** the other 43 proposals do not say which line states each fact, so a yes on them is refused, by name, until they do. p01 is one: no line I could read states its name "lysozyme hydrochloride".
 6. **Accepted by Aaron Sequeira on 23 Dec 2026:** p02 lactitol, p20 wheat, p26 celery, p28 tree nut, p29 hazelnut, p30 almond and p31 cashew. The seed now has 1,254 entries. The five lens rules that named a missing entry (tdb-symbolic-ai#98) now find it. No answer on an entry that was there before changed. The other 43 proposals stay open.
 
+## The ingredient list of 663 packaged foods (23 Dec 2026)
+
+1. **What went in.** 1,254 entries become 1,666 and 3,347 facts become 5,454. Of the 663 rows, 357 are new entries, 245 complete an entry that was here, 41 wait for a yes on an open proposal and 20 are left out (5 nutrition panel lines, 15 role words such as "Stabilizer" that name no ingredient). Every row is in [imports/INGREDIENT-LIST.md](imports/INGREDIENT-LIST.md).
+2. **What an entry says.** One sentence on what it is, its group ("is a type of"), what it is made from, how it is obtained, and three properties: form, plant part and job in a food. Each property value is a page of its own, linked with "has".
+3. **Where the facts come from.** Of the 2,143 new facts, 326 point to a line in the EU additive specifications, the Open Food Facts taxonomy or the list. The other 1,817 are our own placements of something generally known, credited to TalkingDB with the date; 1,196 of those are form, plant part and job. The sentences are ours.
+4. **What is not known stays open.** 162 of the 597 entries have no way of being obtained, because no source says it, and say so in words. The list's own safety colours, product examples and brands are not used. Its health links are not shown, because they do not state these facts.
+5. **Answers that moved.** 47 entries that were here changed an answer, 0 of the 916 published verdicts did. 25 of them are inorganic salts, acids and gases; the rest name one plant or a fermentation.
+6. **Independent review.** Four reviewers who had not written the facts read every row and the code. Fixed: 12 entries whose Yes had no support, now Check first for that diet (among them slaked lime, which can be burnt from shells, and natamycin), 10 names on the wrong entry ("Tea (Ceylon)" was read as agar), a returning visitor who got only part of the ontology, and "Modified starch (corn starch)" read as starch of an unknown plant.
+7. **Every row that went in and that the list marks with a major allergen** (gluten cereals, milk, egg, fish, shellfish, soy, peanut, tree nuts, celery, mustard, sesame, sulphites) gets a No from that allergen's lens. No allergen lens says Yes to anything.
+
+Left for a decision, because the fix moves a published verdict: pectin is Yes for a Jain although the EU text allows other plants than citrus and apple; whey protein concentrate is Yes for a vegetarian although whey powder is Check first for its rennet; hydrogenated vegetable oil and sugar are Yes for a vegan although Open Food Facts says maybe; glucose syrup is Yes for a Jain although dextrose is Check first, since the starch can be a root; asafoetida and stevia for a Jain; sucralose is written as obtained by plant harvest. Older and not touched: Rapeseed is filed as a root vegetable, and "Is oyster extract vegetarian?" is not read, because that pattern takes a food of one word.
+
 ## Design reviews (critique, audit, finish review)
 
 Scores, before and after the redesign (same contracts, separate reviewers each time):

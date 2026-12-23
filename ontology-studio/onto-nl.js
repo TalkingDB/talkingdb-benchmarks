@@ -554,7 +554,7 @@ var OntoNL = (function () {
       ns.forEach(function (x) {
         var ids = x.codeIds || [];
         if (ids.length) { ids.forEach(function (k) { add("contains", k); }); (x.codeUnknown || []).forEach(function (c) { add("contains", unknown(x.text + " " + c)); }); }
-        else if (x.id) add("contains", x.id);
+        else if (x.id && !(x.role && x.children.length)) add("contains", x.id); // "Modified starch (corn starch)": the bracket says which
         else if (!x.children.length || !x.role) add("contains", unknown(x.text, x.senses));
         walk(x.children);
       });
