@@ -105,8 +105,9 @@ Asked by Aaron: about 1,000 well known ingredients and products, each with its s
 
 1. **The change.** `node imports.mjs --apply` adds only the accepted proposals that are not in yet, all or none. Each fact and each other name goes in with the source that states it (`["typeOf", "Vegetable", "off", "p26"]`), and `accepted` in `ontology-seed.json` keeps who said yes and when. "Show the steps" shows both.
 2. **Refused, by name:** a yes with no name or date, and a fact or name whose source the proposal does not quote. A fact no line states is credited to TalkingDB with its date, as the import of 11 December did.
-3. **A visitor with saved changes** gets newly accepted entries once, next to what they wrote.
-4. **Measured on a copy** with p02, p20, p26, p28, p29, p30 and p31 accepted: 1,249 entries become 1,254; a second batch with p01 makes it 1,255 and adds nothing twice. 0 FAIL after each batch, still 916 of 916 against HermiT. Nothing is accepted in this change: every proposal is still open.
+3. **A visitor with saved changes** gets newly accepted entries once, next to what they wrote, also from a copy saved by 2.3 or 2.4. A proposal edited or rejected after it went in is named by `--apply` and by `npm test`.
+4. **Measured on a copy** with p02, p20, p26, p28, p29, p30 and p31 accepted: 1,249 entries become 1,254; a second batch with p01, once its facts and names had sources on that copy, makes it 1,255 and adds nothing twice. 0 FAIL after each batch, still 916 of 916 against HermiT. Nothing is accepted in this change: every proposal is still open.
+5. **Not ready to accept yet:** the other 43 proposals do not say which line states each fact, so a yes on them is refused, by name, until they do. p01 is one: no line I could read states its name "lysozyme hydrochloride".
 
 ## Design reviews (critique, audit, finish review)
 

@@ -1204,9 +1204,9 @@ function load() {
       SEED.lenses.filter(L => !s.lenses.some(x => x.id === L.id)).forEach(L => s.lenses.push(clone(L)));
       Object.keys(SEED.sources).forEach(k => { if (!s.sources[k]) s.sources[k] = clone(SEED.sources[k]); });
       s.version = SEED.version;
-      return s;
+      return addAccepted(s);
     }
-    if (s && s.pages && s.lenses && /^2\.4/.test(s.version || '')) return upgrade25(s);
+    if (s && s.pages && s.lenses && /^2\.4/.test(s.version || '')) return addAccepted(upgrade25(s));
   } catch (e) {}
   return fresh();
 }

@@ -224,7 +224,7 @@ ok(Imp.problems(seed, impFile).length === 0, "every import proposal names its so
 // what went in from a proposal, by any of its marks: the register, a page, a fact, or an id only a proposal could have added
 const cameIn = [...new Set(Object.keys(seed.accepted || {}).concat(seed.pages.flatMap((p) => [p.proposal, ...p.facts.map((f) => f[3])]).filter(Boolean),
   impFile.proposals.filter((q) => q.change === "new concept" && seed.pages.some((p) => p.id === q.page.id)).map((q) => q.id)))];
-const notAccepted = cameIn.filter((k) => { const q = impFile.proposals.find((x) => x.id === k), a = (seed.accepted || {})[k]; return !q || q.status !== "accepted" || !a || a.by !== q.accepted.by || a.on !== q.accepted.on; });
+const notAccepted = cameIn.filter((k) => !(seed.accepted || {})[k] || !impFile.proposals.some((q) => q.id === k)).concat(Imp.stale(seed, impFile));
 ok(notAccepted.length === 0, "no proposal is in the seed until Aaron accepts it, with who and when: " + (notAccepted.join(", ") || cameIn.length + " in"));
 const impRes = Imp.review(seed, impFile);
 ok(impRes.misses.length === 0, `adding all ${impFile.proposals.length} proposals at once moves none of HermiT's published verdicts`);
@@ -253,6 +253,20 @@ ok([noWho, noDay, bare].every((m) => /^zz1: .*who/.test(m)), "tsa#75: an accepte
 const zzProv = zz[0] ? Core.provOf(st, "ZzHerb", zz[0].facts[0]) : {}, crProv = zzCarrot[0] ? Core.provOf(st, "Carrot", zzCarrot[0]) : {};
 ok([zzProv, crProv].every((v) => v.accepted && v.accepted.by === "A. Tester" && v.accepted.on === "2026-12-23") && !Core.provOf(seed, "Potato", pageOf(seed, "Potato").facts[0]).accepted,
   "tsa#75: a fact from a proposal says who accepted it and when, a published fact does not");
+const changed = batch(st, without(zzFact, (q) => { q.fact[2] = "off"; })), takenBack = batch(st, { ...herb, status: "rejected" }), renamed = batch(st, without(zzName, (q) => { q.alt = ["zz root"]; }));
+ok([[changed, "zz2"], [takenBack, "zz1"], [renamed, "zz3"]].every(([b, id]) => b.added.length === 0 && b.errors.length === 1 && b.errors[0].startsWith(id + ": ")),
+  "tsa#75: a proposal edited or rejected after it went in is named, not passed over: " + JSON.stringify([changed, takenBack, renamed].map((b) => b.errors)));
+// the page's own loader: a visitor with a saved copy gets what was accepted since, once, whichever version they saved
+const html = readFileSync(new URL("./index.html", import.meta.url), "utf8"), copy = (x) => JSON.parse(JSON.stringify(x));
+const visit = (saved) => new Function("SEED", "OntoCore", "KEY", "clone", "localStorage", html.slice(html.indexOf("function load() {"), html.indexOf("function save() {")) + "return load();")(st, Core, "k", copy, { getItem: () => JSON.stringify(saved) });
+const herbFact = (f) => f[0] === "typeOf" && f[1] === "ZzHerb";
+const visits = [seed.version, "2.4 (8 December 2026)", "2.3"].map((version) => {
+  const saved = clone(); saved.version = version; pageOf(saved, "Carrot").facts.push(["grows", "MyFact", "ss23"]);
+  const one = visit(saved), got = pageOf(one, "Carrot").facts.filter(herbFact).length === 1 && !!pageOf(one, "ZzHerb") && !!(one.accepted || {}).zz1 && pageOf(one, "Carrot").facts.some((f) => f[1] === "MyFact");
+  pageOf(one, "Carrot").facts = pageOf(one, "Carrot").facts.filter((f) => !herbFact(f));
+  return version + ": " + (got && !pageOf(visit(one), "Carrot").facts.some(herbFact));
+});
+ok(visits.every((v) => / true$/.test(v)), "tsa#75: a visitor's saved copy, from this version, 2.4 or 2.3, gets newly accepted facts on the first visit, keeps their own, and what they then remove stays removed: " + visits.join("; "));
 const lyso = impRes.rows.find((x) => x.p.change === "new concept" && x.p.page.id === "Lysozyme");
 ok(lyso && lyso.v.every((v) => v === "not_suitable"), "lysozyme (E1105, from hens' egg whites in the EU specification) would be No for FSSAI veg, Jain, strict Jain and vegan");
 

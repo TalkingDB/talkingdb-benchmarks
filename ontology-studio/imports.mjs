@@ -57,11 +57,21 @@ function refusals(file, p) {
   return out.map((m) => p.id + ": " + m);
 }
 
+// Proposals that went in and no longer match: edited, or the yes taken back, after that. Named, so nobody reads an
+// answer the ontology does not give. A name keeps no proposal id, so only a name that is gone from the page shows here.
+export function stale(st, file) {
+  return file.proposals.filter((p) => isIn(st, p)).filter((p) => {
+    const page = st.pages.find((x) => x.id === subject(p)) || { facts: [], alt: [] }, was = st.accepted[p.id], now = p.accepted || {};
+    return p.status !== "accepted" || was.by !== now.by || was.on !== now.on || namesOf(p).some((n) => !page.alt.includes(n)) ||
+      JSON.stringify(page.facts.filter((f) => f[3] === p.id).map((f) => f.slice(0, 3))) !== JSON.stringify(factsOf(p));
+  }).map((p) => p.id + ": it is in the ontology, but this file now says something else; change the ontology too, or put the proposal back");
+}
+
 // Add every accepted proposal that is not in yet, all or none. Changes the state only when there is no error.
 export function applyAccepted(st, file) {
   const acc = file.proposals.filter((p) => p.status === "accepted" && !isIn(st, p));
   const have = new Set(st.pages.map((x) => x.id).concat(acc.filter((p) => p.change === "new concept").map((p) => p.page.id)));
-  const errors = acc.flatMap((p) => refusals(file, p).concat((p.needs || []).filter((n) => !have.has(n)).map((n) => `${p.id}: needs ${n}, accept that proposal too`)));
+  const errors = stale(st, file).concat(acc.flatMap((p) => refusals(file, p).concat((p.needs || []).filter((n) => !have.has(n)).map((n) => `${p.id}: needs ${n}, accept that proposal too`))));
   if (acc.length && !errors.length) errors.push(...review(st, { ...file, proposals: acc }).misses.map((m) => "would move a published verdict: " + m.join(" | ")));
   if (!errors.length) acc.forEach((p) => applyOne(st, file, p));
   return { errors, added: errors.length ? [] : acc.map((p) => p.id) };
