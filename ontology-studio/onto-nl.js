@@ -228,7 +228,7 @@ var OntoNL = (function () {
   // tier gives two concepts, the word has two senses: concept() returns null and senses() lists both, so the caller
   // asks which one instead of picking by page order.
   function makeContext(st) {
-    var tiers = [{}, {}, {}], senseRec = {}, lensNames = {};
+    var bare = function () { return Object.create(null); }, tiers = [bare(), bare(), bare()], senseRec = {}, lensNames = bare();
     var put = function (t, k, id) { k = key(k); if (!k) return; var m = tiers[t]; if (!m[k]) m[k] = []; if (m[k].indexOf(id) < 0) m[k].push(id); };
     var words = function (p) { return [p.name].concat(p.alt || [], (p.senses || []).map(function (x) { return x.word; })); };
     st.pages.forEach(function (p) {
