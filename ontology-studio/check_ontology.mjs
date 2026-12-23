@@ -343,6 +343,21 @@ const co = Core.compose ? Core.compose(base.V, "Almond", [lens(seed, "Jain"), nu
 ok(co.verdict === "not_suitable" && (co.decided || []).join() === (nut || {}).id && co.by.length === 2, "lenses together give the strictest answer and say which lens decided: nut free decides almond");
 const co2 = Core.compose ? Core.compose(base.V, "Potato", [lens(seed, "Jain"), nut]) : {};
 ok(co2.verdict === "not_suitable" && (co2.decided || []).join() === "Jain", "for potato the Jain lens decides");
+// benchmarks#32: a lens with no rule is a general caveat, never the one that decides, and every other check first has a reason
+const askTwo = (id, ...ids) => { const c = Core.compose(base.V, id, ids.map((x) => lens(seed, x))); return [c.verdict, c.decided.join("+") || "none", c.by.filter((x) => x.caveat).map((x) => x.lens).join("+") || "none"].join(" "); };
+const two = [["Amaretto", "Vegan", milkFree.id, `caution Vegan ${milkFree.id}`], ["Amaretto", "Vegetarian", nut.id, `caution none ${nut.id}`], ["Almond", "Jain", nut.id, `not_suitable ${nut.id} none`]].map(([id, a, b, want]) => [`${id}, ${a} with ${b}`, askTwo(id, a, b), want]);
+ok(two.every((x) => x[1] === x[2]), "two lenses: the one with a reason decides, a lens with no rule is a general caveat (verdict, decides, caveat): " + two.map((x) => x[0] + ": " + x[1]).join("; "));
+const said32 = {}, says = (id, L) => said32[id + " " + L.id] = said32[id + " " + L.id] || Core.settle(seed, base.V.of(id, L), id, L)[0] || "";
+const pairs = { caution: 0, silent: 0, caveatDecides: 0, moved: 0 }, allergies = seed.lenses.filter((L) => L.group === "EU allergens"), diets = seed.lenses.filter((L) => L.group !== "EU allergens"), rank = ["suitable", "caution", "not_suitable"];
+seed.pages.filter((p) => ["ingredient", "page", "product"].includes(p.kind)).forEach((p) => diets.forEach((D) => allergies.forEach((A) => {
+  const c = Core.compose(base.V, p.id, [D, A]), vs = [D, A].map((L) => base.V.of(p.id, L));
+  if (c.verdict !== vs.map((v) => v.verdict).sort((x, y) => rank.indexOf(y) - rank.indexOf(x))[0]) pairs.moved++;
+  if (c.verdict !== "caution") return;
+  pairs.caution++;
+  if ([D, A].some((L, i) => vs[i].verdict === "caution" && !c.by[i].caveat && !(says(p.id, L) && !/^I found nothing/.test(says(p.id, L))))) pairs.silent++;
+  if ([D, A].some((L) => c.decided.includes(L.id) && /^I found nothing/.test(says(p.id, L)))) pairs.caveatDecides++;
+})));
+ok(pairs.caution > 150000 && !pairs.silent && !pairs.caveatDecides && !pairs.moved, "every food for each of the 9 diets with each of the 14 allergies: no check first without a reason or a caveat, no lens with no rule decides, the strictest answer stands: " + JSON.stringify(pairs));
 st = clone();
 ok(NL.parseQuestion("Can I eat onion powder?", NL.makeContext(st)).needsMine === true, "\"Can I eat ...?\" before you wrote your own diet asks you to write it first");
 const mine = NL.parseStatement("I do not eat onion or garlic", NL.makeContext(st));
@@ -567,6 +582,33 @@ const missingEntries = (st) => {
 };
 const gaps = missingEntries(seed);
 ok(gaps.length === 0, "tsa#98: every lens rule and exception names an entry that exists: " + (gaps.map((g) => g + " (no such entry)").join("; ") || "all do"));
+
+// benchmarks#32: what the page itself writes for two lenses. Its own script runs here, up to the answers it does not need.
+const studio = (change) => {
+  const parts = [...readFileSync(new URL("./index.html", import.meta.url), "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const none = () => {}, el = { addEventListener: none, classList: { add: none, toggle: none }, style: {} };
+  return new Function("window", "document", "localStorage", "location", "addEventListener", "change", parts[0] + parts[1] + parts[2].slice(0, parts[2].indexOf("function answerIsa(pq)")) +
+    "; change(st, OntoNL); index(); R = runReasoner(); return { answer, silent: () => st.pages.filter((p) => ['ingredient', 'page', 'product'].includes(p.kind)).flatMap((p) => st.lenses.filter((L) => { const x = OntoCore.compose(R.V, p.id, [L]).by[0]; return x.v.verdict === 'caution' && !x.caveat && !reasons(R, p.id, L, x.v).length; }).map((L) => p.name + ', ' + L.short)) };")(
+    { eyeling: { reasonStream }, addEventListener: none, matchMedia: () => ({ matches: false }) }, { querySelector: () => el, querySelectorAll: () => [], addEventListener: none, getElementById: () => el, body: el }, { getItem: () => null, setItem: none }, { hash: "", search: "" }, none, change);
+};
+const nutty = studio((st, NL) => {
+  st.pages.push({ id: "AlmondLoaf", name: "Almond loaf", kind: "page", alt: [], text: "", src: [], facts: [["typeOf", "Bread"], ["contains", "Almond"], ["contains", "Salt"]] });
+  NL.apply(NL.parseStatement("Nutty is nut free but eats bread with almond.", NL.makeContext(st)), st, { kind: "written", by: "check", date: "2026-12-23" });
+});
+const pageSays = [
+  ["Can a vegan and milk free person eat amaretto?", /^Check first\./, "Vegan decides | Vegan | Check first | Amaretto is a type of Not marked vegan by Open Food Facts", "Milk free (EU allergen 7) | Check first | General caveat: I found nothing against Amaretto"],
+  ["Can a vegetarian and nut free person eat amaretto?", /^Check first\./, "No rule decides | Vegetarian (FSSAI) | Yes |", "Nut free (EU allergen 8) | Check first | General caveat"],
+  ["Can a Jain and nut free person eat almond?", /^No\./, "Nut free decides | Jain (lay) | Yes | No rule of this lens applies"],
+  ["Can a Jain and vegan person eat egg?", /^No\./, "Jain and Vegan decide |"],
+  ["Can a vegetarian and Jain eat rice?", /^Yes\./, "Every lens agrees |"],
+  ["Can a Jain and nut free person eat poha?", /^Check first\./, "Which one did you mean?", "Rice flakes", "Jain Yes, Nut free Check first", "Jain Check first, Nut free Check first"],
+  ["Can a Jain and nut free person eat poha, almond?", /^No\./, "Nut free decides", "Jain (lay) | Check first | It contains poha. “poha” can mean"],
+  ["Can a vegan and nutty person eat almond loaf?", /^Check first\./, "so it does not count", "General caveat: I found nothing else against Almond loaf"],
+  ["Can a vegan and nut free person eat bread?", /^It depends\./, "different answers for a vegan and nut free person", "No for Garlic bread"],
+].map(([q, start, ...texts]) => { const t = nutty.answer(q).replace(/<details[\s\S]*?<\/details>/g, "").replace(/<\/(th|td|caption)>/g, " | ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/ ([.,?:”])/g, "$1").replace(/“ /g, "“").trim().replace(/^I read this as.*?\? /, ""); return [q, start.test(t) ? texts.filter((x) => !t.includes(x)) : ["starts " + t.slice(0, 40)], t]; });
+ok(pageSays.every((x) => !x[1].length), "the page, for two lenses: each lens shows its own reason, the caption names who decides, a word with two senses is asked about: " + pageSays.map((x) => x[0] + (x[1].length ? " MISSING " + x[1].join(" / ") + " IN " + x[2].slice(0, 420) : " ok")).join("; "));
+const quiet = nutty.silent();
+ok(!quiet.length, "the page has a reason to show for every check first of every lens that is not a general caveat: " + (quiet.slice(0, 5).join("; ") || "all"));
 
 // 13) The page is one file: it must carry the same core, language layer and seed as the files checked above
 const { build } = await import("./inline.mjs");

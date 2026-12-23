@@ -244,7 +244,7 @@ var OntoCore = (function () {
         var yr = one(y, L), yv = yr.verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
         if (e) res.excepted.push({ item: y, exception: e, was: yv, may: true });
         // a trace that is check first only because no rule applies (tsa#65) adds no reason of its own
-        return yv !== "suitable" && !e && !(yr.noRule && yv === "caution" && !yr.via.length);
+        return yv !== "suitable" && !e && !caveat(yr);
       });
       var composite = p && p.facts.some(function (f) { return f[0] === "contains" || f[0] === "mayContain"; });
       var known = get("under", pid).some(function (c) { return c !== pid; }) || composite;
@@ -317,12 +317,15 @@ var OntoCore = (function () {
     return { checked: n, misses: miss };
   }
 
+  // check first only because no rule applies: a general caveat, not a reason (tsa#65)
+  function caveat(v) { return !!v.noRule && v.verdict === "caution" && !v.via.length; }
+
   // Several lenses at once ("a Jain and nut free person"): the strictest verdict wins, and the answer names the lens
-  // or lenses that gave it.
+  // or lenses that gave it. A lens with only the general caveat found nothing, so it decides nothing (benchmarks#32).
   function compose(V, id, lenses) {
-    var by = lenses.map(function (L) { return { lens: L.id, short: L.short, v: V.of(id, L) }; });
+    var by = lenses.map(function (L) { var v = V.of(id, L); return { lens: L.id, short: L.short, v: v, caveat: caveat(v) }; });
     var top = by.reduce(function (w, x) { return worst(w, x.v.verdict); }, "suitable");
-    return { verdict: top, by: by, decided: top === "suitable" ? [] : by.filter(function (x) { return x.v.verdict === top; }).map(function (x) { return x.lens; }) };
+    return { verdict: top, by: by, decided: top === "suitable" ? [] : by.filter(function (x) { return x.v.verdict === top && !x.caveat; }).map(function (x) { return x.lens; }) };
   }
 
   // What would settle a check first: one plain sentence per open question, for the page and for what it contains.
