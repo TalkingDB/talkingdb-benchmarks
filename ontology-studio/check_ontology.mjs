@@ -515,6 +515,20 @@ st.lenses.push({ id: "LoopA", name: "Loop A", short: "Loop A", base: "LoopB", ru
 r = run(st);
 ok(r.V.of("Amaretto", lens(st, "LoopA")).verdict === "suitable", "tsa#65: two lenses based on each other stop, and are not taken for allergen lenses");
 
+// tsa#98: a rule or an exception that names a missing entry never applies, and nothing says so. Name every one.
+const missingEntries = (st) => {
+  const ids = new Set(st.pages.map((p) => p.id));
+  return [...new Set(st.lenses.flatMap((L) => [
+    ...L.rules.filter((x) => !x.fromBase).flatMap((x) => [[x.effect === "avoid" ? "avoids" : "checks first", x.target],
+      ...(x.except || []).map((e) => ["except", e]), ...(x.with || []).map((e) => ["with", e])]),
+    ...(L.allows || []).map((e) => ["allows", e]),
+    ...(L.exceptions || []).flatMap((e) => [["allows", e.allow], ["allows only inside", e.within]]).filter(([, e]) => e),
+    ...Object.keys((!L.base && L.rulings) || {}).map((e) => ["has a ruling on", e]),
+  ].filter(([, e]) => !ids.has(e)).map(([how, e]) => `${L.short} ${how} ${e}`)))];
+};
+const gaps = missingEntries(seed);
+ok(gaps.length === 0, "tsa#98: every lens rule and exception names an entry that exists: " + (gaps.map((g) => g + " (no such entry)").join("; ") || "all do"));
+
 // 13) The page is one file: it must carry the same core, language layer and seed as the files checked above
 const { build } = await import("./inline.mjs");
 const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
