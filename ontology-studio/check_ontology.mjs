@@ -16,6 +16,7 @@ const ok = (cond, msg) => { console.log((cond ? "ok   " : "FAIL ") + msg); if (!
 const run = (st) => { const F = Core.parse(reasonStream(Core.toN3(st), { proof: false }).closureN3); return { F, V: Core.verdicts(st, F) }; };
 const lens = (st, id) => st.lenses.find((L) => L.id === id);
 const clone = () => JSON.parse(JSON.stringify(seed));
+const pageOf = (st, id) => st.pages.find((p) => p.id === id);
 
 let t = Date.now();
 const base = run(seed);
@@ -220,10 +221,52 @@ ok(prc.misses.length === 0 && prc.checked === 916, "the N3 download with provena
 const Imp = await import("./imports.mjs");
 const impFile = Imp.load();
 ok(Imp.problems(seed, impFile).length === 0, "every import proposal names its source line and points at concepts that exist: " + Imp.problems(seed, impFile).slice(0, 3).join("; "));
-const propIds = new Set(impFile.proposals.map((p) => p.id));
-ok(!seed.pages.some((p) => propIds.has(p.from)) && !seed.pages.some((p) => impFile.proposals.some((q) => q.change === "new concept" && q.page.id === p.id)), "no proposal is in the seed until Aaron accepts it");
+// what went in from a proposal, by any of its marks: the register, a page, a fact, or an id only a proposal could have added
+const cameIn = [...new Set(Object.keys(seed.accepted || {}).concat(seed.pages.flatMap((p) => [p.proposal, ...p.facts.map((f) => f[3])]).filter(Boolean),
+  impFile.proposals.filter((q) => q.change === "new concept" && seed.pages.some((p) => p.id === q.page.id)).map((q) => q.id)))];
+const notAccepted = cameIn.filter((k) => !(seed.accepted || {})[k] || !impFile.proposals.some((q) => q.id === k)).concat(Imp.stale(seed, impFile));
+ok(notAccepted.length === 0, "no proposal is in the seed until Aaron accepts it, with who and when: " + (notAccepted.join(", ") || cameIn.length + " in"));
 const impRes = Imp.review(seed, impFile);
 ok(impRes.misses.length === 0, `adding all ${impFile.proposals.length} proposals at once moves none of HermiT's published verdicts`);
+// tsa#73, #74, #75: accepted proposals go in batch by batch, each fact and name with the source that states it, and who said yes
+const yes = { status: "accepted", accepted: { by: "A. Tester", on: "2026-12-23" } };
+const herb = { id: "zz1", ...yes, change: "new concept", page: { id: "ZzHerb", name: "Zz herb", kind: "ingredient", alt: ["zz leaf"], altSrc: { "zz leaf": "off" }, facts: [["typeOf", "Vegetable", "off"], ["obtainedBy", "PlantHarvest", "tdb20261223"]] },
+  why: "", sources: [{ source: "eu1169", line: "zz herb" }, { source: "off", line: "en:zz-herb \"zz leaf\" < en:vegetable" }], off: null, neededBy: [], needs: [] };
+const zzFact = { id: "zz2", ...yes, change: "new fact", to: "Carrot", fact: ["typeOf", "ZzHerb", "eu1169"], why: "", sources: [{ source: "eu1169", line: "x" }], off: null, neededBy: [], needs: ["ZzHerb"] };
+const zzName = { id: "zz3", ...yes, change: "new name", to: "ZzHerb", alt: ["zz stalk"], altSrc: { "zz stalk": "eu1169" }, why: "", sources: [{ source: "eu1169", line: "x" }], off: null, neededBy: [], needs: [] };
+const batch = (st, ...ps) => Imp.applyAccepted ? Imp.applyAccepted(st, { sources: impFile.sources, proposals: ps }) : { errors: ["no applyAccepted"], added: [] };
+const without = (p, change) => { const q = JSON.parse(JSON.stringify(p)); change(q); return q; };
+st = clone();
+const b1 = batch(st, herb, zzFact), b2 = batch(st, herb, zzFact, zzName), b3 = batch(st, herb, zzFact, zzName);
+const zz = st.pages.filter((p) => p.id === "ZzHerb"), zzCarrot = pageOf(st, "Carrot").facts.filter((f) => f[1] === "ZzHerb");
+ok(b1.added.join() === "zz1,zz2" && b2.added.join() === "zz3" && b3.added.length === 0 && zz.length === 1 && zzCarrot.length === 1 && b1.errors.concat(b2.errors, b3.errors).length === 0,
+  "tsa#73: a second batch adds only its own proposals, and nothing goes in twice: " + JSON.stringify([b1, b2, b3]));
+ok(Imp.problems(st, { sources: impFile.sources, proposals: [herb, zzFact, zzName] }).length === 0 && Imp.problems(st, { sources: impFile.sources, proposals: [{ ...herb, id: "zz9" }] }).length === 1,
+  "tsa#73: a proposal already in is not a problem; another proposal with the same id still is");
+ok(zz[0] && zz[0].facts.map((f) => f[2]).join() === "off,tdb20261223" && zz[0].altSrc["zz leaf"] === "off" && zz[0].altSrc["zz stalk"] === "eu1169" && zzCarrot[0][2] === "eu1169" && zz[0].facts.concat(zzCarrot).every((f) => st.sources[f[2]]),
+  "tsa#74: each fact and each other name goes in with the source that states it, not the proposal's first source");
+const refuse = (change) => { const x = clone(), q = without(herb, change), r = batch(x, q); return r.added.length === 0 && !x.pages.some((p) => p.id === "ZzHerb") ? r.errors.join("; ") : "not refused"; };
+const noSrc = refuse((q) => { q.page.facts[1].pop(); }), badSrc = refuse((q) => { q.page.facts[0][2] = "ins2026"; }), noAlt = refuse((q) => { delete q.page.altSrc; });
+ok(/^zz1: .*obtained by PlantHarvest/.test(noSrc) && /^zz1: .*Vegetable/.test(badSrc) && /^zz1: .*zz leaf/.test(noAlt), "tsa#74: a fact or a name with no source, or with a source the proposal does not quote, is refused by name: " + [noSrc, badSrc, noAlt].join(" | "));
+const noWho = refuse((q) => { q.accepted.by = " "; }), noDay = refuse((q) => { delete q.accepted.on; }), bare = refuse((q) => { delete q.accepted; });
+ok([noWho, noDay, bare].every((m) => /^zz1: .*who/.test(m)), "tsa#75: an accepted proposal with no name or no date is refused, and named: " + noWho);
+const zzProv = zz[0] ? Core.provOf(st, "ZzHerb", zz[0].facts[0]) : {}, crProv = zzCarrot[0] ? Core.provOf(st, "Carrot", zzCarrot[0]) : {};
+ok([zzProv, crProv].every((v) => v.accepted && v.accepted.by === "A. Tester" && v.accepted.on === "2026-12-23") && !Core.provOf(seed, "Potato", pageOf(seed, "Potato").facts[0]).accepted,
+  "tsa#75: a fact from a proposal says who accepted it and when, a published fact does not");
+const changed = batch(st, without(zzFact, (q) => { q.fact[2] = "off"; })), takenBack = batch(st, { ...herb, status: "rejected" }), renamed = batch(st, without(zzName, (q) => { q.alt = ["zz root"]; }));
+ok([[changed, "zz2"], [takenBack, "zz1"], [renamed, "zz3"]].every(([b, id]) => b.added.length === 0 && b.errors.length === 1 && b.errors[0].startsWith(id + ": ")),
+  "tsa#75: a proposal edited or rejected after it went in is named, not passed over: " + JSON.stringify([changed, takenBack, renamed].map((b) => b.errors)));
+// the page's own loader: a visitor with a saved copy gets what was accepted since, once, whichever version they saved
+const html = readFileSync(new URL("./index.html", import.meta.url), "utf8"), copy = (x) => JSON.parse(JSON.stringify(x));
+const visit = (saved) => new Function("SEED", "OntoCore", "KEY", "clone", "localStorage", html.slice(html.indexOf("function load() {"), html.indexOf("function save() {")) + "return load();")(st, Core, "k", copy, { getItem: () => JSON.stringify(saved) });
+const herbFact = (f) => f[0] === "typeOf" && f[1] === "ZzHerb";
+const visits = [seed.version, "2.4 (8 December 2026)", "2.3"].map((version) => {
+  const saved = clone(); saved.version = version; pageOf(saved, "Carrot").facts.push(["grows", "MyFact", "ss23"]);
+  const one = visit(saved), got = pageOf(one, "Carrot").facts.filter(herbFact).length === 1 && !!pageOf(one, "ZzHerb") && !!(one.accepted || {}).zz1 && pageOf(one, "Carrot").facts.some((f) => f[1] === "MyFact");
+  pageOf(one, "Carrot").facts = pageOf(one, "Carrot").facts.filter((f) => !herbFact(f));
+  return version + ": " + (got && !pageOf(visit(one), "Carrot").facts.some(herbFact));
+});
+ok(visits.every((v) => / true$/.test(v)), "tsa#75: a visitor's saved copy, from this version, 2.4 or 2.3, gets newly accepted facts on the first visit, keeps their own, and what they then remove stays removed: " + visits.join("; "));
 const lyso = impRes.rows.find((x) => x.p.change === "new concept" && x.p.page.id === "Lysozyme");
 ok(lyso && lyso.v.every((v) => v === "not_suitable"), "lysozyme (E1105, from hens' egg whites in the EU specification) would be No for FSSAI veg, Jain, strict Jain and vegan");
 
@@ -369,7 +412,7 @@ const imp = seed.pages.filter((p) => p.from);
 const impBy = (src, kind) => imp.filter((p) => p.from === src && p.kind === kind).length;
 console.log(`     ${seed.pages.length} concepts; imported ${impBy("off20261211", "ingredient")} ingredients from Open Food Facts, ${imp.filter((p) => p.dish).length} dishes from Wikidata`);
 ok(seed.pages.length >= 1000 && impBy("off20261211", "ingredient") > 500 && imp.filter((p) => p.dish).length > 200, "the ontology has about 1,000 or more concepts, most of them imported");
-const impBad = imp.filter((p) => !seed.sources[p.from] || (p.from === "tdbmap20261211" ? !p.text : !(p.src || []).length || !p.ref)).map((p) => p.id);
+const impBad = imp.filter((p) => !seed.sources[p.from] || (p.from === "tdbmap20261211" ? !p.text : !(p.src || []).length || (!p.ref && !p.proposal))).map((p) => p.id);
 const factBad = [], altBad = [];
 seed.pages.forEach((p) => {
   p.facts.forEach((f) => { if (f[2] !== undefined && !seed.sources[f[2]]) factBad.push(p.id + " " + f.join(" ")); if (p.from && !f[2]) factBad.push(p.id + " " + f.join(" ")); });

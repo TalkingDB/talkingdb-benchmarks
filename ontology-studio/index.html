@@ -267,12 +267,14 @@ var OntoCore = (function () {
     });
     return st;
   }
-  // f is a fact [rel, to, source] or a definition {genus, prop, value, src}
+  // f is a fact [rel, to, source, proposal] or a definition {genus, prop, value, src}. A fact that came in as a
+  // proposal also says who accepted it and when.
   function provOf(st, pid, f) {
     var p = (st.pages || []).find(function (x) { return x.id === pid; }) || {}, srcs = st.sources || {};
     var own = f && (f[2] || f.src), s = own ? srcs[own] : srcs[st.defaultSource];
     if (!s) return { kind: "written", by: "", date: "", links: p.src || [], note: "No source is recorded." };
-    return { id: own || st.defaultSource, kind: s.kind, by: s.by || "", date: s.date || "", links: s.url ? [s.url] : own ? [] : (p.src || []), note: s.note || "" };
+    return { id: own || st.defaultSource, kind: s.kind, by: s.by || "", date: s.date || "", links: s.url ? [s.url] : own ? [] : (p.src || []), note: s.note || "",
+             accepted: f && f[3] && (st.accepted || {})[f[3]] };
   }
   // Each sense of a word, judged on its own: when all agree, the answer holds whichever sense was meant.
   function sensesVerdict(V, ids, L) {
@@ -1193,7 +1195,7 @@ const nowText = () => { const d = new Date(Date.now() - new Date().getTimezoneOf
 const YOU = () => ({kind: 'written', by: (myName() || 'you') + ', in the studio', date: today(), at: nowText()});
 
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.version === SEED.version && s.pages && s.lenses) return s; } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.version === SEED.version && s.pages && s.lenses) return addAccepted(s); } catch (e) {}
   try {
     // a state saved by the 2.3 studio keeps what you wrote: its notes become sources, and the new lenses are added
     const s = JSON.parse(localStorage.getItem(KEY));
@@ -1202,9 +1204,9 @@ function load() {
       SEED.lenses.filter(L => !s.lenses.some(x => x.id === L.id)).forEach(L => s.lenses.push(clone(L)));
       Object.keys(SEED.sources).forEach(k => { if (!s.sources[k]) s.sources[k] = clone(SEED.sources[k]); });
       s.version = SEED.version;
-      return s;
+      return addAccepted(s);
     }
-    if (s && s.pages && s.lenses && /^2\.4/.test(s.version || '')) return upgrade25(s);
+    if (s && s.pages && s.lenses && /^2\.4/.test(s.version || '')) return addAccepted(upgrade25(s));
   } catch (e) {}
   return fresh();
 }
@@ -1224,7 +1226,21 @@ function upgrade25(s) {
   s.version = SEED.version;
   return s;
 }
-function fresh() { return {version: SEED.version, sources: clone(SEED.sources), defaultSource: SEED.defaultSource, pages: clone(SEED.pages), lenses: clone(SEED.lenses), log: []}; }
+// proposals accepted after this visitor saved: added once, and nothing the visitor wrote changes
+function addAccepted(s) {
+  const late = Object.keys(SEED.accepted || {}).filter(k => !(s.accepted || {})[k]);
+  if (!late.length) return s;
+  SEED.pages.forEach(p => {
+    let q = s.pages.find(x => x.id === p.id);
+    if (!q) { if (late.includes(p.proposal)) s.pages.push(clone(p)); return; }
+    p.facts.filter(f => late.includes(f[3]) && !q.facts.some(g => g[0] === f[0] && g[1] === f[1])).forEach(f => q.facts.push(f.slice()));
+    Object.keys(p.altSrc || {}).filter(a => !q.alt.includes(a)).forEach(a => { q.alt.push(a); q.altSrc = {...q.altSrc, [a]: p.altSrc[a]}; });
+  });
+  Object.keys(SEED.sources).forEach(k => { if (!s.sources[k]) s.sources[k] = clone(SEED.sources[k]); });
+  s.accepted = clone(SEED.accepted);
+  return s;
+}
+function fresh() { return {version: SEED.version, sources: clone(SEED.sources), accepted: clone(SEED.accepted || {}), defaultSource: SEED.defaultSource, pages: clone(SEED.pages), lenses: clone(SEED.lenses), log: []}; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { note = 'This browser keeps your changes only while the tab is open.'; } }
 function index() { ctx = OntoNL.makeContext(st); byId = {}; st.pages.forEach(p => { byId[p.id] = p; }); }
 const nameOf = (id, res) => ((res ? res.byId : byId)[id] || {}).name || id;
@@ -1238,7 +1254,7 @@ const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 // seeds: reason over the pages the answer for them rests on (OntoCore.slice), not the whole ontology
 function runReasoner(extra, extraLenses, seeds) {
   const all = extra ? st.pages.concat(extra) : st.pages;
-  const s = {pages: seeds ? OntoCore.slice(all, seeds) : all, lenses: extraLenses ? st.lenses.concat(extraLenses) : st.lenses, sources: st.sources, defaultSource: st.defaultSource};
+  const s = {...st, pages: seeds ? OntoCore.slice(all, seeds) : all, lenses: extraLenses ? st.lenses.concat(extraLenses) : st.lenses};
   const t = performance.now();
   const F = OntoCore.parse(window.eyeling.reasonStream(OntoCore.toN3(s), {proof: false}).closureN3);
   const out = {s, F, V: OntoCore.verdicts(s, F), ms: Math.round(performance.now() - t), byId: {}, rev: {}};
@@ -1408,7 +1424,7 @@ function provText(res, a, rel, b) {
   if (!f) return '';
   return provLine(OntoCore.provOf(res.s, a, f));
 }
-const provLine = v => v.by ? `${v.kind === 'written' ? 'written by' : esc(v.kind) + ' from'} ${esc(v.by)}${v.date ? ', ' + esc(v.date) : ''}${v.links.length ? '. ' + v.links.slice(0, 2).map(aLink).join(' ') : ''}` : 'no source recorded';
+const provLine = v => v.by ? `${v.kind === 'written' ? 'written by' : esc(v.kind) + ' from'} ${esc(v.by)}${v.date ? ', ' + esc(v.date) : ''}${v.links.length ? '. ' + v.links.slice(0, 2).map(aLink).join(' ') : ''}${v.accepted ? `. Accepted by ${esc(v.accepted.by)}, ${esc(v.accepted.on)}` : ''}` : 'no source recorded';
 function ruleProv(r) {
   const w = r.prov && (st.sources || {})[r.prov];
   if (w) return `written by ${esc(w.by)}${w.date ? ', ' + esc(w.date) : ''}`;

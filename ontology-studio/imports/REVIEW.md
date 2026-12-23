@@ -2,14 +2,14 @@
 
 Proposals: 50. Accepted 0, rejected 0, open 50.
 
-How to decide: set `status` to `accepted` or `rejected` in `imports/proposals.json`, then run `node imports.mjs --apply` and `npm test`.
+How to decide: in `imports/proposals.json` set `status` to `accepted` with `"accepted": {"by": name, "on": "YYYY-MM-DD"}`, or to `rejected`, and name the source that states each fact (third value) and each other name (`altSrc`). Then run `node imports.mjs --apply`, `node inline.mjs` and `npm test`.
 Until then nothing here is used for a verdict. The verdict columns show what each lens would say if the proposal were accepted (No, Yes or Check first).
 Published verdicts: adding all 50 proposals at once moves 0 of HermiT's published verdicts.
 
 | id | change | concept | facts | FSSAI veg | Jain | Strict Jain | Vegan | Open Food Facts vegan / vegetarian | sources | needed by | status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | p01 | new concept | Lysozyme (INS 1105) | is a type of Egg; is obtained by EggProduction | No | No | No | No | maybe / yes | EU 231/2012 specifications; INS list 2026; Open Food Facts taxonomy |  | open |
-| p02 | new concept | Lactitol (INS 966) | is a type of Dairy; is made from Milk; is obtained by Milking | Yes | Yes | Yes | No | no / yes | EU 231/2012 specifications; EU 1169/2011 Annex II; INS list 2026; Open Food Facts taxonomy |  | open |
+| p02 | new concept | Lactitol (INS 966) | is a type of Dairy [tdb20261223]; is made from Milk [eu1169]; is obtained by Milking [tdb20261223] | Yes | Yes | Yes | No | no / yes | EU 231/2012 specifications; EU 1169/2011 Annex II; INS list 2026; Open Food Facts taxonomy |  | open |
 | p03 | new concept | Bone phosphate (INS 542) | is a type of AnimalIngredient; is obtained by SlaughterByProduct | No | No | No | No | no / no | INS list 2026; EU 1129/2011 Union list; Open Food Facts taxonomy |  | open |
 | p04 | new concept | Lanolin (INS 913) | is a type of AnimalIngredient | Check first | No | No | No | no / yes | INS list 2026; EU 1129/2011 Union list; Open Food Facts taxonomy |  | open |
 | p05 | new concept | Superglycerinated hydrogenated rapeseed oil (INS 441) | is a type of HydrogenatedOil; is obtained by PlantHarvest | Yes | Yes | Yes | Yes | yes / yes | INS list 2026; EU 1129/2011 Union list; Open Food Facts taxonomy |  | open |
@@ -27,18 +27,18 @@ Published verdicts: adding all 50 proposals at once moves 0 of HermiT's publishe
 | p17 | new concept | Sodium citrate (INS 331) | is a type of AdditiveOfUnstatedOrigin | Check first | Check first | Check first | Check first | yes / yes | EU 231/2012 specifications; INS list 2026; Open Food Facts taxonomy | img2, ingred2 | open |
 | p18 | new concept | Butylated hydroxyanisole (INS 320) | is a type of AdditiveOfUnstatedOrigin | Check first | Check first | Check first | Check first |  | EU 231/2012 specifications; INS list 2026 | img3 | open |
 | p19 | new concept | Butylated hydroxytoluene (INS 321) | is a type of AdditiveOfUnstatedOrigin | Check first | Check first | Check first | Check first |  | EU 231/2012 specifications; INS list 2026 | img3 | open |
-| p20 | new concept | Wheat | is a type of GlutenCereal; is obtained by PlantHarvest | Yes | Yes | Yes | Yes | yes / yes | EU 1169/2011 Annex II; Open Food Facts taxonomy | img1, sample-02-biscuit | open |
+| p20 | new concept | Wheat | is a type of GlutenCereal [eu1169]; is obtained by PlantHarvest [tdb20261223] | Yes | Yes | Yes | Yes | yes / yes | EU 1169/2011 Annex II; Open Food Facts taxonomy | img1, sample-02-biscuit | open |
 | p21 | new concept | Wheat starch | is made from Wheat; is a type of Wheat | Yes | Yes | Yes | Yes | yes / yes | EU 1169/2011 Annex II; Open Food Facts taxonomy | ingred4 | open |
 | p22 | new concept | Whole wheat flour | is a type of WheatFlour | Yes | Yes | Yes | Yes | yes / yes | Open Food Facts taxonomy | ingred4 | open |
 | p23 | new concept | Fortified wheat flour | is a type of WheatFlour | Yes | Yes | Yes | Yes | yes / yes | Open Food Facts taxonomy | ingred4 | open |
 | p24 | new concept | Barley malt flour | is a type of Barley | Yes | Yes | Yes | Yes | yes / yes | Open Food Facts taxonomy | img1 | open |
 | p25 | new concept | Modified corn starch | is a type of CornStarch | Yes | Yes | Yes | Yes | yes / yes | Open Food Facts taxonomy | img2, ingred2 | open |
-| p26 | new concept | Celery | is a type of Vegetable; is obtained by PlantHarvest | Yes | Yes | Yes | Yes | yes / yes | EU 1169/2011 Annex II; Open Food Facts taxonomy | img3 | open |
+| p26 | new concept | Celery | is a type of Vegetable [off]; is obtained by PlantHarvest [tdb20261223] | Yes | Yes | Yes | Yes | yes / yes | EU 1169/2011 Annex II; Open Food Facts taxonomy | img3 | open |
 | p27 | new concept | Parsley | is a type of Vegetable; is obtained by PlantHarvest | Yes | Yes | Yes | Yes | yes / yes | Open Food Facts taxonomy | img3 | open |
-| p28 | new concept | Tree nut | is a type of NutOrSeed | Check first | Yes | Yes | Yes | yes / yes | EU 1169/2011 Annex II; Open Food Facts taxonomy | img1 | open |
-| p29 | new concept | Hazelnut | is a type of TreeNut; is obtained by PlantHarvest | Yes | Yes | Yes | Yes | yes / yes | EU 1169/2011 Annex II; Open Food Facts taxonomy | img4 | open |
-| p30 | new fact | Almond | is a type of TreeNut | Yes | Yes | Yes | Yes |  | EU 1169/2011 Annex II |  | open |
-| p31 | new fact | Cashew | is a type of TreeNut | Yes | Yes | Yes | Yes |  | EU 1169/2011 Annex II |  | open |
+| p28 | new concept | Tree nut | is a type of NutOrSeed [off] | Check first | Yes | Yes | Yes | yes / yes | EU 1169/2011 Annex II; Open Food Facts taxonomy | img1 | open |
+| p29 | new concept | Hazelnut | is a type of TreeNut [off]; is obtained by PlantHarvest [tdb20261223] | Yes | Yes | Yes | Yes | yes / yes | EU 1169/2011 Annex II; Open Food Facts taxonomy | img4 | open |
+| p30 | new fact | Almond | is a type of TreeNut [eu1169] | Yes | Yes | Yes | Yes |  | EU 1169/2011 Annex II |  | open |
+| p31 | new fact | Cashew | is a type of TreeNut [eu1169] | Yes | Yes | Yes | Yes |  | EU 1169/2011 Annex II |  | open |
 | p32 | new concept | Roasted peanut | is a type of Peanut | Yes | Yes | Yes | Yes | yes / yes | Open Food Facts taxonomy | sample-01-peanut-bar | open |
 | p33 | new name | Soybean | also called "soy" | Yes | Yes | Yes | Yes | yes / yes | Open Food Facts taxonomy | img1, img4, sample-03-noodles | open |
 | p34 | new concept | Soybean oil | is a type of PlantOil; is made from Soybean; is obtained by PlantHarvest | Yes | Yes | Yes | Yes | yes / yes | Open Food Facts taxonomy | img1 | open |
