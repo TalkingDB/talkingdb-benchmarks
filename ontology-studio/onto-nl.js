@@ -543,7 +543,7 @@ var OntoNL = (function () {
   // a parent with sub-items too (unless it is only a function name such as "Humectant"), and anything not read.
   // "May contain" items become mayContain facts.
   function labelPages(r, id, name) {
-    var label = { id: id, name: name, kind: "product", alt: [], text: "", src: [], facts: [] }, pages = [label], n = 0;
+    var label = { id: id, name: name, kind: "product", alt: [], text: "", src: [], facts: [], stated: [] }, pages = [label], n = 0;
     var unknown = function (text, senses) {
       var u = { id: id + "Unknown" + n++, name: text, kind: "page", alt: [], text: "", src: [], facts: [] };
       if (senses && senses.length > 1) u.oneOf = senses.slice();
@@ -554,7 +554,7 @@ var OntoNL = (function () {
       ns.forEach(function (x) {
         var ids = x.codeIds || [];
         if (ids.length) { ids.forEach(function (k) { add("contains", k); }); (x.codeUnknown || []).forEach(function (c) { add("contains", unknown(x.text + " " + c)); }); }
-        else if (x.id && !(x.role && x.children.length)) add("contains", x.id); // "Modified starch (corn starch)": the bracket says which
+        else if (x.id && !(x.role && x.children.length)) { add("contains", x.id); if (x.children.length) label.stated.push(x.id); } // "Modified starch (corn starch)": the bracket says which
         else if (!x.children.length || !x.role) add("contains", unknown(x.text, x.senses));
         walk(x.children);
       });
