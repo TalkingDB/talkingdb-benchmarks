@@ -58,6 +58,46 @@
    "date": "2026-12-23",
    "url": "",
    "note": "For example, that a cereal or a nut is obtained by plant harvest, or a plural. The 11 December import credits its placements the same way."
+  },
+  "off20261223": {
+   "short": "Open Food Facts taxonomy, 23 Dec",
+   "kind": "imported",
+   "by": "Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt)",
+   "date": "2026-12-23",
+   "url": "https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies",
+   "note": "Parents, additive jobs and the vegan and vegetarian flags, read on 23 Dec 2026. Taxonomy entries only, never product records."
+  },
+  "anaphylaxisuk20261223": {
+   "short": "Anaphylaxis UK",
+   "kind": "imported",
+   "by": "Anaphylaxis UK, Celery Allergy fact sheet",
+   "date": "2026-12-23",
+   "url": "https://www.anaphylaxis.org.uk/fact-sheet/celery-allergy/",
+   "note": "Read on 23 Dec 2026; the line quoted is from the list of forms in which celery is used in food."
+  },
+  "wikiwhey20261223": {
+   "short": "Wikipedia, Whey",
+   "kind": "imported",
+   "by": "Wikipedia, Whey (CC BY-SA 4.0)",
+   "date": "2026-12-23",
+   "url": "https://en.wikipedia.org/wiki/Whey",
+   "note": "Read on 23 Dec 2026."
+  },
+  "wikiwholegrain20261223": {
+   "short": "Wikipedia, Whole grain",
+   "kind": "imported",
+   "by": "Wikipedia, Whole grain (CC BY-SA 4.0)",
+   "date": "2026-12-23",
+   "url": "https://en.wikipedia.org/wiki/Whole_grain",
+   "note": "Read on 23 Dec 2026."
+  },
+  "cfr172836": {
+   "short": "21 CFR 172.836",
+   "kind": "imported",
+   "by": "US Code of Federal Regulations, 21 CFR 172.836, Polysorbate 60",
+   "date": "2026-12-23",
+   "url": "https://www.ecfr.gov/current/title-21/section-172.836",
+   "note": "Read on 23 Dec 2026."
   }
  },
  "proposals": [
@@ -2038,6 +2078,277 @@
    "neededBy": [
     "img3"
    ],
+   "needs": []
+  },
+  {
+   "id": "p51",
+   "status": "open",
+   "change": "new fact",
+   "to": "Celeriac",
+   "fact": [
+    "typeOf",
+    "Celery",
+    "anaphylaxisuk20261223"
+   ],
+   "why": "Celeriac is the root of the celery plant, and the sheet lists it as a form of celery.",
+   "sources": [
+    {
+     "source": "anaphylaxisuk20261223",
+     "line": "Celery is used in food in various forms, including: celery sticks celery leaves celery spice/salt celery seeds ... celery root (also known as celeriac)."
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p52",
+   "status": "open",
+   "change": "new fact",
+   "to": "CeleryStalk",
+   "fact": [
+    "typeOf",
+    "Celery",
+    "anaphylaxisuk20261223"
+   ],
+   "why": "The sheet lists celery sticks as a form of celery.",
+   "sources": [
+    {
+     "source": "anaphylaxisuk20261223",
+     "line": "Celery is used in food in various forms, including: celery sticks celery leaves celery spice/salt celery seeds ... celery root (also known as celeriac)."
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p53",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Whey",
+    "name": "Whey",
+    "kind": "ingredient",
+    "alt": [
+     "milk whey"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "HighLactoseDairy",
+      "wikiwhey20261223"
+     ],
+     [
+      "typeOf",
+      "UnstatedSource",
+      "tdb20261223"
+     ],
+     [
+      "typeOf",
+      "OffVegetarianUnsure",
+      "off20261223"
+     ],
+     [
+      "madeFrom",
+      "Milk",
+      "wikiwhey20261223"
+     ],
+     [
+      "obtainedBy",
+      "Milking",
+      "tdb20261223"
+     ]
+    ],
+    "altSrc": {
+     "milk whey": "off20261223"
+    }
+   },
+   "why": "The liquid left when milk is made into cheese. The same facts as Whey powder; whether animal rennet was used is not stated.",
+   "sources": [
+    {
+     "source": "wikiwhey20261223",
+     "line": "Whey is the liquid remaining after milk has been curdled and strained."
+    },
+    {
+     "source": "wikiwhey20261223",
+     "line": "[Whey] The carbohydrates are mainly lactose."
+    },
+    {
+     "source": "off20261223",
+     "line": "en:whey \"whey\", \"milk whey\" < en:dairy; vegan: no; vegetarian: maybe"
+    }
+   ],
+   "off": {
+    "tag": "en:whey",
+    "vegan": "no",
+    "vegetarian": "maybe"
+   },
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p54",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "CocoaProcessedWithAlkali",
+    "name": "Cocoa processed with alkali",
+    "kind": "ingredient",
+    "alt": [
+     "alkalized cocoa"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "Cocoa",
+      "off20261223"
+     ]
+    ],
+    "altSrc": {
+     "alkalized cocoa": "off20261223"
+    }
+   },
+   "why": "Cocoa treated with an alkali, also sold as Dutch process cocoa.",
+   "sources": [
+    {
+     "source": "off20261223",
+     "line": "en:cocoa-processed-with-alkali \"cocoa processed with alkali\", \"alkalized cocoa\" < en:cocoa"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p55",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "FractionatedPalmKernelOil",
+    "name": "Fractionated palm kernel oil",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "PalmKernelOil",
+      "off20261223"
+     ]
+    ]
+   },
+   "why": "A part of palm kernel oil, separated by how it melts.",
+   "sources": [
+    {
+     "source": "off20261223",
+     "line": "en:fractionated-palm-kernel-oil \"fractionated palm kernel oil\" < en:palm-kernel-oil"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p56",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Polysorbate60",
+    "name": "Polysorbate 60 (INS 435)",
+    "kind": "ingredient",
+    "alt": [
+     "polysorbate 60",
+     "E435",
+     "polyoxyethylene sorbitan monostearate"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin",
+      "tdb20261223"
+     ],
+     [
+      "typeOf",
+      "OffVeganUnsure",
+      "off20261223"
+     ],
+     [
+      "typeOf",
+      "OffVegetarianUnsure",
+      "off20261223"
+     ],
+     [
+      "madeFrom",
+      "SorbitolINS420",
+      "cfr172836"
+     ],
+     [
+      "madeFrom",
+      "FattyAcidsINS570",
+      "cfr172836"
+     ]
+    ],
+    "altSrc": {
+     "polysorbate 60": "off20261223",
+     "E435": "off20261223",
+     "polyoxyethylene sorbitan monostearate": "off20261223"
+    }
+   },
+   "why": "Made with stearic acid, which can come from plants or animals. The same facts as Polysorbate 80.",
+   "sources": [
+    {
+     "source": "cfr172836",
+     "line": "The food additive is manufactured by reacting stearic acid (usually containing associated fatty acids, chiefly palmitic) with sorbitol"
+    },
+    {
+     "source": "off20261223",
+     "line": "en:e435 \"E435\", \"Polyoxyethylene sorbitan monostearate\", \"Polysorbate 60\"; vegan: maybe; vegetarian: maybe"
+    }
+   ],
+   "off": {
+    "tag": "en:e435",
+    "vegan": "maybe",
+    "vegetarian": "maybe"
+   },
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p57",
+   "status": "open",
+   "change": "new name",
+   "to": "Thiamine",
+   "alt": [
+    "thiamin mononitrate"
+   ],
+   "altSrc": {
+    "thiamin mononitrate": "off"
+   },
+   "why": "The United States spelling of thiamine mononitrate, which is already a name of Thiamine.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:thiamin-mononitrate \"thiamin mononitrate\" < en:thiamin"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p58",
+   "status": "open",
+   "change": "new name",
+   "to": "Oats",
+   "alt": [
+    "whole grain oats"
+   ],
+   "altSrc": {
+    "whole grain oats": "wikiwholegrain20261223"
+   },
+   "why": "Oats that keep the whole grain; \"whole oats\" is already a name of Oats.",
+   "sources": [
+    {
+     "source": "wikiwholegrain20261223",
+     "line": "Whole grain sources include: ... Oats (including hull-less or naked oats)"
+    }
+   ],
+   "neededBy": [],
    "needs": []
   }
  ],
