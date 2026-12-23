@@ -7,20 +7,20 @@
    "not_suitable": 315,
    "caution": 20
   },
-  "explained_by_a_chain": 329,
+  "explained_by_a_chain": 334,
   "no_chain": {
-   "closed_world": 586,
+   "closed_world": 581,
    "pair_rule": 1
   },
   "facts_per_chain": {
-   "2": 187,
-   "3": 53,
+   "2": 189,
+   "3": 56,
    "4": 63,
    "5": 26
   },
-  "chains_of_3_or_more_facts": 142,
+  "chains_of_3_or_more_facts": 145,
   "chains_through_a_grouping_class": 39,
-  "chains_of_3_or_more_facts_not_counting_grouping_hops": 134,
+  "chains_of_3_or_more_facts_not_counting_grouping_hops": 137,
   "longest_chain": {
    "lens": "Jain",
    "id": "CandyChocolates",
@@ -1378,18 +1378,28 @@
    "kind": "ingredient",
    "id": "Emulsifier",
    "verdict": "caution",
-   "facts": null,
-   "explanation": null,
-   "no_chain": "closed world"
+   "facts": 2,
+   "explanation": {
+    "facts": 2,
+    "steps": [
+     "Emulsifier INS 322 (lecithin, source not stated) is a type of Not marked vegetarian by Open Food Facts"
+    ],
+    "rule": "Open Food Facts marks it vegetarian: maybe or no, and does not say why"
+   }
   },
   {
    "lens": "Vegetarian",
    "kind": "ingredient",
    "id": "MonoDiglycerides",
    "verdict": "caution",
-   "facts": null,
-   "explanation": null,
-   "no_chain": "closed world"
+   "facts": 2,
+   "explanation": {
+    "facts": 2,
+    "steps": [
+     "Mono and diglycerides (INS 471) is a type of Not marked vegetarian by Open Food Facts"
+    ],
+    "rule": "Open Food Facts marks it vegetarian: maybe or no, and does not say why"
+   }
   },
   {
    "lens": "Vegetarian",
@@ -1873,9 +1883,15 @@
    "kind": "product",
    "id": "AlooBhujia",
    "verdict": "caution",
-   "facts": null,
-   "explanation": null,
-   "no_chain": "closed world"
+   "facts": 3,
+   "explanation": {
+    "facts": 3,
+    "steps": [
+     "Aloo bhujia (namkeen) contains Emulsifier INS 322 (lecithin, source not stated)",
+     "Emulsifier INS 322 (lecithin, source not stated) is a type of Not marked vegetarian by Open Food Facts"
+    ],
+    "rule": "Open Food Facts marks it vegetarian: maybe or no, and does not say why"
+   }
   },
   {
    "lens": "Vegetarian",
@@ -1957,9 +1973,15 @@
    "kind": "product",
    "id": "ChocoWheyBar",
    "verdict": "caution",
-   "facts": null,
-   "explanation": null,
-   "no_chain": "closed world"
+   "facts": 3,
+   "explanation": {
+    "facts": 3,
+    "steps": [
+     "Chocolate whey protein bar contains Emulsifier INS 322 (lecithin, source not stated)",
+     "Emulsifier INS 322 (lecithin, source not stated) is a type of Not marked vegetarian by Open Food Facts"
+    ],
+    "rule": "Open Food Facts marks it vegetarian: maybe or no, and does not say why"
+   }
   },
   {
    "lens": "Vegetarian",
@@ -2122,9 +2144,15 @@
    "kind": "product",
    "id": "WhiteBread",
    "verdict": "caution",
-   "facts": null,
-   "explanation": null,
-   "no_chain": "closed world"
+   "facts": 3,
+   "explanation": {
+    "facts": 3,
+    "steps": [
+     "White sandwich bread contains Mono and diglycerides (INS 471)",
+     "Mono and diglycerides (INS 471) is a type of Not marked vegetarian by Open Food Facts"
+    ],
+    "rule": "Open Food Facts marks it vegetarian: maybe or no, and does not say why"
+   }
   },
   {
    "lens": "Vegetarian",

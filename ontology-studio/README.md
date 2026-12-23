@@ -23,7 +23,7 @@ Can a reasoner that runs in your browser give exactly the diet verdicts an OWL r
 
 ## How many facts each answer chains together
 
-Measured with `npm run multi-hop` on seed 2.5 (the same counts as on 2.3 and 2.4; the import adds concepts, not published verdicts): of the 916 published verdicts, **329 come with a chain of facts, and 142 of those chain 3 or more facts**. The longest chains 5.
+Measured with `npm run multi-hop` on seed 2.5 (the same counts as on 2.3 and 2.4; the import adds concepts, not published verdicts): of the 916 published verdicts, **329 come with a chain of facts, and 142 of those chain 3 or more facts**. The longest chains 5. On seed 2.6 the counts are 334 and 145, because some entries now say more; the chart and the table are the 2.5 run.
 
 ![How many facts each answer chains together: 2 facts 187, 3 facts 53, 4 facts 63, 5 facts 26](images/multi-hop-chains.png)
 
@@ -97,8 +97,10 @@ Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies
 | [index.html](index.html) | The studio: Ask, Write, Browse, Lenses and the knowledge graph. It embeds the three files below |
 | [onto-nl.js](onto-nl.js) | Reads statements and questions with fixed sentence patterns; anything else is reported, not guessed |
 | [onto-core.js](onto-core.js) | Turns pages and lenses into N3, and reads the reasoner's output back into verdicts with their steps |
-| [ontology-seed.json](ontology-seed.json) | The published ontology, format 2.5: 1,249 concepts and 3,335 facts, each pointing to a source entry. The 328 hand curated concepts and their 789 facts point to the seed entry, whose links were not checked fact by fact; the rest point to Open Food Facts, Wikidata or our placement table in expand.mjs. It has 4 published lenses, 14 EU allergen lenses and 5 other diets (unpublished), with HermiT's 395 stored verdicts (every product, and every ingredient it flagged) |
+| [ontology-seed.json](ontology-seed.json) | The published ontology, version 2.6: 1,666 concepts and 5,454 facts, each pointing to a source entry. The 328 hand curated concepts and their 789 facts point to the seed entry, whose links were not checked fact by fact; the rest point to Open Food Facts, Wikidata, the EU additive specifications, the ingredient list of 23 December or our own placements, dated. It has 4 published lenses, 14 EU allergen lenses and 5 other diets (unpublished), with HermiT's 395 stored verdicts (every product, and every ingredient it flagged) |
 | [expand.mjs](expand.mjs), [imports/expand-2026-12-11.json](imports/expand-2026-12-11.json) | Builds the import of 11 December from the saved Open Food Facts and Wikidata entries (`node expand.mjs`; run again on its own output it gives the same seed, byte for byte). It stops if an imported entry would be Yes where Open Food Facts says maybe or no, or if a published verdict moves. Writes [imports/EXPAND.md](imports/EXPAND.md) |
+| [ingredient-list.mjs](ingredient-list.mjs), [imports/ingredient-list-2026-12-23.json](imports/ingredient-list-2026-12-23.json) | Adds the list of 663 packaged food ingredients: what each one is, its group, what it is made from, how it is obtained, its form, plant part and job in a food (`node ingredient-list.mjs`; a second run changes nothing). It writes nothing if a row is malformed or a published verdict moves. Writes [imports/INGREDIENT-LIST.md](imports/INGREDIENT-LIST.md) |
+| [fixtures](fixtures) | The seeds of versions 2.3, 2.4 and 2.5, so `npm test` can check what a visitor with an old saved copy gets |
 | [inline.mjs](inline.mjs) | Copies the three files above into index.html (`node inline.mjs`); `npm test` fails while they differ |
 | [labels.mjs](labels.mjs), [labels/label-set.json](labels/label-set.json) | Scores a label reader item by item on 12 labels (10 from ingredient-extraction, 2 from image-to-text); results in [results](results) |
 | [imports.mjs](imports.mjs), [imports/](imports) | Proposed imports from the INS and EU additive lists and the Open Food Facts taxonomies, kept apart until accepted; [imports/REVIEW.md](imports/REVIEW.md) lists each with its sources |

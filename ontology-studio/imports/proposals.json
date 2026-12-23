@@ -109,7 +109,8 @@
   },
   {
    "id": "p02",
-   "status": "open",
+   "status": "accepted",
+   "accepted": {"by": "Aaron Sequeira", "on": "2026-12-23"},
    "change": "new concept",
    "page": {
     "id": "Lactitol",
@@ -899,7 +900,8 @@
   },
   {
    "id": "p20",
-   "status": "open",
+   "status": "accepted",
+   "accepted": {"by": "Aaron Sequeira", "on": "2026-12-23"},
    "change": "new concept",
    "page": {
     "id": "Wheat",
@@ -1124,7 +1126,8 @@
   },
   {
    "id": "p26",
-   "status": "open",
+   "status": "accepted",
+   "accepted": {"by": "Aaron Sequeira", "on": "2026-12-23"},
    "change": "new concept",
    "page": {
     "id": "Celery",
@@ -1204,7 +1207,8 @@
   },
   {
    "id": "p28",
-   "status": "open",
+   "status": "accepted",
+   "accepted": {"by": "Aaron Sequeira", "on": "2026-12-23"},
    "change": "new concept",
    "page": {
     "id": "TreeNut",
@@ -1247,7 +1251,8 @@
   },
   {
    "id": "p29",
-   "status": "open",
+   "status": "accepted",
+   "accepted": {"by": "Aaron Sequeira", "on": "2026-12-23"},
    "change": "new concept",
    "page": {
     "id": "Hazelnut",
@@ -1292,7 +1297,8 @@
   },
   {
    "id": "p30",
-   "status": "open",
+   "status": "accepted",
+   "accepted": {"by": "Aaron Sequeira", "on": "2026-12-23"},
    "change": "new fact",
    "to": "Almond",
    "fact": [
@@ -1315,7 +1321,8 @@
   },
   {
    "id": "p31",
-   "status": "open",
+   "status": "accepted",
+   "accepted": {"by": "Aaron Sequeira", "on": "2026-12-23"},
    "change": "new fact",
    "to": "Cashew",
    "fact": [
