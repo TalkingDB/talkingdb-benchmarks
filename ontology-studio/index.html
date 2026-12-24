@@ -737,8 +737,16 @@ var OntoNL = (function () {
       return diet(ls, m[1]);
     if ((m = /^why\s+(?:is|are)\s+(.+?)\s+not\s+(?:for\s+)?(.+)$/i.exec(t)) && lensOf(m[2]))
       return { kind: "diet", lens: lensOf(m[2]), thing: thing(m[1]) };
-    if ((m = /^(?:is|are)\s+(.+?)\s+(\S+(?:\s+\S+)?)$/i.exec(t)) && lensOf(m[2]) && !/\s(?:a|an)\s/i.test(" " + m[1] + " "))
-      return { kind: "diet", lens: lensOf(m[2]), thing: thing(m[1]) };
+    // "Is oat flour vegan?", "Is ghee strict Jain?": a lens name ends it, the longest first, and the words before it are the
+    // food. A split that leaves a food the ontology knows comes first: "Is vitamin A vegan?" asks about vitamin A.
+    if ((m = /^(?:is|are)\s+(?:an?\s+)?(.+)$/i.exec(t)) && !/\snot\s/i.test(m[1])) {
+      for (var w = m[1].split(/\s+/), hit = null, n = Math.min(3, w.length - 1); n > 0; n--) {
+        var food = w.slice(0, -n).join(" "), last = lensOf(w.slice(-n).join(" ")), known = last && ctx.senses(food).length;
+        if (known || (last && !hit && !/\s(?:a|an)\s/i.test(food))) hit = { kind: "diet", lens: last, thing: thing(food) };
+        if (known) break;
+      }
+      if (hit) return hit;
+    }
     if ((m = /^(.+?)\s+(?:in|for|on)\s+(.+?)(?:\s+diet)?$/i.exec(t)) && lensOf(m[2]))
       return { kind: "diet", lens: lensOf(m[2]), thing: thing(m[1]) };
     if ((m = /^(?:is|are)\s+(.+?)\s+(?:a|an)\s+(?:type\s+of\s+|kind\s+of\s+)?(.+)$/i.exec(t)))
