@@ -2,7 +2,7 @@
 //   node verdict.mjs "Soy free" "soy lecithin" ["another name" ...]     prints one JSON line per name
 //   node verdict.mjs --file 1 "Milk free" names.txt                     prints a lens file, version 1: one row per line of names.txt
 import { createRequire } from "module";
-import { readFileSync } from "fs";
+import { existsSync, readFileSync, realpathSync } from "fs";
 import { fileURLToPath } from "url";
 const require = createRequire(import.meta.url);
 const { reasonStream } = require("eyeling"), Core = require("./onto-core.js"), NL = require("./onto-nl.js");
@@ -71,7 +71,9 @@ export function lensFile(st, version, lensName, names) {
     rows: rows.map((r) => ({ name: r.name, verdict: r.verdict, why: r.why, steps: r.steps.map((says) => ({ says, sources: said.get(says) || [] })) })) };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// started by itself, also through a linked folder: comparing the typed path alone would print nothing and report success
+const typed = process.argv[1];
+if (typed && existsSync(typed) && realpathSync(typed) === realpathSync(fileURLToPath(import.meta.url))) {
   const [lensName, ...names] = process.argv.slice(2);
   try {
     if (lensName === "--file") {

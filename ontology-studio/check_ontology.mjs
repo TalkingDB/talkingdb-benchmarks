@@ -592,6 +592,16 @@ ok(given.concat(poha89, pair89, lec89, pol89).every((a) => a.why) && lec89.why.i
 ok(pol89.verdict === "suitable" && pol89.why === "Pollotarian also eats Poultry", "tsa#89: a food the lens allows says so: " + pol89.why);
 ragout.lenses.find((L) => L.short === "Vegan").rules.forEach((r) => { r.sources = ["https://example.org/rule"]; });
 ok(said89("Vegan", "honey", ragout).sources.join() === "https://example.org/rule", "tsa#89: the sources are those of the rule that decided, not of the lens");
+// run as a command, straight and through a linked folder: an answer or an error, never silence with exit 0
+const { spawnSync } = await import("child_process"), { symlinkSync, unlinkSync } = await import("fs"), { fileURLToPath } = await import("url");
+const here89 = fileURLToPath(new URL(".", import.meta.url)), link89 = here89 + "zz-link-" + process.pid;
+const run89 = (dir, ...args) => { const r = spawnSync(process.execPath, [dir + "/verdict.mjs", ...args], { encoding: "utf8" }); return [r.status, r.stdout.trim(), r.stderr.trim()]; };
+symlinkSync(here89, link89, "junction");
+let direct89, linked89;
+try { direct89 = run89(here89, "Vegan", "honey", "poha"); linked89 = run89(link89, "Vegan", "honey", "poha"); } finally { unlinkSync(link89); }
+ok(direct89[0] === 0 && direct89[1].split("\n").map((x) => JSON.parse(x).name).join() === "honey,poha" && linked89.join() === direct89.join(), "tsa#89: as a command it prints one JSON line per name, through a linked folder too: exit " + direct89[0] + " and " + linked89[0]);
+const wrong89 = [run89(here89, "Vegann", "honey"), run89(here89, "Vegan")];
+ok(wrong89.every((r) => r[0] === 1 && !r[1] && r[2]), "tsa#89: an unknown lens or no name is an error, exit 1, with a message: " + wrong89.map((r) => r[2].slice(0, 40)).join(" / "));
 
 // tsa#67: one lens as a file, one row per name, every step with where it was read
 const fileNames = ["Whey protein concentrate", "ghee", "butter", "cheese", "curd", "paneer", "goat milk", "milk powder", "casein", "paneer tikka", "gulab jamun", "zzmystery", "rice", "soy lecithin"];
