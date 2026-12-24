@@ -790,6 +790,9 @@ var OntoNL = (function () {
   function namedParts(text, ctx) {
     var k = key(String(text).replace(/\s[-\u2013\u2014]\s/g, ", ")), b = NOT_PART.exec(k);
     if (b) return { parts: [], blocked: b[0] };
+    // "coconut – milk" is one known name or two foods, and the dash does not say which
+    var dash = /\s[\u2013\u2014]\s/.exec(text);
+    if (dash && ctx.senses(String(text).replace(/\s[\u2013\u2014]\s/g, " ")).length) return { parts: [], blocked: dash[0] };
     // plants, eggs and a cracker whose own name starts with an animal word (some only when nothing follows: "butter fruit cake" holds butter); a name never runs across a bracket or a comma
     var w = k.split(/[()\[\],]+/).map(function (x) { return x.replace(/\s+/g, " ").trim().replace(/\bbutter (?=beans?\b|peas?\b|lettuce\b)|\bmilk (?=thistles?\b|vetch\b)|\bcrab (?=apples?\b)|\begg (?=plants?\b)|\bhoney (?=dew\b|locust\b)|\bcream (?=crackers?\b|soda\b|of (?:coconut|tartar|wheat|rice|barley)\b)|\bmilk (?=of magnesia\b)|\blamb['’]?s (?=lettuce\b)|\bhoney (?=mushrooms?\b)|\bhorse (?:chestnuts?\b ?|(?=gram\b))|\bbutter nut (?=squash\b)|\bfish (?=mint\b)|\boyster (?=plant\b)|\bchicken (?=of the woods\b)|\b(?:butter|egg|milk) (?=fruits?(?: (?:pulp|powder|puree))*$)|\bmilk (?=mushrooms?$)|\bhoney (?=melons?$)|\b(?:chicken|hen|quail|turkey) (?=eggs?(?: (?:whites?|yolks?|powder|albumen|solids))*$)/g, "")
       // a butter pressed from a seed or cooked from a fruit, a curd set from soy, a ghee made of plant oil, the flesh of a fruit
