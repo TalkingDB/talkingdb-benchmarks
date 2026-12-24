@@ -235,7 +235,7 @@ var OntoCore = (function () {
       return (L.exceptions || []).filter(function (e) { return e.within && inside.indexOf(e.within) >= 0 && uy.indexOf(e.allow) >= 0; })[0] || null;
     }
     var memo = {};
-    // stated: the label that holds it prints what is in it
+    // stated: the label that holds it prints what is in it, two things or more
     function own(pid, L, stated) {
       var p = byId[pid], hits = get("hit", pid).filter(function (r) { return ruleById[r] && rulesOf[L.id].indexOf(ruleById[r]) >= 0; }).map(function (r) { return ruleById[r]; });
       // a label word with two senses is one of them, not known which: if every sense gets the same verdict that is the
