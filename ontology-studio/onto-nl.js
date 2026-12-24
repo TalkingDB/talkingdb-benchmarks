@@ -390,7 +390,7 @@ var OntoNL = (function () {
   var HEADING = /(?:^|\n)[ \t]*i?ngr[eé]d[il]ents?\b[ \t]*[:.\-]?/i;
   var PLACE = "(?:facilit(?:y|ies)|factor(?:y|ies)|plant|unit|equipment|premises|machinery|environment|kitchen|bakery|lines?|site)\\b";
   var STOP = new RegExp("(?<![(\\[{]\\s?)\\b(?:made|produced|packe?d|packaged|processed|prepared|manufactured)\\s+(?:in|on|at)\\s+[^.,;()]{0,60}?\\b" + PLACE +
-    "|\\b(?:contains\\s*:|(?:may|might|could|can)\\s+(?:also\\s+)?contain|allergen|allergy\\s+advice|nutrition(?:al)?\\s+(?:information|info|facts?|values?|declaration)|best\\s+before|use\\s+by|expiry|manufactured\\s+(?:by|for|in)|mfd\\b|marketed\\s+by|packed\\s+by|storage|store\\s+(?:in|at)|net\\s+(?:wt|weight|qty|quantity)|directions|how\\s+to\\s+use|fssai|customer\\s+care)", "i");
+    "|\\b(?:contains\\s*:|(?:may|might|could|can)\\s+(?:also\\s+)?contain|allergen|allergy\\s+advice|nutrition(?:al)?\\s+(?:information|info|facts?|values?|declaration)|best\\s+before|use\\s+by|expiry|manufactured\\s+(?:by|for|in)|mfd\\b|marketed\\s+by|packed\\s+by|storage|store\\s+(?:in|at)|net\\s+(?:wt|weight|qty|quantity)|directions|how\\s+to\\s+use|fssai|customer\\s+care)|(?<=[.\\n]\\s{0,3})free\\s+(?:from|of)\\b", "i");
   var CONTAINS_SENTENCE = /(?:^|\n|\.\s+)\s*contains\b(?!\s*(?:less|\d|one|two|:))/i;
   var END_PERIOD = /(?<!\d)\.(?=[ \t]*(?:\n|$|\*))/;
   // what an allergen statement starts with; its list runs to the period or to the next thing a label says
@@ -410,6 +410,9 @@ var OntoNL = (function () {
   function absent(t, ctx) {
     var name = function (x) { x = clean(x); return ctx.senses(x).length > 0 || !!roleOf(x) || /^(?:colou?r|flavou?r|sweetener|additive)(?:ing)?s?$/i.test(x); };
     return t.replace(ABSENT, function (m) {
+      // "lactose-free milk", "non-hydrolysed lecithin": a food whose own name says free or non
+      var at = arguments[arguments.length - 2], from = Math.max(t.lastIndexOf(",", at), t.lastIndexOf(":", at), t.lastIndexOf("\n", at)) + 1;
+      if (ctx.senses(clean(t.slice(from).split(/[,;\n]|\s+and\s+/i)[0])).length) return m;
       var l = LISTED.exec(m), end = m.length, gap = 0, after = /\S/.test(t.slice(0, arguments[arguments.length - 2]));
       if (l) {
         end = l[1].length;
@@ -671,10 +674,9 @@ var OntoNL = (function () {
       pages.push(u); return u.id;
     };
     var add = function (rel, to) { if (!label.facts.some(function (f) { return f[0] === rel && f[1] === to; })) label.facts.push([rel, to]); };
-    // how many things to eat its bracket names; the least, when the label names it twice: "(colour: E162)" names none
+    // what the brackets behind an item name, each time the label names it; "(colour: E162)" names nothing to eat
     var stated = function (x) {
-      var n = x.children.filter(function (c) { return !c.job && !c.codes.length; }).length;
-      label.stated[x.id] = Math.min(n, x.id in label.stated ? label.stated[x.id] : n);
+      (label.stated[x.id] = label.stated[x.id] || []).push(x.children.filter(function (c) { return !c.job && !c.codes.length; }).map(function (c) { return c.id || null; }));
     };
     (function walk(ns) {
       ns.forEach(function (x) {
