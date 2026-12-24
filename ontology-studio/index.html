@@ -419,12 +419,13 @@ var OntoCore = (function () {
       var found = null, all = function (id) { return [byId[id].name].concat(byId[id].alt || []); };
       rulesOf[L.id].some(function (r) {
         if (!r.written || r.effect !== "avoid" || r.with || (r.except || []).some(function (e) { return get("under", pid).indexOf(e) >= 0; })) return false;
-        // what you typed, and the names of what it means; not the last word of either, its general kind: "bean" of "kidney beans", "starch" of "corn starch"
+        // what you typed, and the names of what it means. A shorter other name is only its general kind ("bean" of "kidney
+        // beans", "starch" of "corn starch"): it holds back a food only when that food does not say which one it is
         var typed = (r.words || []).map(words), names = namesOf(r.target), ends = function (w, n) { return w !== n && w.slice(-n.length) === n; };
-        var said = typed.concat(names.map(function (n) { return typed.length && (typed.some(function (w) { return ends(w, n); }) || (!/\S \S/.test(n) && ends(names[0], n))) ? "" : n; }));
-        return namesOf(pid).some(function (n, i) { return said.some(function (w, k) {
-          if (w.trim().length < 2 || n.indexOf(w) < 0) return false;
-          return found = { target: r.target, said: k < typed.length ? r.words[k] : all(r.target)[k - typed.length], as: i ? all(pid)[i] : null };
+        var kind = names.map(function (n, i) { return i && typed.length && (typed.some(function (w) { return ends(w, n); }) || (!/\S \S/.test(n) && ends(names[0], n))); });
+        return namesOf(pid).some(function (n, i) { return typed.concat(names).some(function (w, k) {
+          if (w.trim().length < 2 || n.indexOf(w) < 0 || (kind[k - typed.length] && get("under", pid).indexOf("UnstatedSource") < 0)) return false;
+          return found = { target: r.target, said: (k < typed.length ? r.words[k] : all(r.target)[k - typed.length]).replace(/\s*\([^)]*\)/g, ""), as: i ? all(pid)[i] : null };
         }); });
       });
       return found;
