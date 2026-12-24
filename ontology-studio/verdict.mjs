@@ -33,7 +33,7 @@ export function ask(st, lensName, names, said = new Map()) { // said: each step,
   const factOn = (a, rel, b) => { const f = byId[a].facts.find((x) => x[0] === rel && x[1] === b); return f ? cite(a, f) : []; };
   const from = (text, a, rel, b) => {
     const d = rel === "classifiedAs" && byId[b].def; // worked out from the definition and the fact it asks for, its own or its group's
-    said.set(text, /^ZzName/.test(a) ? [{ by: "read from the name given", url: null }]
+    said.set(text, /^ZzName/.test(a) && byId[a].facts.some((x) => x[0] === rel && x[1] === b) ? [{ by: "read from the name given", url: null }]
       : d ? cite(b, d).concat([a, ...(F.under[a] || [])].map((x) => factOn(x, d.prop, d.value)).find((x) => x.length) || []) : factOn(a, rel, b));
     return text;
   };
@@ -44,16 +44,21 @@ export function ask(st, lensName, names, said = new Map()) { // said: each step,
     if (r.why) said.get(rule(r)).why = r.why;
     return rule(r);
   };
+  // each fact on the way to something inside: "rice, garlic bread" contains garlic bread, garlic bread contains butter
+  const inside = (id, x, rel = "contains") => {
+    const has = (r, y) => byId[id].facts.some((f) => f[0] === r && f[1] === y), by = has(rel, x) ? null : byId[id].facts.filter((f) => f[0] === "contains").map((f) => f[1]).find((m) => m !== id && ((F[rel] || {})[m] || []).includes(x));
+    return by ? [...inside(id, by), ...inside(by, x, rel)] : [from(`${nameOf(id)} ${rel === "contains" ? "contains" : "may contain"} ${nameOf(x)}`, id, rel, x)];
+  };
   const because = (d) => `a ${nameOf(d.genus)} that ${Core.REL[d.prop]} ${nameOf(d.value)}`;
   // the rules that gave this verdict: a No does not also cite a "careful with" rule
   const gave = (v) => v.rules.filter((r) => (r.effect === "caution") === (v.verdict === "caution"));
   // the shortest way from the name to the rule, then through what it contains
   const steps = (id, v) => gave(v).slice(0, 1).flatMap((r) => {
     const parts = !r.with ? [] : [[r.target], r.with].map((cs) => ((F.contains || {})[id] || []).find((x) => cs.some((c) => (F.under[x] || []).includes(c)))).filter(Boolean);
-    return [...parts.map((x) => from(`${nameOf(id)} contains ${nameOf(x)}`, id, "contains", x)),
+    return [...parts.flatMap((x) => inside(id, x)),
       ...Core.chain(s, F, parts[0] || id, r.target, r.anyForm).map(([a, rel, b]) => from(rel === "classifiedAs" ? `${nameOf(a)} counts as ${nameOf(b)}, because it is ${because(byId[b].def)}` : `${nameOf(a)} ${Core.REL[rel]} ${nameOf(b)}`, a, rel, b)), ruled(r)];
-  }).concat((v.via || []).filter((x) => x.v.verdict === v.verdict).slice(0, 1).flatMap((x) => [from(`${nameOf(id)} contains ${nameOf(x.item)}`, id, "contains", x.item), ...steps(x.item, x.v)]))
-    .concat((v.verdict === "caution" && v.mayItems || []).slice(0, 1).flatMap((y) => [from(`${nameOf(id)} may contain ${nameOf(y)}`, id, "mayContain", y), ...steps(y, V.of(y, L))]));
+  }).concat((v.via || []).filter((x) => x.v.verdict === v.verdict).slice(0, 1).flatMap((x) => [...inside(id, x.item), ...steps(x.item, x.v)]))
+    .concat((v.verdict === "caution" ? [...(v.mayItems || []), ...(v.mayUnknown || [])] : []).slice(0, 1).flatMap((y) => [...inside(id, y, "mayContain"), ...steps(y, V.of(y, L))]));
   const decided = (v) => gave(v).concat((v.via || []).filter((x) => x.v.verdict === v.verdict).flatMap((x) => decided(x.v))), sources = (v) => decided(v).flatMap((r) => r.sources || []);
 
   const one = (id) => {
@@ -99,7 +104,7 @@ if (typed && existsSync(typed) && realpathSync(typed) === realpathSync(fileURLTo
       if (!list.length) throw new Error(usage);
       console.log(JSON.stringify(lensFile(loadSeed(), version, lens, list), null, 1));
     } else {
-    if (!names.length) throw new Error('Usage: node verdict.mjs "Soy free" "soy lecithin" ["another name" ...]');
+    if (!names.some((x) => x.trim())) throw new Error('Usage: node verdict.mjs "Soy free" "soy lecithin" ["another name" ...]');
     ask(loadSeed(), lensName, names).forEach((x) => console.log(JSON.stringify(x)));
     }
   } catch (e) { console.error(e.message); process.exitCode = 1; }

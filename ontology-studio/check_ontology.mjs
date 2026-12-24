@@ -854,6 +854,10 @@ ok(runs67.slice(1).every((r) => r[0] === 1 && !r[1] && r[2]), "tsa#67: a list th
 const [biscuit67] = file67("Vegetarian", "biscuit");
 ok(biscuit67.verdict === "caution" && /What is in Biscuit is not on record/.test(biscuit67.why), "tsa#67: one biscuit on record does not answer for every biscuit: " + biscuit67.verdict + ", " + biscuit67.why);
 
+// what the caller typed is only the item; what that item contains is a step of its own, cited from the ontology
+const deep67 = script.lensFile(seed, "1", "Vegan", ["rice, garlic bread", "aloo bhujia, salt", "rice, salt. May contain zzthing."]).rows;
+ok(deep67.slice(0, 2).every((r) => by67(r.steps[0]) === "read from the name given" && / contains (?:Garlic bread|Aloo bhujia)/i.test(r.steps[0].says) && r.steps[1].sources.length && by67(r.steps[1]) !== "read from the name given"), "tsa#67: a recipe's contents are cited from the ontology, not from the name: " + deep67.slice(0, 2).map((r) => r.steps.slice(0, 2).map((x) => x.says + ", " + by67(x)).join(" / ")).join("; "));
+ok(deep67[2].steps.length === 1 && /may contain zzthing$/.test(deep67[2].steps[0].says), "tsa#67: a trace the ontology does not know is a step too: " + deep67[2].steps.map((x) => x.says).join("; "));
 // 13) The page is one file: it must carry the same core, language layer and seed as the files checked above
 const { build } = await import("./inline.mjs");
 const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
