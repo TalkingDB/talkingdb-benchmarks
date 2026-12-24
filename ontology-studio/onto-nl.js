@@ -176,7 +176,7 @@ var OntoNL = (function () {
     var low = t.toLowerCase();
     var lensOf = function (s) { var L = lensSubject(s, ctx); return L.id; };
     // "Is honey never vegan?", "Is honey forbidden for a vegan?": our Yes or No would answer the opposite question
-    if (/^(?:is|are)\b/i.test(t) && /\b(?:not|never|hardly|unsuitable|forbidden|banned|prohibited|avoided|bad|false|anything\s+but|off[\s-]limits)\b|n['’]t\b/i.test(t)) return { kind: "unknown" };
+    if (/^(?:is|are)\b/i.test(t) && /\b(?:not|never|hardly|rarely|barely|scarcely|seldom|unsuitable|unfit|harmful|disallowed|restricted|excluded|forbidden|banned|prohibited|avoided|bad|false|anything\s+but|off[\s-]limits)\b|n['’]t\b/i.test(t.replace(/\([^)]*\)/g, ""))) return { kind: "unknown" };
     // "a Jain and nut free person" is two lenses; "I" is your own lens, if you wrote one
     var lensesOf = function (s) {
       var k = key(s);
