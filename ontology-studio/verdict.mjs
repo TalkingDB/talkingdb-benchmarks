@@ -1,7 +1,7 @@
 // One name under one lens, without the web page: the same reasoner, words and seed as index.html.
 //   node verdict.mjs "Soy free" "soy lecithin" ["another name" ...]     prints one JSON line per name
 import { createRequire } from "module";
-import { readFileSync } from "fs";
+import { existsSync, readFileSync, realpathSync } from "fs";
 import { fileURLToPath } from "url";
 const require = createRequire(import.meta.url);
 const { reasonStream } = require("eyeling"), Core = require("./onto-core.js"), NL = require("./onto-nl.js");
@@ -61,7 +61,9 @@ export function ask(st, lensName, names) {
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// started by itself, also through a linked folder: comparing the typed path alone would print nothing and report success
+const typed = process.argv[1];
+if (typed && existsSync(typed) && realpathSync(typed) === realpathSync(fileURLToPath(import.meta.url))) {
   const [lensName, ...names] = process.argv.slice(2);
   try {
     if (!names.length) throw new Error('Usage: node verdict.mjs "Soy free" "soy lecithin" ["another name" ...]');
