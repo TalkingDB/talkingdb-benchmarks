@@ -98,6 +98,14 @@
    "date": "2026-12-23",
    "url": "https://www.ecfr.gov/current/title-21/section-172.836",
    "note": "Read on 23 Dec 2026."
+  },
+  "wdmilk20261224": {
+   "short": "Wikidata, 24 Dec",
+   "kind": "imported",
+   "by": "Wikidata: plant milks and nut butters, their English names and what they are made from (P186)",
+   "date": "2026-12-24",
+   "url": "https://www.wikidata.org/wiki/Q2640574",
+   "note": "Read on 24 Dec 2026. CC0 1.0."
   }
  },
  "proposals": [
@@ -2346,6 +2354,296 @@
     {
      "source": "wikiwholegrain20261223",
      "line": "Whole grain sources include: ... Oats (including hull-less or naked oats)"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p59",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "SoyMilk",
+    "name": "Soy milk",
+    "kind": "ingredient",
+    "alt": [
+     "soya milk",
+     "soymilk",
+     "soybean milk",
+     "soy drink",
+     "soya drink",
+     "soy beverage"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "PlantIngredient",
+      "wdmilk20261224"
+     ],
+     [
+      "madeFrom",
+      "Soybean",
+      "wdmilk20261224"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest",
+      "tdb20261223"
+     ]
+    ],
+    "altSrc": {
+     "soya milk": "wdmilk20261224",
+     "soymilk": "wdmilk20261224",
+     "soybean milk": "wdmilk20261224",
+     "soy drink": "wdmilk20261224",
+     "soya drink": "wdmilk20261224",
+     "soy beverage": "wdmilk20261224"
+    }
+   },
+   "why": "Without its own entry the reader sees soybean and milk, and cannot say Yes to a vegan.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q192199 soy milk, \"beverage made from soybeans\"; subclass of plant milk (Q2640574)"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p60",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "AlmondMilk",
+    "name": "Almond milk",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "PlantIngredient",
+      "wdmilk20261224"
+     ],
+     [
+      "madeFrom",
+      "Almond",
+      "wdmilk20261224"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest",
+      "tdb20261223"
+     ]
+    ]
+   },
+   "why": "Without its own entry the reader sees almond and milk, and cannot say Yes to a vegan.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q975953 almond milk, \"plant milk manufactured from almonds\"; made from almond, water"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p61",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "OatMilk",
+    "name": "Oat milk",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "PlantIngredient",
+      "wdmilk20261224"
+     ],
+     [
+      "madeFrom",
+      "Oats",
+      "wdmilk20261224"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest",
+      "tdb20261223"
+     ]
+    ]
+   },
+   "why": "Without its own entry the reader sees oats and milk, and cannot say Yes to a vegan.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q20972637 oat milk, \"type of plant milk\"; made from oat, water"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p62",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "RiceMilk",
+    "name": "Rice milk",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "PlantIngredient",
+      "wdmilk20261224"
+     ],
+     [
+      "madeFrom",
+      "Rice2",
+      "wdmilk20261224"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest",
+      "tdb20261223"
+     ]
+    ]
+   },
+   "why": "Without its own entry the reader sees rice and milk, and cannot say Yes to a vegan.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q715187 rice milk, \"Plant milk made from rice\"; made from rice, water"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p63",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "CashewMilk",
+    "name": "Cashew milk",
+    "kind": "ingredient",
+    "alt": [
+     "cashew drink"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "PlantIngredient",
+      "wdmilk20261224"
+     ],
+     [
+      "madeFrom",
+      "Cashew",
+      "wdmilk20261224"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest",
+      "tdb20261223"
+     ]
+    ],
+    "altSrc": {
+     "cashew drink": "wdmilk20261224"
+    }
+   },
+   "why": "Without its own entry the reader sees cashew and milk, and cannot say Yes to a vegan.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q108167316 cashew drink, also cashew milk, \"plant milk made from cashew nuts\""
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p64",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "AlmondButter",
+    "name": "Almond butter",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "Almond",
+      "off20261223"
+     ]
+    ]
+   },
+   "why": "Ground almonds, filed like peanut butter. Without its own entry the reader sees almond and butter.",
+   "sources": [
+    {
+     "source": "off20261223",
+     "line": "en:almond-butter \"almond butter\", \"almond butters\" < en:almond"
+    },
+    {
+     "source": "wdmilk20261224",
+     "line": "Q4733896 almond butter, \"nut butter made from almonds\""
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p65",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "CashewButter",
+    "name": "Cashew butter",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "Cashew",
+      "wdmilk20261224"
+     ]
+    ]
+   },
+   "why": "Ground cashews, filed like peanut butter.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q17113213 cashew butter, \"nut butter made from cashews\""
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p66",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "CoconutCream",
+    "name": "Coconut cream",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "Coconut",
+      "wdmilk20261224"
+     ]
+    ]
+   },
+   "why": "The thick part of coconut milk, filed like coconut milk.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q1139302 coconut cream, \"thick coconut milk used as ingredient\"; has part coconut"
     }
    ],
    "neededBy": [],
