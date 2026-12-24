@@ -272,14 +272,15 @@ var OntoNL = (function () {
   // What a rule cannot check: an amount ("sugar above 10 g") or something missing ("product without a unit"). As the
   // name of a thing nothing is ever under it, so the rule would be saved and never apply (benchmarks#35). A name that
   // only starts with a number stays a name: "2% milk", "E920 L-cysteine".
-  var AMOUNT = /\s*(?:\b(?:more|less|greater|fewer|higher|lower|smaller|larger|bigger|shorter|longer|thicker|thinner|heavier|lighter)\s+than\b|\bat\s+(?:least|most)\b|\btoo\s+(?:much|many)\b|(?:\b(?:above|below|over|under|up\s+to|exceeding|within|between)\b|[<>≤≥=])\s*(?:[a-z]{0,2}\.?\d|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[a-z]+teen|twenty|thirty|forty|fifty|hundred|half)\b)|\b(?:with|containing)\s+\d+(?:[.,]\d+)?\s*(?:%|per\s*cent)|(?:(?<![\w.,])\d+(?:[.,]\d+)?|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[a-z]+teen|twenty|thirty|forty|fifty|hundred|half))\s*(?:(?:%|per\s*cent)(?=\s*(?:of\b|$))|(?:mg|milligrams?|mcg|µg|kg|gms?|g|grams?|oz|ounces?|lbs?|pounds?|ml|lit(?:er|re)s?|l|mm|cm|inch(?:es)?|kcal|kj|calories|ppm|servings?|(?:tea|table)?spoons?|cups?)(?![\w-]))).*$/i;
-  var MISSING = /\s*\b(?:without|missing|lacking|(?:with|has|have|having|contains?|lists?)\s+no|not\s+having|(?:do|does)(?:\s+not|n['’]t)\s+(?:have|contain|list|show|say))\b.*$/i;
-  function cannotCheck(words, ctx) {
+  var AMOUNT = /\s*(?:\b(?:more|less|[a-z]+er)\s+than\b|\bat\s+(?:least|most)\b|\btoo\s+(?:much|many)\b|\ba\s+(?:lot|little|few|pinch|bit)\s+(?:of\b)?|\b(?:excess(?:ive)?|much|(?:small|large)\s+amounts?\s+of)\b|(?:\b(?:above|below|over|under|up\s+to|to|exceeding|within|between)\b|[<>≤≥=])\s*(?:(?:[$£€₹]|rs\.?\s*|(?:grade|class)\s+)?[a-z]{0,2}\.?\d|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[a-z]+teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty|hundred|half(?:\s+an?)?|an?(?=\s+(?:grams?|ounces?|pounds?|cups?|(?:tea|table)?spoons?|servings?)\b))\b)|\b(?:with|containing)\s+\d+(?:[.,]\d+)?\s*(?:%|per\s*cent)|(?:(?<![\w.,])(?!\d{3}L\b|5G\b)\d+(?:[.,]\d+)?|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[a-z]+teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty|hundred|half(?:\s+an?)?|an?(?=\s+(?:grams?|ounces?|pounds?|cups?|(?:tea|table)?spoons?|servings?)\b)))\s*(?:(?:%|per\s*cent)(?=\s*(?:of\b|$))|(?:mg|milligrams?|mcg|µg|kg|gms?|g|grams?|oz|ounces?|lbs?|pounds?|ml|lit(?:er|re)s?|l|mm|cm|inch(?:es)?|kcal|kj|calories|ppm|servings?|(?:tea|table)?spoons?|tsps?|tbsps?|cups?)(?![\w-]))).*$/i;
+  var MISSING = /\s*\b(?:without|missing|lack(?:s|ing)?|never|(?:with|has|have|having|contains?|lists?)\s+no|not\s+having|(?:do|does|has|have)(?:\s+not|n['’]t)|not\s+(?:containing|listing|showing|stated))\b.*$/i;
+  // An example is given only for what a rule avoids: "allows butter" instead of "allows butter up to 5 g" would allow more.
+  function cannotCheck(words, ctx, eg) {
     for (var i = 0; i < words.length; i++) {
       var w = clean(words[i]), rx = ctx.kinds(w).length ? null : AMOUNT.test(w) ? AMOUNT : MISSING.test(w) ? MISSING : null;
       if (!rx) continue;
       var kind = w.replace(rx, "").replace(/(?:\s+(?:with|of|that|which|is|are|has|have|having|contain(?:s|ing)?|to|by|at))+$/i, "");
-      return "I cannot check " + (rx === AMOUNT ? "amounts" : "what is missing") + " yet: “" + w + "”. Write a kind of thing instead" + (kind ? ", for example “" + kind + "”" : "");
+      return "I cannot check " + (rx === AMOUNT ? "amounts" : "what is missing") + " yet: “" + w + "”" + (!eg ? "" : ". Write a kind of thing instead" + (kind ? ", for example “" + kind + "”" : ""));
     }
     return "";
   }
@@ -288,7 +289,8 @@ var OntoNL = (function () {
   // source: who wrote it, {kind, by, date}; it is stored once in st.sources and each new fact points to it.
   function apply(s, st, source) {
     var ctx = makeContext(st), taken = {}, out = { changes: [], created: [], ambiguous: [], shared: [], about: [] };
-    if (s.kind === "rule" || s.kind === "lensdef") out.refused = cannotCheck([].concat(s.targets || [], s.except || [], s.allow || [], s.avoid || [], (s.within || []).map(function (x) { return x.allow; }), (s.within || []).map(function (x) { return x.within; })), ctx);
+    if (s.kind === "rule" || s.kind === "lensdef") out.refused = cannotCheck((s.effect === "allow" ? [] : s.targets || []).concat(s.avoid || []), ctx, true) ||
+      cannotCheck([].concat(s.effect === "allow" ? s.targets : [], s.except || [], s.allow || [], (s.within || []).map(function (x) { return x.allow; }), (s.within || []).map(function (x) { return x.within; })), ctx);
     if (out.refused) return out;
     var sid = null;
     if (source) {
@@ -381,6 +383,7 @@ var OntoNL = (function () {
       s.targets.forEach(function (t) {
         var tid = page(t);
         if (!tid) return;
+        if (s.effect !== "allow") tid = kindOf(tid, byId); // "pork" is Pork (kind), so bacon is covered too
         out.about.push([tid, !!s.anyForm]);
         if (s.effect === "allow") { L.allows = L.allows || []; if (L.allows.indexOf(tid) < 0) L.allows.push(tid); out.changes.push([L.id, "allows", tid]); return; }
         if (L.rules.some(function (r) { return r.effect === s.effect && r.target === tid && !r.with && !!r.anyForm === !!s.anyForm && (r.except || []).join() === exc.join(); })) return;
