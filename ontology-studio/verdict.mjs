@@ -45,10 +45,13 @@ export function ask(st, lensName, names, said = new Map()) { // said: each step,
     return rule(r);
   };
   // each fact on the way to something inside: "rice, garlic bread" contains garlic bread, garlic bread contains butter
-  const inside = (id, x, rel = "contains", seen = [id]) => {
-    const has = (r, y) => byId[id].facts.some((f) => f[0] === r && f[1] === y), by = has(rel, x) ? null : byId[id].facts.filter((f) => f[0] === "contains").map((f) => f[1]).find((m) => !seen.includes(m) && ((F[rel] || {})[m] || []).includes(x));
-    return by ? [...inside(id, by), ...inside(by, x, rel, [...seen, by])] : [from(`${nameOf(id)} ${rel === "contains" ? "contains" : "may contain"} ${nameOf(x)}`, id, rel, x)];
+  const has = (id, rel, x) => from(`${nameOf(id)} ${rel === "contains" ? "contains" : "may contain"} ${nameOf(x)}`, id, rel, x);
+  const way = (id, x, rel, seen) => { // from fact to fact; two things can contain each other
+    if (byId[id].facts.some((f) => f[0] === rel && f[1] === x)) return [has(id, rel, x)];
+    seen.push(id);
+    for (const [r, m] of byId[id].facts) if (r === "contains" && !seen.includes(m) && ((F[rel] || {})[m] || []).includes(x)) { const rest = way(m, x, rel, seen); if (rest) return [has(id, "contains", m), ...rest]; }
   };
+  const inside = (id, x, rel = "contains") => way(id, x, rel, []) || [has(id, rel, x)];
   const because = (d) => `a ${nameOf(d.genus)} that ${Core.REL[d.prop]} ${nameOf(d.value)}`;
   // the rules that gave this verdict: a No does not also cite a "careful with" rule
   const gave = (v) => v.rules.filter((r) => (r.effect === "caution") === (v.verdict === "caution"));
@@ -63,7 +66,7 @@ export function ask(st, lensName, names, said = new Map()) { // said: each step,
 
   const one = (id) => {
     const under = members(id), v = V.of(id, L);
-    if (under.length && !(byId[id].def && v.verdict !== "suitable")) { // a definition whose own facts do not say yes answers itself
+    if (under.length && !((byId[id].def && byId[id].facts.some((f) => f[0] === byId[id].def.prop && f[1] === byId[id].def.value)) && v.verdict !== "suitable")) { // a definition whose own facts do not say yes answers itself
       const all = under.map((x) => V.of(x, L)), first = all[0].verdict, same = all.every((x) => x.verdict === first) && (first === "caution" || !v.unknownContents), count = (k) => all.filter((x) => x.verdict === k).length;
       return { verdict: same ? first : "caution", steps: same ? [...new Set(all.flatMap(decided).map(ruled))] : [], sources: same ? all.flatMap(sources) : [],
         why: `${nameOf(id)} is a group of ${under.length}: ${count("not_suitable")} not suitable, ${count("caution")} check first, ${count("suitable")} suitable${v.unknownContents && !same ? ". " + Core.settle(s, v, id, L)[0] : ""}` };
