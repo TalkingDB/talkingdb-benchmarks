@@ -1264,11 +1264,12 @@ var OntoNL = (function () {
   var POINTER = /(\bfor\s+allergens?\b(?:(?!\bcontains\b|\bi?ngr)[^.:]){0,120}?)?\bsee\s+(?:(?:the|ingredients?|allergens?|underlined|highlighted|bold|text|type|in|above|below|capitals|list|front|back|base|side|lid|cap|of|pack|packaging)\b[\s*]*)+|\b(?:allergens?|ingredients?)\s+(?:are\s+)?(?:(?:highlighted|listed|shown|printed|marked|underlined)\s+)?in\s+(?:bold|capitals|descending\s+order)\b(?:\s+(?:type|text|are\s+allergens))*(?!\s*\)?\s*:)|\bno\s+(?:known\s+)?allergens?\b(?:\s+present)?|\bdoes\s+not\s+contain\s+any(?:\s+of\s+the)?(?:\s+\d+)?(?:\s+(?:major|known|common))?\s+allergens?\b/gi;
   // "Gluten free", "No added sugar", "Free from milk, egg and nuts": the name in it is what is not there
   var WORD = "(?!(?:but|and|or|nor|contains?|may|might|made|with|see|produced|processed)\\b)\\p{L}+", SOME = "(?:(?:any|of|the(?:\\s+\\d+)?|added|artificial|major|known)\\s+)*", NAME = WORD + "(?:[ \\t]+" + WORD + "){0,2}";
-  // 0% and zero before one of these speak of the fat in it; "0% dairy" does say there is none
-  var DAIRY = "(?:milk|yogh?o?urt|dahi|curds?|cheese|quark|kefir|skyr|lassi|chaas|buttermilk|paneer|butter|cream|cr[e\u00e8]me|fromage|ghee|labneh|ricotta|raita|shrikhand|custard)";
-  var ABSENT = new RegExp("(?<!\\p{L})(?!(?:and|n?or|with)\\b)(?!(?<=(?<!\\b100\\s*)%\\s*)(?!(?:fat|sugar|salt|caffeine|alcohol)\\b)\\p{L}+[ -]free)(?:(?:trans|saturated)\\s+fat|\\p{L}+)[ -]free\\b(?!\\s+(?:from|of)\\b)|(?<!\\bnot\\s+)\\b(?:(?:free\\s+(?:from|of)|(?:does|do)\\s+not\\s+contain)\\s*:?\\s+" + SOME + NAME + "(?:\\s*,\\s*" + NAME + ")*(?:\\s*,?\\s*(?:and|or|nor|&)\\s+" + NAME + ")?" +
+  // 0% and zero say there is none only of what a label counts that way; "0% yoghurts" speaks of the fat in them
+  var NONE = "(?!(?:soya?|(?:pea)?nut)[ -]+milk\\b)(?:(?:trans|saturated)\\s+fats?|fats?|sugars?|salt|sodium|cholesterol|caffeine|alcohol|gluten|lactose|dairy|eggs?|(?:pea|tree\\s+)?nuts?|soya?|wheat|maida|fish|meat|gelatine?|palm\\s+oil|preservatives?|colou?rs?|flavou?rs?|additives?|msg|onions?|garlic)\\b";
+  var ABSENT = new RegExp("(?<!\\p{L})(?!(?:and|n?or|with)\\b)(?:(?:trans|saturated)\\s+fat|\\p{L}+)[ -]free\\b(?!\\s+(?:from|of)\\b)|(?<!\\bnot\\s+)\\b(?:(?:free\\s+(?:from|of)|(?:does|do)\\s+not\\s+contain)\\s*:?\\s+" + SOME + NAME + "(?:\\s*,\\s*" + NAME + ")*(?:\\s*,?\\s*(?:and|or|nor|&)\\s+" + NAME + ")?" +
     "|no\\s+(?!longer\\b)" + SOME + NAME + "(?:\\s*,\\s*" + NAME + ")+\\s*,?\\s*n?or\\s+" + NAME +
-    "|(?!(?<=:\\s*)no\\s*\\n)(?:no(?!\\s+longer\\b)|without|contains\\s+no|(?:zero|(?<!(?<![\\p{L}\\d])\\d+\\s?[.,·]\\s?)0\\s*%)(?!(?:[\\s-]+\\p{L}+){0,2}?[\\s-]+" + DAIRY + "\\b)|non)[\\s-]+" + SOME + WORD + "(?:\\s+or\\s+" + WORD + ")*)", "giu");
+    "|(?!(?<=:\\s*)no\\s*\\n)(?:no(?!\\s+longer\\b)|without|contains\\s+no|non)[\\s-]+" + SOME + WORD + "(?:\\s+or\\s+" + WORD + ")*" +
+    "|(?:zero|(?<!(?<![\\p{L}\\d])\\d+\\s?[.,·]\\s?)0\\s*%)[\\s-]+" + SOME + NONE + "(?:\\s+or\\s+" + WORD + ")*)", "giu");
   var LISTED = new RegExp("^((?:free\\s+(?:from|of)|(?:does|do)\\s+not\\s+contain|no)\\s*:?\\s+" + SOME + ")([^]*)$", "iu");
   // Blanks what a text says is not in it. In a list, a later part only when it is a name we know, so "free from gluten,
   // includes milk" keeps the milk; after other names ("contains: wheat, free from nuts, milk") only the first part.
@@ -1280,7 +1281,9 @@ var OntoNL = (function () {
       var at = arguments[arguments.length - 2], from = Math.max(t.lastIndexOf(",", at), t.lastIndexOf(":", at), t.lastIndexOf("\n", at)) + 1;
       from += /^(?:[^]*\s(?:and|or|&)\s)?/i.exec(t.slice(from, at))[0].length;
       if (ctx.senses(clean(t.slice(from, from + 200).split(/[,;\n]|\s+and\s+/i, 1)[0])).length) return m;
-      if (/\b(?:not|never|no\s+(?:longer|more))\s+$/i.test(t.slice(0, at))) return m; // "no longer milk free"
+      if (/\b(?:not|never|no\s+(?:longer|more)|almost|nearly|virtually|practically|mostly)\s+$/i.test(t.slice(0, at))) return m; // "no longer milk free"
+      // "99% milk free" and "99% free from milk" have some in them; "99% fat free" is about the fat
+      if (/\bfree\b/i.test(m) && !/^(?:free\s+(?:from|of)\s+)?(?:(?:trans|saturated)\s+)?(?:fat|sugar|salt|caffeine|alcohol)(?:[ -]free)?$/i.test(m) && /(?<!(?<![\d.,·])100(?:[.,·]0+)?\s*)(?:%|\bper\s?cent)[\s(]*$/i.test(t.slice(0, at))) return m;
       // "Nuts: No Milk", and a table with "No" on a line of its own, do not say which of the two they speak of
       var wraps = /^(?:no|zero|non|0\s*%)[^\S\n]*\n/i.test(m);
       if (/^without[^\S\n]*\n/i.test(m) && /[:\u2013\u2014-][^\S\n]*$/.test(t.slice(0, at))) return m;
