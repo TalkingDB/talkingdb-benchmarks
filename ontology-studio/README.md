@@ -88,7 +88,7 @@ You need Node 18 or later. Step 3 runs eyeling on the published ontology and pri
 | is also called | another name, used to read labels |
 | is a ... that ... (a definition) | a genus plus a differentia: "anantkay is a vegetable that grows underground" collects every match by itself |
 
-Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies root vegetables"), "Vegan is careful with Additive of unstated origin", "Jain diet allows ghee", with "except", "in any form" and "together with" (Strict Jain is careful with a pulse together with curd, the dwidal rule). Changing a rule shows how many published verdicts it moves. A rule with an amount ("avoids sugar above 10 g") or about something missing ("product without a unit") is refused, because the reasoner cannot check it.
+Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies root vegetables"), "Vegan is careful with Additive of unstated origin", "Jain diet allows ghee", with "except", "in any form" and "together with" (Strict Jain is careful with a pulse together with curd, the dwidal rule). Changing a rule shows how many published verdicts it moves. A rule with an amount ("avoids sugar above 10 g") or about something missing ("product without a unit") is refused, because the reasoner cannot check it. A diet typed as a question ("I do not eat peanuts because I am allergic") is not offered for use while it holds a word the ontology does not know, because the rule would cover nothing.
 
 ## Files
 
@@ -106,6 +106,7 @@ Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies
 | [imports.mjs](imports.mjs), [imports/](imports) | Proposed imports from the INS and EU additive lists and the Open Food Facts taxonomies, kept apart until accepted; [imports/REVIEW.md](imports/REVIEW.md) lists each with its sources |
 | [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | Who the page is for, and the design system it follows |
 | [check_ontology.mjs](check_ontology.mjs) | The headless check behind `npm test` |
+| [page.mjs](page.mjs) | Runs the page's own script outside a browser, so the check can read its answers |
 | [multi_hop.mjs](multi_hop.mjs) | Counts the facts in each verdict's shortest chain (`npm run multi-hop`) |
 | [results/multi_hop.json](results/multi_hop.json) | Its output: the summary, and every verdict with its chain |
 | [images](images) | The screenshots and the chart above, taken from onto.talkingdb.io on 4 December 2026 |
