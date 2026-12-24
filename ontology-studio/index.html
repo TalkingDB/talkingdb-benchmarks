@@ -92,6 +92,7 @@ table.lenses caption{text-align:left;font-family:var(--head);font-weight:600;pad
 table.lenses th,table.lenses td{text-align:left;padding:.5rem var(--s2) .5rem 0;border-top:1px solid var(--rule);vertical-align:top}
 table.lenses th{font-weight:400;width:50%}
 table.lenses td.w{font-weight:600;white-space:nowrap}
+table.lenses.each th{width:22%}
 details table.lenses{margin-top:0}
 ul.plain{list-style:none;padding:0;margin:var(--s2) 0 0}
 ul.plain li{padding:.5rem 0;border-top:1px solid var(--rule)}
@@ -395,7 +396,8 @@ var OntoCore = (function () {
       // answer, otherwise check first and ask which one
       if (p && p.oneOf && p.oneOf.length) {
         var vs = p.oneOf.map(function (x) { return own(x, L); });
-        if (vs.every(function (x) { return x.verdict === vs[0].verdict; })) return Object.assign({}, vs[0], { oneOf: p.oneOf });
+        // a sense with a reason speaks before one with only the general caveat
+        if (vs.every(function (x) { return x.verdict === vs[0].verdict; })) return Object.assign({}, vs.filter(function (x) { return !x.noRule; })[0] || vs[0], { oneOf: p.oneOf });
         return { verdict: "caution", rules: [], open: [], may: [], mayItems: [], mayUnknown: [], unknown: false, unknownOrigin: false, ambiguous: p.oneOf };
       }
       var av = hits.filter(function (r) { return r.effect === "avoid"; });
@@ -412,7 +414,7 @@ var OntoCore = (function () {
         var yr = one(y, L), yv = yr.verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
         if (e) res.excepted.push({ item: y, exception: e, was: yv, may: true });
         // a trace that is check first only because no rule applies (tsa#65) adds no reason of its own
-        return yv !== "suitable" && !e && !(yr.noRule && yv === "caution" && !yr.via.length);
+        return yv !== "suitable" && !e && !caveat(yr);
       });
       var composite = p && p.facts.some(function (f) { return f[0] === "contains" || f[0] === "mayContain"; });
       var known = get("under", pid).some(function (c) { return c !== pid; }) || composite;
@@ -488,12 +490,15 @@ var OntoCore = (function () {
     return { checked: n, misses: miss };
   }
 
+  // check first only because no rule applies: a general caveat, not a reason (tsa#65)
+  function caveat(v) { return !!v.noRule && v.verdict === "caution" && !v.via.length; }
+
   // Several lenses at once ("a Jain and nut free person"): the strictest verdict wins, and the answer names the lens
-  // or lenses that gave it.
+  // or lenses that gave it. A lens with only the general caveat found nothing, so it decides nothing (benchmarks#32).
   function compose(V, id, lenses) {
-    var by = lenses.map(function (L) { return { lens: L.id, short: L.short, v: V.of(id, L) }; });
+    var by = lenses.map(function (L) { var v = V.of(id, L); return { lens: L.id, short: L.short, v: v, caveat: caveat(v) }; });
     var top = by.reduce(function (w, x) { return worst(w, x.v.verdict); }, "suitable");
-    return { verdict: top, by: by, decided: top === "suitable" ? [] : by.filter(function (x) { return x.v.verdict === top; }).map(function (x) { return x.lens; }) };
+    return { verdict: top, by: by, decided: top === "suitable" ? [] : by.filter(function (x) { return x.v.verdict === top && !x.caveat; }).map(function (x) { return x.lens; }) };
   }
 
   // What would settle a check first: one plain sentence per open question, for the page and for what it contains.
@@ -1440,6 +1445,7 @@ function reasons(res, pid, L, v, depth) {
       : `It contains ${link(x, null, res)}, and ${alsoEats(L)} ${link(a, null, res)}${a === x ? '' : `, which ${link(x, null, res)} is a type of`}.`) + (excOf(L, a) ? ` <span class="muted">Exception ${excProv(excOf(L, a))}.</span>` : '')));
   v.rules.slice(0, 2).forEach(r => { const c = chainText(res, pid, r); out.push(cap((c ? c + '. ' : '') + ruleSentence(L, r, res, true) + '.')); });
   if (v.rules.length > 2) out.push(`${v.rules.length - 2} more rule${v.rules.length > 3 ? 's' : ''} of this lens agree.`);
+  if (v.ambiguous) out.push(`“${esc(nameOf(pid, res))}” can mean ${v.ambiguous.map(x => link(x, null, res)).join(' or ')}, and they get different answers for ${esc(L.short)}.`);
   if (v.unknown) out.push(`Nothing is written about what ${link(pid, null, res)} is, so it cannot be called suitable.`);
   if (v.unknownContents) out.push(`We have no ingredients on record for ${link(pid, null, res)}. Read the label.`);
   if (v.unknownOrigin) out.push(`How ${link(pid, null, res)} is obtained is not known, and ${esc(L.short)} decides by how food is obtained.`);
@@ -1612,10 +1618,9 @@ function unknownThing(text, blocked) {
 // a question for one lens or several: "Can a Jain eat X?", "Can a Jain and nut free person eat X?", "Can I eat X?"
 const low = t => t.split(' ').map(w => w === 'Jain' ? w : w.toLowerCase()).join(' ');
 const whoAsks = lenses => lenses.length > 1 ? 'a ' + lenses.map(L => low(L.short)).join(' and ') + ' person' : asker(lenses[0]);
-const questionFor = (lenses, thing) => `Can ${whoAsks(lenses)} eat ${thing.replace(/\s*\([^)]*\)/g, '').toLowerCase()}?`;
-function settleHtml(res, pid, L, v) {
-  if (v.verdict !== 'caution') return '';
-  const s = OntoCore.settle(res.s, v, pid, L);
+const questionFor = (lenses, thing, whole) => `Can ${whoAsks(lenses)} eat ${(whole ? thing : thing.replace(/\s*\([^)]*\)/g, '')).toLowerCase()}?`;
+function settleHtml(res, pid, asked) {
+  const s = [...new Set(asked.filter(x => x.v.verdict === 'caution').flatMap(x => OntoCore.settle(res.s, x.v, pid, x.L)))];
   return s.length ? `<div class="settle"><h2>What would settle it</h2><ul class="plain">${s.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
 }
 // rows for every lens but the ones asked; an EU allergen lens that says yes is counted, not listed
@@ -1711,41 +1716,43 @@ function answerDiet(pq) {
   } else if (made) res = pid && isGroup(R, pid) ? runReasoner(null, [made]) : runReasoner(null, [made], pid ? [pid] : th.ambiguous);
   if (th.ambiguous) {
     const vs = th.ambiguous.map(x => ({x, v: OntoCore.compose(res.V, x, lenses)}));
-    if (!vs.every(o => o.v.verdict === vs[0].v.verdict))
+    // the senses can also differ for one lens only, while the strictest answer is the same: ask, unless it is No either way
+    // ("butters" is Butter (kind) or its member Butter: nothing to choose between)
+    const nested = th.ambiguous.some(x => ((res.F.under || {})[x] || []).some(y => y !== x && th.ambiguous.includes(y)));
+    const differ = vs.some(o => o.v.by.some((x, i) => x.v.verdict !== vs[0].v.by[i].v.verdict)), each = o => lenses.length > 1 ? ` <span class="muted">${o.v.by.map(x => `${esc(x.short)} ${WORD_SHORT[x.v.verdict]}`).join(', ')}</span>` : '';
+    if (!vs.every(o => o.v.verdict === vs[0].v.verdict) || (differ && !nested && vs[0].v.verdict === 'caution'))
       return `<p class="word v-caution">Check first.</p><p class="said">“${esc(th.word)}” can mean ${vs.map(o => link(o.x)).join(' or ')}, and they get different answers. Which one did you mean?</p>
-        <div class="why">${vs.map(o => `<p>${qlink(questionFor(lenses, nameOf(o.x)))} <strong class="v-${o.v.verdict}">${WORD_SHORT[o.v.verdict]}</strong></p>`).join('')}</div>`;
+        <div class="why">${vs.map(o => `<p>${qlink(questionFor(lenses, nameOf(o.x), nested))} <strong class="v-${o.v.verdict}">${WORD_SHORT[o.v.verdict]}</strong>${each(o)}</p>`).join('')}</div>`;
     pid = th.ambiguous.find(x => !isGroup(R, x)) || th.ambiguous[0]; name = nameOf(pid);
-    twoSenses = `<p class="muted">“${esc(th.word)}” can mean ${th.ambiguous.map(x => link(x)).join(' or ')}. Both get the same answer, so the steps below follow ${esc(name)}.</p>`;
+    twoSenses = `<p class="muted">“${esc(th.word)}” can mean ${th.ambiguous.map(x => link(x)).join(' or ')}. ${th.ambiguous.length > 2 ? 'All' : 'Both'} get the same answer${differ ? ' overall, though not from every lens' : ''}, so the steps below follow ${esc(name)}.</p>`;
   }
-  let composed = '';
-  if (lenses.length > 1) {
-    const co = OntoCore.compose(res.V, pid, lenses);
-    L = lensOf(co.decided[0]) || L;
-    composed = `<table class="lenses"><caption>${co.decided.length ? esc(co.decided.map(x => lensOf(x).short).join(' and ')) + ' decides' : 'Every lens agrees'}</caption>${co.by.map(x => `<tr><th scope="row">${esc(lensOf(x.lens).name)}</th><td class="w v-${x.v.verdict}">${WORD_SHORT[x.v.verdict]}</td><td></td></tr>`).join('')}</table>`;
-  }
+  // what each lens asked found: one row per lens when there are several (benchmarks#32)
+  const co = OntoCore.compose(res.V, pid, lenses), top = co.verdict, many = lenses.length > 1;
+  const asked = co.by.map((x, i) => ({L: lenses[i], v: x.v, caveat: x.caveat}));
+  const why = x => { const r = reasons(res, pid, x.L, x.v); return many && x.caveat ? [...r, `General caveat: I found nothing ${r.length ? 'else ' : ''}against ${link(pid, null, res)}, and I cannot prove it is safe.`] : r.length ? r : [`No rule of this lens applies${x.L.rulings ? ', and every way it is obtained is allowed' : ''}.`]; };
+  L = lensOf(co.decided[0]) || L;
+  const composed = many ? `<table class="lenses each"><caption>${co.decided.length ? esc(co.decided.map(x => lensOf(x).short).join(' and ')) + (co.decided.length > 1 ? ' decide' : ' decides') : top === 'suitable' ? 'Every lens agrees' : 'No rule decides'}</caption>${asked.map(x => `<tr><th scope="row">${esc(x.L.name)}</th><td class="w v-${x.v.verdict}">${WORD_SHORT[x.v.verdict]}</td><td>${why(x).join(' ')}</td></tr>`).join('')}</table>` : '';
   lastFocus = {id: th.id || null, lens: made ? made.base : L.id};
   const person = lenses.length > 1 ? whoAsks(lenses) : L.person;
   const read = madeRead + dishRead + `<p class="readas">I read this as: can ${esc(person)} eat ${th.pasted ? 'this label' : th.label ? th.items.map(x => esc(x.text)).join(', ') : esc((th.word || name).toLowerCase())}?</p>`;
   if (isGroup(res, pid)) {
     const members = (res.rev[pid] || []).filter(x => res.byId[x] && ['ingredient', 'page', 'product'].includes(res.byId[x].kind));
     const by = {not_suitable: [], caution: [], suitable: []};
-    members.forEach(x => by[res.V.of(x, L).verdict].push(x));
+    members.forEach(x => by[OntoCore.compose(res.V, x, lenses).verdict].push(x));
     const kinds = ['not_suitable', 'caution', 'suitable'].filter(k => by[k].length);
     const head = kinds.length === 1
-      ? `<p class="word v-${kinds[0]}">${WORD[kinds[0]]}</p><p class="said">${esc(name)} is a group of ${members.length} things, and every one gets the same answer for ${esc(L.person)}.</p>`
-      : `<p class="word">It depends.</p><p class="said">${esc(name)} is a group of ${members.length} things, and they get different answers for ${esc(L.person)}.</p>`;
+      ? `<p class="word v-${kinds[0]}">${WORD[kinds[0]]}</p><p class="said">${esc(name)} is a group of ${members.length} things, and every one gets the same answer for ${esc(person)}.</p>`
+      : `<p class="word">It depends.</p><p class="said">${esc(name)} is a group of ${members.length} things, and they get different answers for ${esc(person)}.</p>`;
     return read + head + `
       <div class="why">${['not_suitable', 'caution', 'suitable'].filter(k => by[k].length).map(k => `<p><strong class="v-${k}">${WORD_SHORT[k]}</strong> for ${by[k].slice(0, 12).map(x => link(x)).join(', ')}${by[k].length > 12 ? ` and ${by[k].length - 12} more` : ''}.</p>`).join('')}</div>`;
   }
-  const v = res.V.of(pid, L), top = lenses.length > 1 ? OntoCore.compose(res.V, pid, lenses).verdict : v.verdict;
-  const why = reasons(res, pid, L, v);
   const thing = th.pasted ? 'this label' : th.label ? th.items.map(x => x.text).join(', ') : name;
   const others = lensRows(res, pid, lenses.map(x => x.id), thing);
-  return read + `<p class="word v-${top}">${WORD[top]}</p><p class="said">${esc(lenses.length > 1 ? {not_suitable: `${name} is not for ${person}.`, suitable: `${name} is fine for ${person}.`, caution: `${name} needs a check for ${person}.`}[top] : said(L, name, v.verdict))}</p>
-    ${twoSenses}${composed}${settleHtml(res, pid, L, v)}${th.label ? labelTree(th.label) : ''}
-    <div class="why">${why.length ? why.map(w => `<p>${w}</p>`).join('') : `<p>No rule of this lens applies${L.rulings ? ', and every way it is obtained is allowed' : ''}.</p>`}</div>
-    ${srcLinks(sourcesOf(v))}
-    ${stepsHtml(stepsFor(res, pid, L, v), 'Show the steps the reasoner took')}
+  return read + `<p class="word v-${top}">${WORD[top]}</p><p class="said">${esc(lenses.length > 1 ? {not_suitable: `${name} is not for ${person}.`, suitable: `${name} is fine for ${person}.`, caution: `${name} needs a check for ${person}.`}[top] : said(L, name, top))}</p>
+    ${twoSenses}${composed}${top === 'caution' ? settleHtml(res, pid, asked) : ''}${th.label ? labelTree(th.label) : ''}
+    ${many ? '' : `<div class="why">${why(asked[0]).map(w => `<p>${w}</p>`).join('')}</div>`}
+    ${srcLinks([...new Set(asked.flatMap(x => sourcesOf(x.v)))])}
+    ${stepsHtml(asked.flatMap(x => stepsFor(res, pid, x.L, x.v)).filter((x, i, all) => all.findIndex(y => y.text === x.text && y.n3 === x.n3) === i), 'Show the steps the reasoner took')}
     ${others ? `<details class="others"><summary>The same question for the other lenses</summary><table class="lenses">${others}</table></details>` : ''}`;
 }
 function answerIsa(pq) {
