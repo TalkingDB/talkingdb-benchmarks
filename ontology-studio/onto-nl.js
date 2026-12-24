@@ -175,6 +175,8 @@ var OntoNL = (function () {
     var t = clean(q).replace(/^(?:please|tell me|i want to know|do you know)\s+/i, "");
     var low = t.toLowerCase();
     var lensOf = function (s) { var L = lensSubject(s, ctx); return L.id; };
+    // "Is honey never vegan?", "Is honey forbidden for a vegan?": our Yes or No would answer the opposite question
+    if (/^(?:is|are)\b/i.test(t) && /\b(?:not|never|hardly|unsuitable|forbidden|banned|prohibited|avoided|bad|false|anything\s+but|off[\s-]limits)\b|n['’]t\b/i.test(t)) return { kind: "unknown" };
     // "a Jain and nut free person" is two lenses; "I" is your own lens, if you wrote one
     var lensesOf = function (s) {
       var k = key(s);
@@ -215,7 +217,7 @@ var OntoNL = (function () {
       return { kind: "diet", lens: lensOf(m[2]), thing: thing(m[1]) };
     // "Is oat flour vegan?", "Is ghee strict Jain?": a lens name ends it, the longest first, and the words before it are the
     // food. A split that leaves a food the ontology knows comes first: "Is vitamin A vegan?" asks about vitamin A.
-    if ((m = /^(?:is|are)\s+(?:an?\s+)?(.+)$/i.exec(t)) && !/\snot\s/i.test(m[1])) {
+    if ((m = /^(?:is|are)\s+(?:an?\s+)?(.+)$/i.exec(t))) {
       for (var w = m[1].split(/\s+/), hit = null, n = Math.min(3, w.length - 1); n > 0; n--) {
         var food = w.slice(0, -n).join(" "), last = lensOf(w.slice(-n).join(" ")), known = last && ctx.senses(food).length;
         if (known || (last && !hit && !/\s(?:a|an)\s/i.test(food))) hit = { kind: "diet", lens: last, thing: thing(food) };
