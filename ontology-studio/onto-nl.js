@@ -380,11 +380,96 @@ var OntoNL = (function () {
     var one = k.replace(/(salt|gas|agent|starch|regulator|enhancer)(?:e?s)$/, "$1").replace(/(?:ies)$/, "y").replace(/([^s])s$/, "$1");
     return ROLES.indexOf(k) >= 0 ? k : ROLES.indexOf(one) >= 0 ? one : null;
   }
+  // "Permitted natural colours", "Thickeners & stabilisers": the name only says what the additive is for
+  function onlyFunction(s) {
+    return String(s).split(/\s*(?:&|\/|\band\b)\s*/i).every(function (x) {
+      x = x.replace(/^(?:(?:contains|permitted|natural|nature[ -]identical|artificial|synthetic|added|edible|food|class\s+\w+)\s+)+/i, "");
+      return roleOf(x) || /^(?:leavening agents?|dough conditioners?|(?:flour )?improvers?|(?:food )?additives?)$/i.test(x);
+    });
+  }
   var HEADING = /(?:^|\n)[ \t]*i?ngr[eé]d[il]ents?\b[ \t]*[:.\-]?/i;
-  var STOP = /\b(?:contains\s*:|may\s+(?:also\s+)?contain|allergen|allergy\s+advice|nutrition(?:al)?\s+(?:information|info|facts?|values?|declaration)|best\s+before|use\s+by|expiry|manufactured\s+(?:by|for|in)|mfd\b|marketed\s+by|packed\s+by|storage|store\s+(?:in|at)|net\s+(?:wt|weight|qty|quantity)|directions|how\s+to\s+use|fssai|customer\s+care)/i;
+  var PLACE = "(?:facilit(?:y|ies)|factor(?:y|ies)|plant|unit|equipment|premises|machinery|environment|kitchen|bakery|lines?|site)\\b";
+  var STOP = new RegExp("(?<![(\\[{]\\s?)\\b(?:made|produced|packe?d|packaged|processed|prepared|manufactured)\\s+(?:in|on|at)\\s+[^.,;()]{0,60}?\\b" + PLACE +
+    "|\\b(?:contains\\s*:|(?:may|might|could|can)\\s+(?:also\\s+)?contain|allergen|allergy\\s+advice|nutrition(?:al)?\\s+(?:information|info|facts?|values?|declaration)|best\\s+before|use\\s+by|expiry|manufactured\\s+(?:by|for|in)|mfd\\b|marketed\\s+by|packed\\s+by|storage|store\\s+(?:in|at)|net\\s+(?:wt|weight|qty|quantity)|directions|how\\s+to\\s+use|fssai|customer\\s+care)", "i");
+  // "Free from: milk, egg" ends a list after a period, or on a line of its own. "oats\nfree from gluten, milk powder" goes on
+  var FREE = /(?<=\.\s{0,3})[Ff](?:ree|REE)\s+(?:from|of|From|Of|FROM|OF)\b|(?<=\n\s{0,3})(?:F(?:ree|REE)\s+(?:from|of|From|Of|FROM|OF)\b|free\s+(?:from|of)\s*:)/;
+  // no colon and more names behind it: are they absent too, or the next items?
+  var TWO_WAYS = /^free\s+(?:from|of)\b(?!\s*:)[^]*[,;•·●]/i;
   var CONTAINS_SENTENCE = /(?:^|\n|\.\s+)\s*contains\b(?!\s*(?:less|\d|one|two|:))/i;
   var END_PERIOD = /(?<!\d)\.(?=[ \t]*(?:\n|$|\*))/;
-  var ALLERGEN = /\b(?:contains\s*:|may\s+(?:also\s+)?contain)[^.]{1,200}\.?|(?:^|(?<=\n)|(?<=\.\s))contains\b(?!\s*(?:less|\d))[^.]{1,200}\.?/gi;
+  // what an allergen statement starts with; its list runs to the period or to the next thing a label says
+  var MAY = "(?:may|might|could|can)\\s+(?:also\\s+)?contain\\b", ALLERGEN = new RegExp("(?:\\ballerg(?:ens?|y|ies|enic\\s+ingredients?)(?:\\s+(?:information|info|advice|warning|statement|declaration|notice|present|contained))?(?:\\s*\\(?\\s*in\\s+bold\\)?)?\\s*[:!\\n(–—-]\\s*(?!free\\b)(?:contains\\b|" + MAY + ")?" +
+    "|(?:^|(?<=\\n)|(?<=\\.\\s))allergens\\s+(?!are\\b|in\\b|is\\b|may\\b|can\\b|see\\b|listed\\b|shown\\b|highlighted\\b)|\\bcontains\\s*:|\\b" + MAY +
+    "|(?:^|(?<=\\n)|(?<=\\.\\s))contains\\b(?!\\s*(?:less|no\\b|\\d|one|two)))\\s*:?\\s*(?:(?:the\\s+following\\s+)?allergens?\\s*[:(]\\s*)?(?:traces?\\s+of\\s*:?\\s*)?", "gi");
+  // "For allergens, see ingredients in bold" points at the list and names nothing
+  var POINTER = /(\bfor\s+allergens?\b(?:(?!\bcontains\b|\bi?ngr)[^.:]){0,120}?)?\bsee\s+(?:(?:the|ingredients?|allergens?|underlined|highlighted|bold|text|type|in|above|below|capitals|list|front|back|base|side|lid|cap|of|pack|packaging)\b[\s*]*)+|\b(?:allergens?|ingredients?)\s+(?:are\s+)?(?:(?:highlighted|listed|shown|printed|marked|underlined)\s+)?in\s+(?:bold|capitals|descending\s+order)\b(?:\s+(?:type|text|are\s+allergens))*(?!\s*\)?\s*:)|\bno\s+(?:known\s+)?allergens?\b(?:\s+present)?|\bdoes\s+not\s+contain\s+any(?:\s+of\s+the)?(?:\s+\d+)?(?:\s+(?:major|known|common))?\s+allergens?\b/gi;
+  // "Gluten free", "No added sugar", "Free from milk, egg and nuts": the name in it is what is not there
+  var WORD = "(?!(?:but|and|or|nor|contains?|may|might|made|with|see|produced|processed)\\b)\\p{L}+", SOME = "(?:(?:any|of|the(?:\\s+\\d+)?|added|artificial|major|known)\\s+)*", NAME = WORD + "(?:[ \\t]+" + WORD + "){0,2}";
+  // 0% and zero say there is none only of what a label counts that way; "0% yoghurts" speaks of the fat in them. A food has
+  // to be the whole name: "0% soya yoghurt" and "0% peanut butter" are foods, and so is the milk of "0% fat-free milk".
+  // A line break ends the name, unless a word follows that such names end with ("0% soya", then "yoghurt")
+  var NONE = "(?:(?:(?:trans|saturated)\\s+fats?|fats?|sugars?|salt|sodium|cholesterol|caffeine|alcohol|gluten|lactose|palm\\s+oil|preservatives?|colou?rs?|flavou?rs?|additives?|msg)\\b(?![ \\t-]*free\\b)" +
+    "|(?:dairy|eggs?|(?:pea|tree\\s+)?nuts?|soya?|wheat|maida|fish|meat|pork|honey|gelatine?|onions?|garlic)\\b(?!(?:[^\\S\\n]|-)+(?!(?:and|n?or)\\b)\\p{L})(?![\\s-]+(?:milk|yogh?o?urt|dahi|curds?|paneer|butter|cream|cheese|noodles?|pasta|sauce|oil|flour|powder|paste|protein|lecithin|chunks|bread|mayo(?:nnaise)?)\\b(?![ -]free\\b)))";
+  var ABSENT = new RegExp("(?<!\\p{L})(?!(?:and|n?or|with)\\b)(?:(?:trans|saturated)\\s+fat|\\p{L}+)[ -]free\\b(?!\\s+(?:from|of)\\b)|(?<!\\bnot\\s+)\\b(?:(?:free\\s+(?:from|of)|(?:does|do)\\s+not\\s+contain)\\s*:?\\s+" + SOME + NAME + "(?:\\s*,\\s*" + NAME + ")*(?:\\s*,?\\s*(?:and|or|nor|&)\\s+" + NAME + ")?" +
+    "|no\\s+(?!longer\\b)" + SOME + NAME + "(?:\\s*,\\s*" + NAME + ")+\\s*,?\\s*n?or\\s+" + NAME +
+    "|(?!(?<=:\\s*)no\\s*\\n)(?:no(?!\\s+longer\\b)|without|contains\\s+no|non)[\\s-]+" + SOME + WORD + "(?:\\s+or\\s+" + WORD + ")*" +
+    "|(?:zero|(?<!(?<![\\p{L}\\d])\\d+\\s?[.,·]\\s?)0\\s*%)[\\s-]+" + SOME + NONE + "(?:\\s+or\\s+" + WORD + ")*)", "giu");
+  var LISTED = new RegExp("^((?:free\\s+(?:from|of)|(?:does|do)\\s+not\\s+contain|no)\\s*:?\\s+" + SOME + ")([^]*)$", "iu");
+  // Blanks what a text says is not in it. In a list, a later part only when it is a name we know, so "free from gluten,
+  // includes milk" keeps the milk; after other names ("contains: wheat, free from nuts, milk") only the first part.
+  // In an allergen line (list) "no" and "0%" speak of what follows only where a part begins: "Nuts: No Milk" can be read in two ways.
+  function absent(t, ctx, list) {
+    var name = function (x) { x = clean(x); return ctx.senses(x).length > 0 || !!roleOf(x) || /^(?:colou?r|flavou?r|sweetener|additive)(?:ing)?s?$/i.test(x); };
+    return t.replace(ABSENT, function (m) {
+      // "lactose-free milk", "non-hydrolysed lecithin": a food whose own name says free or non
+      var at = arguments[arguments.length - 2], from = Math.max(t.lastIndexOf(",", at), t.lastIndexOf(":", at), t.lastIndexOf("\n", at)) + 1;
+      from += /^(?:[^]*\s(?:and|or|&)\s)?/i.exec(t.slice(from, at))[0].length;
+      if (ctx.senses(clean(t.slice(from, from + 200).split(/[,;\n]|\s+and\s+/i, 1)[0])).length) return m;
+      if (/\b(?:not|never|no\s+(?:longer|more)|almost|nearly|virtually|practically|mostly)\s+$/i.test(t.slice(0, at))) return m; // "no longer milk free"
+      // "99% milk free" and "99% free from milk" have some in them; "99% fat free" is about the fat
+      if (/\bfree\b/i.test(m) && !/^(?:free\s+(?:from|of)\s+)?(?:(?:trans|saturated)\s+)?(?:fat|sugar|salt|caffeine|alcohol)(?:[ -]free)?$/i.test(m) && /(?<!(?<![\d.,·])100(?:[.,·]0+)?\s*)(?:%|\bper\s?cent)[\s(]*$/i.test(t.slice(0, at))) return m;
+      // "Nuts: No Milk", and a table with "No" on a line of its own, do not say which of the two they speak of
+      var wraps = /^(?:no|zero|non|0\s*%)[^\S\n]*\n/i.test(m);
+      if (/^without[^\S\n]*\n/i.test(m) && /[:\u2013\u2014-][^\S\n]*$/.test(t.slice(0, at))) return m;
+      if ((wraps || (list && /^(?:no\b|zero\b|0)/i.test(m))) && !/(?:^|[,;.(+•·●]|\b(?:and|or|but|also|has|have|contains))[^\S\n]*$/i.test(wraps ? t.slice(0, at) : t.slice(0, at).replace(/\s+$/, function (x) { return /\n/.test(x) ? "," : x; }))) return m;
+      var l = LISTED.exec(m), end = m.length, gap = 0, after = /\S/.test(t.slice(0, arguments[arguments.length - 2]));
+      if (l) {
+        end = l[1].length;
+        l[2].split(/(\s*,\s*(?:(?:and|n?or|&)\s+)?|\s+(?:and|n?or|&)\s+)/i).every(function (x, i) {
+          if (i % 2) { gap = x.length; return !after; }
+          var w = x.split(/(\s+)/), k = w.length;
+          while (k > 1 && !name(w.slice(0, k).join(""))) k -= 2;
+          if (i && !name(x)) return false;
+          end += gap + w.slice(0, k).join("").length;
+          return k === w.length;
+        });
+      }
+      return m.slice(0, end).replace(/[^\n]/g, " ") + m.slice(end);
+    });
+  }
+  // "Made in a facility that also processes milk", "Traces of nuts": what follows the marker may be in the food
+  var FACILITY = new RegExp("\\b(?:in|on|at|our|this|same|shared)\\s+(?:(?:an?|the|this|our|same|shared|other|also)\\s+)*(?:[a-z]+\\s+)?" + PLACE, "i");
+  var MARKER = /\b(?:traces?\s+of|shared\s+with|used\s+for|in\s+which|where|process(?:es|ing)?|handl(?:es?|ing)|us(?:es?|ing)|contain(?:s|ing)?|pack(?:s|ages|ing)?|mak(?:es?|ing)|manufactures|produces|stores?|with)\b\s*:?/i;
+  var FILLER = /^(?:(?:products?|also|other|foods?|items?|that|which|the|some|to|from|of|used|handled|processed|present|stored|packed|made|produced|it|this)\b\s*)+$/i;
+  // text after the list that is not about what is in the food, when it also names no food and says nothing of allergens
+  var ASIDE = new RegExp("\\b(?:keep|stored?|storage|refrigerat\\w*|freez\\w*|opened|opening|consume|seal|shake|airtight|best\\s+(?:before|results)|bbe?|use(?:d|\\s*-?\\s*by)?|expir\\w*|exp|pkd|mf[gd]|mktd|date|months|batch|lot|barcode|mrp|m\\.r\\.p|rs|price|net|weight|quantity|qty|size|manufactur\\w*|market\\w*|distribut\\w*|import\\w*|produced\\s+(?:by|for|in)|made\\s+(?:in|for|by)|pack(?:ed|aged)\\s+(?:in|by|for|on|under)|packaging|ltd|limited|pvt|inc|llc|gmbh|company|industr\\w*|regd|office|address|fssai|lic|licen[cs]e|customer|consumer|contact|call|tel|phone|e-?mail|visit|follow|feedback|questions|suitable\\s+for|vegetarians?|vegans?|halal|kosher|certified|organic\\s+ingredients?|ingredients\\s+are\\s+organic|gmo|recycl\\w*|planet|dispose|origin|product\\s+of|low|high|rich|source\\s+of|quality|taste|proprietary|nutrition\\w*|typical\\s+values|per\\s+\\d+\\s*(?:g|ml)?|percent\\w*|reference|daily|usda|organic$|plant[ -]based|servings?|serve|directions|instructions?|preparation|microwave|heat|cook(?:ing)?|oven|frozen|thaw\\w*|defrost\\w*|guaranteed|ready\\s+to|protect|sunlight|litter|open\\s+here|tear|recipes?|delicious|registered|trademark|rights\\s+reserved|patent|qr\\s+code|join|verified|producer|agriculture|haccp|fsc|iso|boil|choking|children|contents|how\\s+to\\s+use)\\b|www\\.|https?:|@|\\.com\\b|₹", "i");
+  // from the nutrition table or the maker's address on, an unknown word is not a food name either
+  var REST = /\b(?:nutrition(?:al)?\s+(?:information|info|facts?|values?|declaration)|typical\s+values|(?:manufactured|marketed|packed|distributed|imported|mfd|mfg|mktd)\.?\s+by|customer\s+care|directions|how\s+to\s+use)/i;
+  var NUTRIENT = /\b(?:energy|calories|cholesterol|carbohydrates?|(?:trans|total|saturated)?\s*fat|(?:mono|poly|un)?-?(?:un)?saturate[sd]?|polyols|starch|thiamine?|riboflavin|niacin|folate|folic\s+acid|biotin|pantothenic\s+acid|phosphorus|magnesium|zinc|selenium|iodine|copper|manganese|(?:added|total)?\s*sugars?|fib(?:re|er)|protein|salt|sodium|vitamins?(?:\s+[a-k]\d*)?|calcium|iron|potassium|water)\b/gi;
+  // a nutrition row holds nothing else than a nutrient, an amount and these
+  var ROW = /^(?:[^\p{L}]|(?:k?g|mg|mcg|µg|iu|kj|k?cal|oz|m?l|of|which|per|serving|less|than|about|low|high|rich|good|excellent|source|zero|in|and|a|is|dietary|total|added|includes?|daily|values?|r?dv|rda|nrv|ri|content|max|min|naturally|occurring)(?!\p{L}))*$/iu;
+  // what to do with the food at home: the foods in it are the cook's
+  var COOK = /^[^\p{L}]*(?:(?:pre)?heat(?!\s*-?\s*treated)|cook|boil|fry|add|stir|mix(?!\s+of)|bake|simmer|pour|drain|sprinkle)\b(?!-)(?!.*\b(?:made|our|contents?|sachet|packet|pouch|powder|seasoning|inside|included|provided|enclosed|supplied)\b)[^:\n]*$/iu;
+  var ADDRESS = /(?:\b[A-Z][A-Za-z.]+\s+)?\b[A-Z][A-Za-z.]+,\s*[A-Z]{2}\s+\d{5}\b/g; // "Orange, CA 92868"
+  // words a label uses that are also names in the ontology
+  var LABELWORD = /\b(?:dates?\s+of|date(?!\s+(?:syrup|paste|sugar|powder|pur[eé]e|palm|flavou?r))|products?|ingredients?|additives?|plant[ -]based|(?:pure\s+)?veg)\b/gi;
+  // said outside the list, these always matter: who should not eat it, and any other word on allergens or contents
+  var UNFIT = /\bno[\s-]+(?:longer|more)\b(?!\s+(?:than|keep|store))|\bno\s+(?:veg(?:an)?s?|vegetarians?)\b|\b(?:not|un|no\s+longer)\s*(?:suitable|recommended|fit)\s+for\b(?!\s+(?:children|infants|babies|microwav|freez|home))|\bcannot\s+guarantee|\bnon\s*-?\s*veg|\b(?:not|never|no\s+longer|isn['’]?t)\s+(?:(?:a|an|for|be|intended|meant|safe|applicable|strictly|100\s*%)\s+)*(?:vegan|vegetarian|jain|halal|kosher)|\b(?:vegan|vegetarian|jain|halal|kosher)s?\s*[:?-]\s*no\b|\b(?:not(?!\s+contain)|never|no\s+longer|cannot|can['’]?t|isn['’]?t)\b[^.,\n]{0,40}\b(?:free|without)\b/i;
+  var SAYS = /\ballerg|\bcontain(?:s|ing|ed)?\b(?!\s*(?:no\b|naturally|about|approx|(?:\d+|two|three|four|five|six)\s*(?:x\s*\d+\s*)?(?:servings?|portions?|pieces?|pcs|packs?|sachets?|units?|slices?|biscuits?|k?g|m?l|k?cal|calories)\b))|\btraces?\s+(?:of|amounts?)\b|\b(?:may|might|could)\s+be\s+present\b|\b(?:contient|contenir|contiene|contener|contenere|cont[eé]m|conter|enth[aä]lt|enthalten|bevat(?:ten)?|spuren|sporen|trazas|tracce|tra[cç]os)\b/i;
+  // ponytail: animal words the ontology has no entry for yet; drop one when its entry is accepted
+  var ANIMAL = /\b(?:animal|beef|pork|veal|mutton|lamb|bacon|lard|tallow|suet|collagen|lanolin|whey|casein\w*|squid|octopus|cuttlefish|shellac|carmine|cochineal|isinglass)\b/i;
+  var UNREADABLE = /(?!\p{Script=Latin})\p{L}/u; // a script the reader does not know can name anything
+  var LETTERS = /\p{L}[\p{L}\p{M}]/u;
   var CODE = /^(ins|e)?\s*-?\s*(\d{3,4})\s*([a-z]?)\s*(?:\(\s*([ivx]+)\s*\))?$/i;
   var PERCENT = /^(\d+(?:[.,]\d+)?)\s*%$/;
   var LEAD = /^(?:(?:and|&|with)\s+|contains\s+(?:less\s+than\s+)?\d+(?:[.,]\d+)?\s*%\s*(?:or\s+less\s+)?(?:of\s*)?:?\s*|(?:less\s+than\s+)?\d+(?:[.,]\d+)?\s*%\s*or\s+less\s+of\s*:?\s*)/i;
@@ -424,36 +509,99 @@ var OntoNL = (function () {
     return { items: items, i: end };
   }
 
+  // where the list stops; "(wheat flour, packed in a facility with milk)" is inside a bracket and stops nothing
+  function stopIn(body) {
+    var rx = new RegExp(STOP.source, "gi"), at = new RegExp(PLACE + "$", "i"), m;
+    while ((m = rx.exec(body)) && at.test(m[0]) && body.slice(0, m.index).split(/[(\[{]/).length > body.slice(0, m.index).split(/[)\]}]/).length);
+    return m;
+  }
+  // whether a text names a food, read word by word, whatever stands between the names
+  function foodsIn(t, ctx) {
+    return t.split(/[^\p{L}\p{N}\s'-]+/u).some(function (x) { return x.split(NOT_PART).some(function (y) { return namedParts(y, ctx).parts.length; }); });
+  }
   function readLabel(text, ctx) {
-    text = String(text || "");
-    var out = { ok: false, items: [], allergens: [], notRead: [] };
+    var blank = function (m) { return m.replace(/[^\n]/g, " "); };
+    // a very long run of blanks is one line break; then words that only point at the list are blanked, so places stay true
+    text = String(text || "").replace(/\s{200,}/g, "\n").replace(POINTER, function (m, lead) {
+      return lead && (ANIMAL.test(lead) || foodsIn(lead.replace(/cereals\s+containing\s+gluten/i, " "), ctx)) ? "   " + lead.slice(3) + blank(m.slice(lead.length)) : blank(m); // "For allergens (milk, egg) see ..."
+    });
+    var out = { ok: false, items: [], allergens: [], notRead: [], skipped: [] };
     var h = HEADING.exec(text), b0 = h ? h.index + h[0].length : 0;
     if (!h && /\n/.test(text.trim()) && !/[,;•·●]/.test(text)) { out.why = "No ingredient list found: there is no Ingredients heading and no commas between items."; return out; }
     var body = text.slice(b0), b1 = body.length, why = "end";
-    [END_PERIOD, STOP, CONTAINS_SENTENCE, HEADING].forEach(function (rx) { var m = rx.exec(body); if (m && m.index < b1) { b1 = m.index; why = "stop"; } });
+    [END_PERIOD, { exec: stopIn }, FREE, CONTAINS_SENTENCE, HEADING].forEach(function (rx) { var m = rx.exec(body); if (m && m.index < b1) { b1 = m.index; why = "stop"; } });
     b1 += b0;
-    var head = h ? h.index : 0;
-    var am, rx = new RegExp(ALLERGEN.source, "gi"), after = text.slice(head);
-    while ((am = rx.exec(after))) {
-      var st0 = head + am.index, stText = am[0];
-      var lead = /^(?:contains\s*:?|may\s+(?:also\s+)?contain\s*(?:traces?\s+of\s*)?:?)\s*/i.exec(stText)[0].length;
-      var list = stText.slice(lead).replace(/[.\s]+$/, ""), base = st0 + lead, pos = 0;
-      out.allergens.push({ kind: /^may/i.test(stText) ? "may contain" : "contains", text: clean(stText), span: [st0, st0 + stText.length],
-        items: list.split(/\s*,\s*|\s+and\s+|\s*&\s*/i).filter(function (x) { return clean(x); }).map(function (x) {
-          var at = list.indexOf(x, pos); pos = at + x.length;
-          var sx = ctx.senses(clean(x));
-          return Object.assign({ text: clean(x), span: [base + at, base + at + x.length], id: ctx.concept(clean(x)) }, sx.length > 1 ? { senses: sx } : {});
-        }) });
-    }
+    statements(text, h ? h.index : 0, b1, ctx, out);
     var sec = text.slice(b0, b1);
     if (!clean(sec)) { out.why = "No ingredient list found after the heading."; return out; }
     if (why === "end" && /[,;\-([{&]\s*$/.test(sec)) { out.why = "The list is cut off: it ends with “" + sec.trim().slice(-1) + "”."; return out; }
     var r = scan(text, b0, b1, false);
     if (r.error) { out.why = r.error; return out; }
     r.items.forEach(function (it) { item(text, it, ctx, out.notRead).forEach(function (n) { out.items.push(n); }); });
+    sec.replace(/\.(?:\s?\.)+/g, function (m, at) { out.notRead.push({ text: m, span: [b0 + at, b0 + at + m.length], why: "It says there is more." }); });
     if (!out.items.length) { out.why = "No ingredient names found in the list."; return out; }
     out.ok = true; out.section = [b0, b1]; out.heading = !!h;
     return out;
+  }
+
+  // What the label says outside the list. An allergen statement or a facility line becomes items. Any other sentence that
+  // names a food, speaks of allergens or is not plainly about storage, nutrition or the maker is kept as not read, so the
+  // answer is check first. The rest is kept as skipped, so the page can say what it left out.
+  function statements(text, head, b1, ctx, out) {
+    var SPLIT = /\s*[,;()[\]{}•·●/&]\s*|\s+(?:and|or)\s+/i, rest = "", done = 0, cut = [b1], m, rx = new RegExp(ALLERGEN.source, "gi");
+    var say = function (from, lead, to, kind, split) {
+      var pad = function (x) { return x.replace(/[^\n]/g, " "); };
+      var full = text.slice(from + lead, to).replace(/[.\s]+$/, ""), left = absent(full, ctx, true), gone = full.replace(/[^]/g, function (x, at) { return left.charAt(at) !== x ? x : /\s/.test(x) ? x : "|"; }).split("|").map(clean).filter(Boolean).join(", "), turned = UNFIT.test(full);
+      var list = left.replace(/\b(?:but|however)\b(?:\s+(?:it\s+)?(?:also\s+)?contains?\b)?/gi, function (x) { return "," + pad(x.slice(1)); }), pos = 0, items = [], dropped = [];
+      list.split(split).forEach(function (x) {
+        // a line break inside a name is only wrapping when the ontology knows the whole name
+        (/\n/.test(x) && !ctx.senses(clean(x)).length ? x.split("\n") : [x]).forEach(function (y) {
+          var t = nameText(y);
+          if (!/\p{L}/u.test(t) || FILLER.test(t) || (/^(?:none|nil|n\/?a|n|no|not\s+(?:applicable|known|present)|does\s+not\s+contain|contains\s+no|free\s+from)\b/i.test(t) && !foods(t) && (!/\s/.test(t) || dropped.push(t)))) return;
+          var at = list.indexOf(y, pos), sx = ctx.senses(t); pos = at + y.length;
+          items.push(Object.assign({ text: t, span: [from + lead + at, from + lead + at + y.length], id: ctx.concept(t) }, sx.length > 1 ? { senses: sx } : {}));
+        });
+      });
+      gone = [gone].concat(dropped).filter(Boolean).join(", ");
+      // "Contains: soy, no longer milk free", "non vegan": it takes a claim back, and no item says so
+      if (turned) out.notRead.push({ text: clean(full), span: [from, to], why: "It can be read in two ways." });
+      else if (items.length && LETTERS.test(gone)) out.skipped.push({ text: gone, span: [from, to], why: "It says this is not in the food." });
+      if (items.length) out.allergens.push({ kind: kind, text: clean(text.slice(from, to)), span: [from, to], items: items });
+      else if (LETTERS.test(text.slice(from + lead, to))) out.skipped.push({ text: clean(text.slice(from, to)), span: [from, to], why: "It names nothing that is in the food." });
+    };
+    var foods = function (t) { return foodsIn(t, ctx); };
+    while ((m = rx.exec(text))) {
+      var from = m.index + m[0].length, to = text.length, u = UNFIT.exec(text.slice(from));
+      if (u && !text.slice(from, from + u.index).trim()) continue; // "Allergy advice: not suitable for ..." is a sentence, not a list
+      [/\.(?!\d|(?<=(?<![\p{L}\d])\d+\.)\s?\d+\s*%)/u, /\b(?:not|un)\s*(?:suitable|recommended|fit)\s+for\b/i, STOP, FREE, /\b(?:keep|refrigerat\w*|suitable\s+for|www\.)/i, HEADING].forEach(function (r) { var e = r.exec(text.slice(from, to)); if (e && from + e.index < to) to = from + e.index + (/^\\\./.test(r.source) ? 1 : 0); });
+      // "Allergens: no gluten, milk": is the milk in it or not?
+      if (!/contain/i.test(m[0]) && /^\s*no\b[^\n]*,/i.test(text.slice(from, to))) out.notRead.push({ text: clean(text.slice(m.index, to)), span: [m.index, to], why: "It can be read in two ways." });
+      else say(m.index, m[0].length, to, /\b(?:may|might|could|can)\s/i.test(m[0]) ? "may contain" : "contains", SPLIT);
+      rest += text.slice(done, m.index) + text.slice(m.index, to).replace(/[^\n]/g, " ");
+      rx.lastIndex = done = to; cut.push(to);
+    }
+    rest += text.slice(done);
+    // the list itself is read elsewhere: blanked, with a period so that no sentence runs across it
+    rest = rest.slice(0, head) + "." + rest.slice(head + 1, b1).replace(/[^\n]/g, " ") + rest.slice(Math.max(b1, head + 1));
+    rest = rest.replace(/\b(mf[gd]|mktd|pkd|lic|nos?|rs|m\.r\.p|ltd|pvt|co|inc|wt|qty|regd|incl|approx|exp|st)\.(?=\s)/gi, "$1 "); // "Lic. No. 5" is one sentence
+    // sentences: to a period or a line break, unless the next line goes on in lower case
+    var line = /(?:[^.\n]|\.(?=\S)|\n(?=[ \t]*[a-z(]))+/g, tail = false;
+    while ((m = line.exec(rest))) {
+      var raw = m[0].trim(), i = m.index + m[0].indexOf(raw), end = i + raw.length;
+      // what it says is absent is blanked; what is left decides
+      var t = absent(raw, ctx).replace(ADDRESS, " "), mark = MARKER.exec(t), unfit = UNFIT.test(raw);
+      if (!LETTERS.test(raw)) continue;
+      if (cut.indexOf(i) >= 0 && TWO_WAYS.test(raw)) { out.notRead.push({ text: clean(raw), span: [i, end], why: "It can be read in two ways." }); continue; }
+      if (!unfit && mark && (FACILITY.test(t) || /^trace/i.test(mark[0])) && !/\b(?:not|never)\b/i.test(t)) {
+        say(i, mark.index + mark[0].length, end, "may contain", new RegExp(SPLIT.source + "|" + MARKER.source + "|\\b(?:is|are)\\s+(?:also\\s+)?(?:used|handled|processed|present|stored|packed|made|produced)\\b", "i"));
+        if (!foods(t.slice(0, mark.index))) continue;
+      } else if (i < b1 && !unfit && !SAYS.test(t)) continue; // before the list: the name on the front of the pack
+      var again = HEADING.test(t);
+      tail = tail || REST.test(t);
+      var plain = t.replace(LABELWORD, " "), row = tail || /\d|\b(?:low|high|rich|source|zero)\b/i.test(raw), facts = row ? plain.replace(NUTRIENT, " ") : plain;
+      var why = again ? "A second list. Ask about it on its own." : unfit || SAYS.test(t) || UNREADABLE.test(t) || ANIMAL.test(t) ? "It stands outside the ingredient list." : COOK.test(t) ? "" : foods(facts) ? "It stands outside the ingredient list." : tail || !LETTERS.test(facts) || ASIDE.test(t) || (facts !== plain && ROW.test(facts)) ? "" : "It stands after the ingredient list.";
+      (why ? out.notRead : out.skipped).push({ text: clean(raw), span: [i, end], why: why || "It reads like storage, nutrition, dates or the maker." });
+    }
   }
 
   // One raw item (start, end, bracket groups) -> one or more nodes ("A and B" may split)
@@ -503,7 +651,7 @@ var OntoNL = (function () {
     var colon = s.slice(a, nameEnd).indexOf(":");
     if (colon > 0 && roleOf(s.slice(a, a + colon))) {
       var child = node1(s, a + colon + 1 + (s.slice(a + colon + 1).match(/^\s*/)[0].length), b, groups, ctx, notRead);
-      n = { text: nameText(s.slice(a, a + colon)), span: [a, a + colon], children: child ? [child] : [], codes: [], role: roleOf(s.slice(a, a + colon)) };
+      n = { text: nameText(s.slice(a, a + colon)), span: [a, a + colon], children: child ? [child] : [], codes: [], role: roleOf(s.slice(a, a + colon)), job: !!child };
       n.id = null; return n;
     }
     var asm = /\s+as\s+(?:an?\s+)?([a-z][a-z \-]+)$/i.exec(name);
@@ -511,7 +659,7 @@ var OntoNL = (function () {
     var pm = /\s+(\d+(?:[.,]\d+)?)\s*%$/.exec(n.text);
     if (pm) { n.percent = parseFloat(pm[1].replace(",", ".")); n.text = n.text.slice(0, pm.index); n.span[1] = a + s.slice(a, nameEnd).lastIndexOf(pm[1]) - 1; }
     if (codeText(n.text)) n.codes.push(codeText(n.text));
-    if (!/[A-Za-z]{2}/.test(n.text) && !n.codes.length) { notRead.push({ text: clean(s.slice(a, b)), span: [a, b], why: "Not an ingredient name." }); return null; }
+    if (!/[A-Za-z]{2}/.test(n.text) && !n.codes.length) { notRead.push({ text: clean(s.slice(a, b)) || s.slice(a, b), span: [a, b], why: "Not an ingredient name." }); return null; }
     if (!n.role && roleOf(n.text)) n.role = roleOf(n.text);
     trail.forEach(function (g) {
       var inner = clean(s.slice(g.start + 1, g.end - 1)), pc = PERCENT.exec(inner);
@@ -521,11 +669,15 @@ var OntoNL = (function () {
       if (raw.length === 1 && roleOf(raw[0]) && !roleOf(n.text)) { n.role = roleOf(raw[0]); return; }
       g.items.forEach(function (x) { item(s, x, ctx, notRead).forEach(function (c) { n.children.push(c); }); });
     });
+    if (n.children.length && n.percent > n.children.reduce(function (sum, c) { return sum + (c.percent === undefined ? 1 / 0 : c.percent); }, Math.min(1, n.children.length / 2)))
+      notRead.push({ text: clean(s.slice(a, b)), span: [a, b], why: "Its parts add up to less than it." });
+    // the name only says what its code or its bracket is for, or is the code itself; any other name counts beside them
+    n.job = !!codeText(n.text) || (n.codes.length ? onlyFunction(n.text) : !!roleOf(n.text) && n.children.length > 0);
     n.id = null;
     if (n.codes.length) {
       n.codeIds = []; n.codeUnknown = [];
       n.codes.forEach(function (c) { var k = codeConcept(c, ctx); if (!k) n.codeUnknown.push(c); else if (n.codeIds.indexOf(k) < 0) n.codeIds.push(k); });
-      n.id = n.codeIds[0] || null;
+      if (n.job) n.id = n.codeIds[0] || null;
     }
     if (!n.id) n.id = ctx.concept(n.text) || null;
     if (!n.id && ctx.senses(n.text).length > 1) n.senses = ctx.senses(n.text);
@@ -539,27 +691,35 @@ var OntoNL = (function () {
     return out;
   }
   // The pages a label adds for the reasoner: one product that contains every item the verdict rests on. Every additive
-  // code counts. A name the ontology does not know becomes an empty page, so the closed world makes it "check first":
+  // code counts, and so does the food it stands beside ("Ham (E250)"). A name the ontology does not know becomes an empty page, so the closed world makes it "check first":
   // a parent with sub-items too (unless it is only a function name such as "Humectant"), and anything not read.
   // "May contain" items become mayContain facts.
   function labelPages(r, id, name) {
-    var label = { id: id, name: name, kind: "product", alt: [], text: "", src: [], facts: [] }, pages = [label], n = 0;
+    var label = { id: id, name: name, kind: "product", alt: [], text: "", src: [], facts: [], stated: Object.create(null) }, pages = [label], n = 0;
     var unknown = function (text, senses) {
       var u = { id: id + "Unknown" + n++, name: text, kind: "page", alt: [], text: "", src: [], facts: [] };
       if (senses && senses.length > 1) u.oneOf = senses.slice();
       pages.push(u); return u.id;
     };
     var add = function (rel, to) { if (!label.facts.some(function (f) { return f[0] === rel && f[1] === to; })) label.facts.push([rel, to]); };
+    // what the brackets behind an item name, each time the label names it; "(colour: E162)" names nothing to eat
+    var stated = function (x) {
+      (label.stated[x.id] = label.stated[x.id] || []).push(x.children.filter(function (c) { return !c.job && !c.codes.length; }).map(function (c) { return c.id || null; }));
+    };
     (function walk(ns) {
       ns.forEach(function (x) {
-        var ids = x.codeIds || [];
-        if (ids.length) { ids.forEach(function (k) { add("contains", k); }); (x.codeUnknown || []).forEach(function (c) { add("contains", unknown(x.text + " " + c)); }); }
-        else if (x.id && !(x.role && x.children.length)) add("contains", x.id); // "Modified starch (corn starch)": the bracket says which
-        else if (!x.children.length || !x.role) add("contains", unknown(x.text, x.senses));
+        (x.codeIds || []).forEach(function (k) { add("contains", k); });
+        (x.codeUnknown || []).forEach(function (c) { add("contains", unknown(codeText(x.text) ? x.text : x.text + " " + c)); });
+        if (x.id) stated(x);
+        if (!x.job) add("contains", x.id || unknown(x.text, x.senses)); // "Modified starch (corn starch)": the bracket says which
         walk(x.children);
       });
     })(r.items || []);
-    (r.notRead || []).forEach(function (x) { add("contains", unknown(x.text)); });
+    (r.notRead || []).forEach(function (x) {
+      add("contains", unknown(x.text));
+      pages[pages.length - 1].notRead = true;
+      pages[pages.length - 1].settle = "I did not read “" + x.text + "” on the label. If it names nothing to eat, take it out and ask again.";
+    });
     (r.allergens || []).forEach(function (s) { s.items.forEach(function (x) { add(s.kind === "contains" ? "contains" : "mayContain", x.id || unknown(x.text, x.senses)); }); });
     return pages;
   }
@@ -606,7 +766,7 @@ var OntoNL = (function () {
     if (c.length === 1) return { id: c[0] };
     if (c.length > 1) return { ambiguous: c, word: clean(text) };
     var r = readLabel(text, ctx);
-    if (!r.ok || (r.items.length < 2 && !r.items.some(function (x) { return x.children.length; }))) {
+    if (!r.ok || (r.items.length < 2 && !r.allergens.length && !r.items.some(function (x) { return x.children.length; }))) {
       var np = /[,;\n]/.test(text) ? { parts: [] } : namedParts(text, ctx);
       return np.parts.length ? { dish: clean(text), parts: np.parts } : { unknown: clean(text), blocked: np.blocked };
     }
