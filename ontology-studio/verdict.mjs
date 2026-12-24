@@ -1,5 +1,6 @@
 // One name under one lens, without the web page: the same reasoner, words and seed as index.html.
 //   node verdict.mjs "Soy free" "soy lecithin" ["another name" ...]     prints one JSON line per name
+//   node verdict.mjs --file 1 "Milk free" names.txt                     prints a lens file, version 1: one row per line of names.txt
 import { createRequire } from "module";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
@@ -8,7 +9,7 @@ const { reasonStream } = require("eyeling"), Core = require("./onto-core.js"), N
 
 export const loadSeed = () => JSON.parse(readFileSync(new URL("./ontology-seed.json", import.meta.url), "utf8"));
 
-export function ask(st, lensName, names) {
+export function ask(st, lensName, names, said = new Map()) { // said: each step, and where it was read
   st = { ...st, lenses: structuredClone(st.lenses) }; // the reasoner fills in the lenses that are built on another
   const ctx = NL.makeContext(st), L = st.lenses.find((x) => x.id === ctx.lens(lensName));
   if (!L) throw new Error(`No lens is called “${lensName}”. The lenses are: ${st.lenses.map((x) => x.short).join(", ")}.`);
@@ -27,16 +28,18 @@ export function ask(st, lensName, names) {
   const members = (id) => ["class", "page"].includes(byId[id].kind) && !byId[id].facts.some((f) => f[0] === "contains")
     ? s.pages.filter((p) => p.id !== id && eats(p) && (F.under[p.id] || []).includes(id)).map((p) => p.id) : [];
 
+  const from = (text, a, rel, b) => { const f = byId[a].facts.find((x) => x[0] === rel && x[1] === b); if (f) { const k = f[2] || st.defaultSource, src = st.sources[k]; said.set(text, [{ by: src.by, url: src.url || null }]); } return text; };
   const rule = (r) => `${L.short} ${r.effect === "caution" ? "is careful with" : L.group ? "avoids" : "does not eat"} ${r.ruling ? "anything obtained by " : ""}${nameOf(r.target)}${r.with && r.with.length ? " together with " + r.with.map(nameOf).join(" or ") : ""}`;
+  const ruled = (r) => { said.set(rule(r), (r.sources || []).map((url) => ({ by: r.why || L.name, url }))); return rule(r); };
   const because = (d) => `a ${nameOf(d.genus)} that ${Core.REL[d.prop]} ${nameOf(d.value)}`;
   // the rules that gave this verdict: a No does not also cite a "careful with" rule
   const gave = (v) => v.rules.filter((r) => (r.effect === "caution") === (v.verdict === "caution"));
   // the shortest way from the name to the rule, then through what it contains
   const steps = (id, v) => gave(v).slice(0, 1).flatMap((r) => {
     const parts = !r.with ? [] : [[r.target], r.with].map((cs) => ((F.contains || {})[id] || []).find((x) => cs.some((c) => (F.under[x] || []).includes(c)))).filter(Boolean);
-    return [...parts.map((x) => `${nameOf(id)} contains ${nameOf(x)}`),
-      ...Core.chain(s, F, parts[0] || id, r.target, r.anyForm).map(([a, rel, b]) => rel === "classifiedAs" ? `${nameOf(a)} counts as ${nameOf(b)}, because it is ${because(byId[b].def)}` : `${nameOf(a)} ${Core.REL[rel]} ${nameOf(b)}`), rule(r)];
-  }).concat((v.via || []).filter((x) => x.v.verdict === v.verdict).slice(0, 1).flatMap((x) => [`${nameOf(id)} contains ${nameOf(x.item)}`, ...steps(x.item, x.v)]));
+    return [...parts.map((x) => from(`${nameOf(id)} contains ${nameOf(x)}`, id, "contains", x)),
+      ...Core.chain(s, F, parts[0] || id, r.target, r.anyForm).map(([a, rel, b]) => from(rel === "classifiedAs" ? `${nameOf(a)} counts as ${nameOf(b)}, because it is ${because(byId[b].def)}` : `${nameOf(a)} ${Core.REL[rel]} ${nameOf(b)}`, a, rel, b)), ruled(r)];
+  }).concat((v.via || []).filter((x) => x.v.verdict === v.verdict).slice(0, 1).flatMap((x) => [from(`${nameOf(id)} contains ${nameOf(x.item)}`, id, "contains", x.item), ...steps(x.item, x.v)]));
   const sources = (v) => gave(v).flatMap((r) => r.sources || []).concat((v.via || []).filter((x) => x.v.verdict === v.verdict).flatMap((x) => sources(x.v)));
 
   const one = (id) => {
@@ -61,10 +64,23 @@ export function ask(st, lensName, names) {
   });
 }
 
+// One lens as a file an app can load: no date in it, so the same names give the same file (tdb-symbolic-ai#67)
+export function lensFile(st, version, lensName, names) {
+  const said = new Map(), rows = ask(st, lensName, names, said);
+  return { fileVersion: String(version), ontologyVersion: st.version, lens: st.lenses.find((L) => L.id === (rows[0] || {}).lens)?.name || lensName,
+    rows: rows.map((r) => ({ name: r.name, verdict: r.verdict, why: r.why, steps: r.steps.map((says) => ({ says, sources: said.get(says) || [] })) })) };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [lensName, ...names] = process.argv.slice(2);
   try {
+    if (lensName === "--file") {
+      const [version, lens, path] = names, list = path ? readFileSync(path, "utf8").split(/\r?\n/).map((x) => x.trim()).filter(Boolean) : [];
+      if (!list.length) throw new Error('Usage: node verdict.mjs --file 1 "Milk free" names.txt, with one name per line');
+      console.log(JSON.stringify(lensFile(loadSeed(), version, lens, list), null, 1));
+    } else {
     if (!names.length) throw new Error('Usage: node verdict.mjs "Soy free" "soy lecithin" ["another name" ...]');
     ask(loadSeed(), lensName, names).forEach((x) => console.log(JSON.stringify(x)));
+    }
   } catch (e) { console.error(e.message); process.exitCode = 1; }
 }

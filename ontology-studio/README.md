@@ -106,7 +106,7 @@ Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies
 | [imports.mjs](imports.mjs), [imports/](imports) | Proposed imports from the INS and EU additive lists and the Open Food Facts taxonomies, kept apart until accepted; [imports/REVIEW.md](imports/REVIEW.md) lists each with its sources |
 | [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | Who the page is for, and the design system it follows |
 | [check_ontology.mjs](check_ontology.mjs) | The headless check behind `npm test` |
-| [verdict.mjs](verdict.mjs) | One name under one lens without the page: `node verdict.mjs "Soy free" "soy lecithin"` prints the verdict, the rule, the steps and the source links as one JSON line; a group such as "meat" gets the count of its members instead of steps; a name the ontology does not know is `caution`, never `suitable` |
+| [verdict.mjs](verdict.mjs) | One name under one lens without the page: `node verdict.mjs "Soy free" "soy lecithin"` prints the verdict, the rule, the steps and the source links as one JSON line; a group such as "meat" gets the count of its members instead of steps; a name the ontology does not know is `caution`, never `suitable`. `node verdict.mjs --file 1 "Milk free" names.txt` prints the lens as a file, version 1: one row per line of `names.txt`, each step with who wrote the fact and a link where there is one |
 | [multi_hop.mjs](multi_hop.mjs) | Counts the facts in each verdict's shortest chain (`npm run multi-hop`) |
 | [results/multi_hop.json](results/multi_hop.json) | Its output: the summary, and every verdict with its chain |
 | [images](images) | The screenshots and the chart above, taken from onto.talkingdb.io on 4 December 2026 |

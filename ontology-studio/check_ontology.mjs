@@ -593,6 +593,14 @@ ok(pol89.verdict === "suitable" && pol89.why === "Pollotarian also eats Poultry"
 ragout.lenses.find((L) => L.short === "Vegan").rules.forEach((r) => { r.sources = ["https://example.org/rule"]; });
 ok(said89("Vegan", "honey", ragout).sources.join() === "https://example.org/rule", "tsa#89: the sources are those of the rule that decided, not of the lens");
 
+// tsa#67: one lens as a file, one row per name, every step with where it was read
+const fileNames = ["Whey protein concentrate", "ghee", "butter", "cheese", "curd", "paneer", "goat milk", "milk powder", "casein", "paneer tikka", "gulab jamun", "zzmystery", "rice", "soy lecithin"];
+const lensRows = script.lensFile(seed, 1, "Milk free", fileNames), again67 = script.lensFile(seed, 1, "Milk free", fileNames), noRows = lensRows.rows.filter((r) => r.verdict === "not_suitable");
+ok(lensRows.rows.length === fileNames.length && lensRows.rows.every((r, i) => r.name === fileNames[i] && r.why), "tsa#67: the lens file has one row per name, each with its reason: " + lensRows.rows.map((r) => r.name + " " + r.verdict).join("; "));
+ok(lensRows.rows[11].verdict === "caution" && lensRows.rows[11].why === "“zzmystery” is not in the ontology", "tsa#67: a name the ontology lacks is caution in the file, never suitable");
+ok(noRows.length >= 10 && noRows.every((r) => r.steps.length > 1 && r.steps.every((x) => x.sources.length && x.sources.every((o) => o.by)) && /^https:/.test(r.steps.at(-1).sources[0].url)), `tsa#67: each step of the ${noRows.length} not suitable rows names where it was read, and the rule links the law`);
+ok(JSON.stringify(lensRows) === JSON.stringify(again67) && lensRows.fileVersion === "1" && lensRows.ontologyVersion === seed.version, "tsa#67: the same names give the same file, with its own version and the ontology's");
+
 // 13) The page is one file: it must carry the same core, language layer and seed as the files checked above
 const { build } = await import("./inline.mjs");
 const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
