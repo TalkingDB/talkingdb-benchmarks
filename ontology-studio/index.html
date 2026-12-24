@@ -772,7 +772,14 @@ var OntoNL = (function () {
     var cands = function (n) { var k = key(n); for (var t = 0; t < 3; t++) if (tiers[t][k]) return tiers[t][k]; return []; };
     var pById = {};
     st.pages.forEach(function (p) { pById[p.id] = p; });
+    var isA = function (id, classes, seen) {
+      if (classes.indexOf(id) >= 0) return true;
+      if (seen[id] || !pById[id]) return false;
+      seen[id] = 1;
+      return pById[id].facts.some(function (f) { return f[0] === "typeOf" && isA(f[1], classes, seen); });
+    };
     return {
+      isA: function (ids, classes) { return ids.length > 0 && ids.every(function (x) { return isA(x, classes, {}); }); },
       // in a lens phrase: the senses folded into their kinds, so "eggs" (Egg or Egg (kind)) is one meaning, Egg (kind)
       kinds: function (n) { var out = []; cands(n).forEach(function (id) { var k = kindOf(id, pById); if (out.indexOf(k) < 0) out.push(k); }); return out; },
       concept: function (n) { var c = cands(n); return c.length === 1 ? c[0] : null; },
@@ -1131,6 +1138,8 @@ var OntoNL = (function () {
     }
     if (!n.id) n.id = ctx.concept(n.text) || null;
     if (!n.id && ctx.senses(n.text).length > 1) n.senses = ctx.senses(n.text);
+    // a name the ontology does not know, with nothing else to go by: what its words name, as for a question (tsa#76)
+    if (!n.id && !n.senses && !n.job && !n.children.length) n.parts = namedParts(n.text, ctx).parts;
     return n;
   }
 
@@ -1141,7 +1150,8 @@ var OntoNL = (function () {
     return out;
   }
   // The pages a label adds for the reasoner: one product that contains every item the verdict rests on. Every additive
-  // code counts, and so does the food it stands beside ("Ham (E250)"). A name the ontology does not know becomes an empty page, so the closed world makes it "check first":
+  // code counts, and so does the food it stands beside ("Ham (E250)"). A name the ontology does not know is read by its
+  // words (dishPages: never Yes); when they name nothing it becomes an empty page, so the closed world makes it "check first":
   // a parent with sub-items too (unless it is only a function name such as "Humectant"), and anything not read.
   // "May contain" items become mayContain facts.
   function labelPages(r, id, name) {
@@ -1156,7 +1166,10 @@ var OntoNL = (function () {
       ns.forEach(function (x) {
         (x.codeIds || []).forEach(function (k) { add("contains", k); });
         (x.codeUnknown || []).forEach(function (c) { add("contains", unknown(codeText(x.text) ? x.text : x.text + " " + c)); });
-        if (!x.job) add("contains", x.id || unknown(x.text, x.senses)); // "Modified starch (corn starch)": the bracket says which
+        if (x.job) { /* "Modified starch (corn starch)": the bracket says which */ }
+        else if (x.id) add("contains", x.id);
+        else if ((x.parts || []).length) { var d = dishPages(x, id + "Unknown" + n++, x.text); pages.push.apply(pages, d); add("contains", d[0].id); }
+        else add("contains", unknown(x.text, x.senses));
         walk(x.children);
       });
     })(r.items || []);
@@ -1172,21 +1185,37 @@ var OntoNL = (function () {
   // A dish name states some of its parts: "chicken curry" names chicken. The name is read word by word, the longest
   // known name first. A word such as "veg", "mock", "eggless" or "flavour" changes what the other words mean, so a
   // name with one of them is not read at all. Returns { parts: [{ text, ids }], blocked: word or undefined }.
-  var NOT_PART = /\b(?:mock|veg|vegan|vegetarian|eggless|less|free|without|no|non|imitation|faux|fake|plant based|flavou?r(?:ed|ing|s)?|style|substitute|meatless|alternative|analogue|like|type)\b/i;
+  // "almond milk": when the name ends in milk, butter, cream, cheese or yogurt directly after a nut, seed, pulse, cereal
+  // or millet, it can be made from that plant, so it is not read as dairy; the part keeps those words as notDairy. Anywhere
+  // else it is dairy: "almond milk chocolate", "corn cheese sandwich", "strawberry milk", "pepper cheese", "malt milk".
+  var DAIRY_END = /^(?:(?:milk|butter|cream|cheese|yogh?urt|curd)s? ?)+(?:(?:powder|solids|drink|beverage|base|extract|concentrate|calcium|fortified|unsweetened|sweetened|original|organic|plain|barista|edition) ?)*$/, MILKED = ["NutOrSeed", "Pulse", "Cereal", "PseudoCereal", "Millet"],
+    DAIRY = /^(?:milk|butter|cream|cheese|yogh?urt|curd)s?$/, FLAVOURS = ["Pepper", "Malt", "Cereal"], SHORT = { oat: "oats", hemp: "hemp seeds", flax: "flax seeds", pea: "green peas" };
+  var NOT_PART = /\b(?:mock|veg|vegans?|vegetarians?|eggless|less|(?<!fat )free(?! range)|without|no|non|imitation|faux|fake|artificial|essence|aroma|plant based|plant(?= (?:milk|butter|cream|cheese|yogh?urt|curd))|flavou?r(?:ed|ings?|s)?|(?<!greek )style|substitutes?|replacers?|replacements?|meatless|alternatives?|analog(?:ue)?s?|(?:un)?suitable|allerg(?:y|ies|ic|ens?)|like|type)\b/i;
   function namedParts(text, ctx) {
     var k = key(text), b = NOT_PART.exec(k);
     if (b) return { parts: [], blocked: b[0] };
-    var w = k.split(" "), out = [];
+    // plants whose own name starts with a dairy word
+    var w = k.replace(/\bbutter (?=beans?\b|lettuce\b)|\bmilk (?=thistles?\b)/g, "").split(" "), out = [];
+    // the words from n on, when all they say is dairy and how it is sold
+    var dairyEnd = function (n) { var t = DAIRY.test(w[n] || "") && w.length - n < 12 ? w.slice(n).join(" ") : ""; return DAIRY_END.test(t) ? t : ""; };
+    var plant = function (ids) { return ctx.isA(ids, MILKED) && FLAVOURS.indexOf(ids[0]) < 0; };
     for (var i = 0; i < w.length;) {
-      var hit = null;
+      var hit = null, last = out[out.length - 1];
       for (var j = Math.min(w.length, i + 4); j > i && !hit; j--) {
         var c = ctx.senses(w.slice(i, j).join(" "));
         if (c.length) hit = { text: w.slice(i, j).join(" "), ids: c, end: j };
       }
-      if (!hit) { i++; continue; }
-      if (!out.some(function (x) { return x.ids.join() === hit.ids.join(); })) out.push({ text: hit.text, ids: hit.ids });
+      // the ontology knows "oat", "hemp" and "pea" as oats, hemp seeds and green peas
+      if (!hit && SHORT.hasOwnProperty(w[i]) && dairyEnd(i + 1)) hit = { text: w[i], ids: ctx.senses(SHORT[w[i]]), end: i + 1 };
+      // "ragi atta" is flour of ragi: atta alone is wheat flour, after another grain it is that grain ground
+      if (!hit || !hit.ids.length || (hit.text === "atta" && last && last.end === i && plant(last.ids))) { i++; continue; }
+      var part = out.filter(function (x) { return x.ids.join() === hit.ids.join(); })[0], rest = dairyEnd(hit.end);
+      if (!part) out.push(part = { text: hit.text, ids: hit.ids });
+      part.end = hit.end;
+      if (rest && plant(hit.ids)) { part.notDairy = rest; break; }
       i = hit.end;
     }
+    out.forEach(function (x) { delete x.end; });
     return { parts: out };
   }
   // The pages a dish read from its name adds for the reasoner: a product that contains every part the name states,
@@ -1585,7 +1614,7 @@ function labelTree(lab) {
     codesOut.forEach(c => unknown.push(c));
     const two = !x.id && (x.senses || []).length > 1 ? ` <span class="muted">(can mean ${x.senses.map(c => link(c)).join(' or ')})</span>` : '';
     const extra = [x.role, x.percent != null ? x.percent + '%' : '', (x.codes || []).join(', ')].filter(Boolean).join(', ');
-    return `<li>${x.id ? link(x.id, x.text) : esc(x.text) + (unk(x) ? two || ' <span class="muted">(not in the ontology)</span>' : '')}${codesOut.length ? ` <span class="muted">(${esc(codesOut.join(', '))} not in the ontology)</span>` : ''}${extra ? ` <span class="muted">${esc(extra)}</span>` : ''}${x.children.length ? `<ul>${x.children.map(item).join('')}</ul>` : ''}</li>`;
+    return `<li>${x.id ? link(x.id, x.text) : esc(x.text) + (unk(x) ? two || ` <span class="muted">(not in the ontology${(x.parts || []).length ? ', read by its words: ' + partLinks(x.parts) : ''})</span>` : '')}${codesOut.length ? ` <span class="muted">(${esc(codesOut.join(', '))} not in the ontology)</span>` : ''}${extra ? ` <span class="muted">${esc(extra)}</span>` : ''}${x.children.length ? `<ul>${x.children.map(item).join('')}</ul>` : ''}</li>`;
   };
   const tree = `<ul class="tree">${lab.items.map(item).join('')}</ul>`;
   lab.allergens.forEach(a => a.items.forEach(x => { if (!x.id) unknown.push(x.text); }));
@@ -1594,6 +1623,12 @@ function labelTree(lab) {
   const aside = (lab.skipped || []).length ? `<p class="muted">Left out, because it reads like storage, nutrition, dates or the maker: ${lab.skipped.map(n => `“${esc(n.text)}”`).join(', ')}</p>` : '';
   return `<details class="labelread"><summary>How I read the list: ${all.length} ${all.length === 1 ? 'name' : 'names'}, ${unknown.length} not in the ontology${(lab.notRead || []).length ? `, ${lab.notRead.length} not read` : ''}</summary>${tree}${stmts}${skipped}${aside}</details>`;
 }
+// names on a label read only by their words: said before the answer, so a reading is not taken for a fact (tsa#76)
+function labelWords(lab) {
+  const all = ns => ns.flatMap(x => [x].concat(all(x.children))), w = all(lab.items).filter(x => (x.parts || []).length);
+  return w.length ? `<p class="readas">I do not know ${w.map(x => `“${esc(x.text)}” (its words name ${partLinks(x.parts)})`).join(', ')} as one thing, so I read ${w.length === 1 ? 'its name' : 'their names'}. What else is in ${w.length === 1 ? 'it' : 'them'} is not stated, so the answer is never Yes.</p>` : '';
+}
+const partLinks = ps => ps.map(p => (p.ids.length === 1 ? link(p.ids[0], p.text) : esc(p.text)) + (p.notDairy ? ` (“${esc(p.notDairy)}” after it may be made from the plant or may be real dairy, so check)` : '')).join(', ');
 function answerLabel(lab) {
   if (lensOf('Mine')) return answerDiet({kind: 'diet', lens: 'Mine', lenses: ['Mine'], thing: 'this label'});
   const res = runReasoner(OntoNL.labelPages(lab, 'ZzLabel', 'This label'), null, ['ZzLabel']);
@@ -1602,7 +1637,7 @@ function answerLabel(lab) {
   st.lenses.forEach(o => by[res.V.of('ZzLabel', o).verdict].push(o));
   const sum = ['not_suitable', 'caution', 'suitable'].filter(k => by[k].length).map(k => `<strong class="v-${k}">${WORD_SHORT[k]}</strong> for ${by[k].length === 1 ? esc(by[k][0].name) : by[k].length + ' lenses'}`).join(', ');
   const fix = [...new Set(by.caution.flatMap(o => OntoCore.settle(res.s, res.V.of('ZzLabel', o), 'ZzLabel', o)))];
-  return `<p class="readas">I read this as an ingredient list.</p><p class="word">Which diet?</p><p class="said">${sum}.</p>
+  return `<p class="readas">I read this as an ingredient list.</p>${labelWords(lab)}<p class="word">Which diet?</p><p class="said">${sum}.</p>
     <ul class="plain pick">${st.lenses.filter(o => o.published).map(o => `<li>${qlink(questionFor([o], 'this label'))}</li>`).join('')}</ul>
     <p class="why">Or write your own diet in one sentence, for example ${qlink('I do not eat onion or garlic')}.</p>
     ${fix.length ? `<div class="settle"><h2>What would settle the Check first answers</h2><ul class="plain">${fix.slice(0, 6).map(x => `<li>${esc(x)}</li>`).join('')}</ul>${fix.length > 6 ? `<p class="muted">And ${fix.length - 6} more; each lens’s answer lists its own.</p>` : ''}</div>` : ''}
@@ -1644,9 +1679,9 @@ function answerDiet(pq) {
   if (th.dish) {
     name = cap(OntoNL.clean(th.dish)); pid = 'ZzDish';
     res = runReasoner(OntoNL.dishPages(th, pid, name), made ? [made] : null, [pid]);
-    dishRead = `<p class="readas">I do not know “${esc(name)}” as one thing, so I read its name: it names ${th.parts.map(x => x.ids.length === 1 ? link(x.ids[0], x.text) : esc(x.text)).join(', ')}. What else is in it is not stated, so the answer is never Yes.</p>`;
+    dishRead = `<p class="readas">I do not know “${esc(name)}” as one thing, so I read its name: it names ${partLinks(th.parts)}. What else is in it is not stated, so the answer is never Yes.</p>`;
   } else if (th.label) {
-    name = th.pasted ? 'This label' : 'This list'; pid = 'ZzQuestion';
+    name = th.pasted ? 'This label' : 'This list'; pid = 'ZzQuestion'; dishRead = labelWords(th.label);
     res = runReasoner(OntoNL.labelPages(th.label, pid, name), made ? [made] : null, [pid]);
   } else if (made) res = pid && isGroup(R, pid) ? runReasoner(null, [made]) : runReasoner(null, [made], pid ? [pid] : th.ambiguous);
   if (th.ambiguous) {
