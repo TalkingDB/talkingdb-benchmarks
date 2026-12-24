@@ -42,13 +42,18 @@ var OntoCore = (function () {
     "{ ?L :decidesByProcess :yes. ?p a :Process. ?x :under ?p. ?SCOPE log:notIncludes { ?L :allows ?p } } => { ?x :notAllowedBy ?L }."
   ].join("\n");
 
+  // What a rule does not hold for: its own exceptions, plus what the lens itself allows. A rule you wrote keeps only its own:
+  // "I am vegan but I eat honey", then "I do not eat honey".
+  function exceptFor(L, r) {
+    var ex = r.except || [];
+    return ex.concat((r.written && !r.fromBase ? [] : L.allows || []).filter(function (a) { return ex.indexOf(a) < 0; }));
+  }
+
   // Every lens rule as one list: written rules plus the rulings of a lens that decides by process.
   function lensRules(L) {
     // "allows" (for example "Jain diet allows ghee") is an exception to every rule of the lens, rulings included
     var allows = L.allowed || L.allows || [];
-    var out = L.rules.map(function (r, n) {
-      return Object.assign({ id: "R" + L.id + "x" + n }, r, { except: (r.except || []).concat(allows.filter(function (a) { return (r.except || []).indexOf(a) < 0; })) });
-    });
+    var out = L.rules.map(function (r, n) { return Object.assign({ id: "R" + L.id + "x" + n }, r, { except: exceptFor(L, r) }); });
     if (L.rulings) Object.keys(L.rulings).forEach(function (p) {
       var v = L.rulings[p];
       if (v !== "veg") out.push({ id: "R" + L.id + "x" + p, effect: v === "not" ? "avoid" : "caution", target: p, except: allows.slice(), why: (L.why || {})[p] || "", sources: L.sources, ruling: true });
@@ -68,7 +73,7 @@ var OntoCore = (function () {
       var B = byId[L.base], own = L.rules.filter(function (r) { return !r.fromBase; });
       if (!B) { L.rules = own; L.allowed = (L.allows || []).slice(); L.baseMissing = true; return; }
       fill(B, seen);
-      L.rules = B.rules.map(function (r) { return Object.assign({}, r, { fromBase: true }); }).concat(own);
+      L.rules = B.rules.map(function (r) { return Object.assign({}, r, { fromBase: true, except: exceptFor(B, r) }); }).concat(own);
       L.rulings = B.rulings ? Object.assign({}, B.rulings) : null;
       L.why = Object.assign({}, B.why || {}, L.why || {});
       L.allowed = (B.allowed || B.allows || []).concat((L.allows || []).filter(function (a) { return (B.allowed || B.allows || []).indexOf(a) < 0; }));
@@ -166,11 +171,26 @@ var OntoCore = (function () {
     return out.join("\n") + "\n";
   }
 
+  // The groups a label names ("vegetables").
+  function groupsOn(byId, id) {
+    var p = byId[id] || {};
+    return !p.stated ? [] : p.facts.map(function (f) { return f[1]; }).filter(function (c) { return byId[c] && byId[c].kind === "class"; });
+  }
+
   // The pages one answer rests on: the seeds, everything their facts lead to, and every definition (a definition
   // collects members by itself, so nothing leads to it). A question about one thing reasons over these only.
-  function slice(pages, seeds) {
-    var byId = {}, keep = {}, q = seeds.slice();
-    pages.forEach(function (p) { byId[p.id] = p; if (p.def) q.push(p.id); });
+  // also: pages that come along by themselves, without everything in their group
+  function slice(pages, seeds, also) {
+    var byId = {}, keep = {}, kinds = {}, q = seeds.concat(also || []);
+    pages.forEach(function (p) {
+      byId[p.id] = p; if (p.def) q.push(p.id);
+      p.facts.forEach(function (f) { if (f[0] === "typeOf") (kinds[f[1]] = kinds[f[1]] || []).push(p.id); });
+    });
+    // a label that names a group ("vegetables") rests on everything in the group
+    seeds.forEach(function (x) {
+      var open = groupsOn(byId, x), seen = {};
+      while (open.length) { var k = open.pop(); if (!seen[k]) { seen[k] = 1; q.push(k); open = open.concat(kinds[k] || []); } }
+    });
     while (q.length) {
       var x = q.pop(), p = byId[x];
       if (keep[x] || !p) continue;
@@ -208,9 +228,9 @@ var OntoCore = (function () {
     function get(rel, s) { return (F[rel] && F[rel][s]) || []; }
     var lensById = {};
     st.lenses.forEach(function (L) { lensById[L.id] = L; });
-    // an EU allergen lens, or a lens built on one (seen stops a base loop)
+    // an EU allergen lens, a diet written with "allergic to", a lens whose base is gone, or a lens built on one (seen stops a loop)
     function allergenLens(L) {
-      for (var x = L, seen = {}; x && !seen[x.id]; seen[x.id] = 1, x = lensById[x.base]) if (x.group === "EU allergens") return true;
+      for (var x = L, seen = {}; x && !seen[x.id]; seen[x.id] = 1, x = lensById[x.base]) if (x.group === "EU allergens" || x.allergy || x.baseMissing) return true;
       return false;
     }
     // An exception that holds only inside a type of product ("I am vegetarian but I eat candies with gelatin"):
@@ -218,16 +238,40 @@ var OntoCore = (function () {
     // cleared, and the verdict lists the exception it used. Returns that exception, or null.
     function clearedBy(pid, y, L) {
       var inside = get("under", pid), uy = get("under", y);
+      if (get("hit", y).some(function (r) { var x = ruleById[r]; return x && x.written && !x.fromBase && x.effect === "avoid" && rulesOf[L.id].indexOf(x) >= 0 && !(x.within || []).some(function (w) { return inside.indexOf(w) >= 0; }); })) return null;
       return (L.exceptions || []).filter(function (e) { return e.within && inside.indexOf(e.within) >= 0 && uy.indexOf(e.allow) >= 0; })[0] || null;
     }
+    // the names of a page as whole words, "beans" and "bean" alike, and "chillies", "chilis" and "chilli": " kidney bean "
+    var wordsOf = {};
+    function words(n) { return " " + String(n).toLowerCase().replace(/\([^)]*\)/g, " ").split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(function (w) { return w.replace(/ies$/, "i").replace(/oes$/, "o").replace(/([^s])s$/, "$1").replace(/(?:ie|y)$/, "i").replace(/ll/g, "l"); }).join(" ") + " "; }
+    function namesOf(id) { var p = byId[id]; return wordsOf[id] = wordsOf[id] || (p ? [p.name].concat(p.alt || []).map(words) : []); }
+    // a written "avoids rice", and White rice: its name says rice and no fact does. The rule it may fall under, or null.
+    // { target, said: the word it was found by, as: the other name of this page it was found in, if not its main one }
+    function namedLike(pid, L) {
+      var found = null, all = function (id) { return [byId[id].name].concat(byId[id].alt || []); };
+      rulesOf[L.id].some(function (r) {
+        if (!r.written || r.effect !== "avoid" || r.with || (r.except || []).some(function (e) { return get("under", pid).indexOf(e) >= 0; })) return false;
+        // what you typed, and the names of what it means. A shorter other name is only its general kind ("bean" of "kidney
+        // beans", "starch" of "corn starch"): it holds back a food only when that food does not say which one it is
+        var typed = (r.words || []).map(words), names = namesOf(r.target), ends = function (w, n) { return w !== n && w.slice(-n.length) === n; };
+        var kind = names.map(function (n, i) { return i && typed.length && (typed.some(function (w) { return ends(w, n); }) || (!/\S \S/.test(n) && ends(names[0], n))); });
+        return namesOf(pid).some(function (n, i) { return typed.concat(names).some(function (w, k) {
+          if (w.trim().length < 2 || n.indexOf(w) < 0 || (kind[k - typed.length] && get("under", pid).indexOf("UnstatedSource") < 0)) return false;
+          return found = { target: r.target, said: (k < typed.length ? r.words[k] : all(r.target)[k - typed.length]).replace(/\s*\([^)]*\)/g, ""), as: i ? all(pid)[i] : null };
+        }); });
+      });
+      return found;
+    }
     var memo = {};
-    function own(pid, L) {
+    // says: the label that holds it prints what is in it (told, below)
+    function own(pid, L, says) {
       var p = byId[pid], hits = get("hit", pid).filter(function (r) { return ruleById[r] && rulesOf[L.id].indexOf(ruleById[r]) >= 0; }).map(function (r) { return ruleById[r]; });
       // a label word with two senses is one of them, not known which: if every sense gets the same verdict that is the
       // answer, otherwise check first and ask which one
       if (p && p.oneOf && p.oneOf.length) {
         var vs = p.oneOf.map(function (x) { return own(x, L); });
-        if (vs.every(function (x) { return x.verdict === vs[0].verdict; })) return Object.assign({}, vs[0], { oneOf: p.oneOf });
+        // a sense with a reason speaks before one with only the general caveat
+        if (vs.every(function (x) { return x.verdict === vs[0].verdict; })) return Object.assign({}, vs.filter(function (x) { return !x.noRule; })[0] || vs[0], { oneOf: p.oneOf });
         return { verdict: "caution", rules: [], open: [], may: [], mayItems: [], mayUnknown: [], unknown: false, unknownOrigin: false, ambiguous: p.oneOf };
       }
       var av = hits.filter(function (r) { return r.effect === "avoid"; });
@@ -241,25 +285,46 @@ var OntoCore = (function () {
       res.excepted = [];
       res.mayItems = mayFacts.filter(function (y) {
         if (res.mayUnknown.indexOf(y) >= 0) return false;
-        var yr = one(y, L), yv = yr.verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
+        var yr = one(y, L), yv = item(pid, y, L, true).group ? "caution" : yr.verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
         if (e) res.excepted.push({ item: y, exception: e, was: yv, may: true });
         // a trace that is check first only because no rule applies (tsa#65) adds no reason of its own
-        return yv !== "suitable" && !e && !(yr.noRule && yv === "caution" && !yr.via.length);
+        return yv !== "suitable" && !e && !caveat(yr);
       });
       var composite = p && p.facts.some(function (f) { return f[0] === "contains" || f[0] === "mayContain"; });
       var known = get("under", pid).some(function (c) { return c !== pid; }) || composite;
       if (!known) { res.unknown = true; return res; }
       // what the lens allows ("vegetarian with egg") is cleared whatever way it is obtained
       var allowed = (L.allowed || L.allows || []).some(function (a) { return get("under", pid).indexOf(a) >= 0; });
-      if (L.rulings && !composite && !allowed) {
+      // a type of product with nothing on record about what is in it: finding no rule proves nothing (benchmarks#36).
+      // "Made from" does not count: a lens follows it only for a rule that says "in any form".
+      if (!says && !allowed && pid !== "Product" && get("under", pid).indexOf("Product") >= 0 && !p.facts.some(function (f) { return f[0] === "contains"; })) { res.unknownContents = true; return res; }
+      // the contents of a dish decide; meat or a vegetable with salt in it still comes from somewhere itself
+      var raw = (p.def || get("under", pid).indexOf("Ingredient") >= 0) && get("under", pid).indexOf("Product") < 0;
+      if (L.rulings && (raw || !composite) && !allowed && !says) {
         if (!get("obtainedSome", pid).length) { res.unknownOrigin = true; return res; }
         if (get("notAllowedBy", pid).indexOf(L.id) >= 0)
           res.open = get("under", pid).filter(function (c) { return byId[c] && byId[c].kind === "process" && L.rulings[c] === undefined; });
       }
       if (hits.length || res.open.length || res.may.length || res.mayItems.length || res.mayUnknown.length) return res;
+      if (!allowed && (res.named = namedLike(pid, L))) return res;
       // an allergen lens never says Yes: finding no rule does not prove a food is free of the allergen (tsa#65)
       if (allergenLens(L)) { res.noRule = true; return res; }
       return { verdict: "suitable", rules: [] };
+    }
+    // The label says what is in an item: each time it names it, the brackets behind it hold one of the group ("vegetables
+    // (tomato)"). A type of product is never settled: nobody says what the brackets behind "marshmallow" leave out.
+    function told(pid, c) {
+      var all = ((byId[pid] || {}).stated || {})[c];
+      return !!all && all.every(function (xs) {
+        return xs.some(function (x) { return x && x !== c && get("under", x).indexOf(c) >= 0; });
+      });
+    }
+    // "vegetables" on a label does not say which: never Yes while one of them is a No ("potato", for a Jain)
+    function item(pid, c, L, trace) {
+      var says = !trace && told(pid, c), v = own(c, L, says);
+      if ((v.verdict !== "suitable" && !v.noRule) || says || groupsOn(byId, pid).indexOf(c) < 0) return v;
+      var no = st.pages.filter(function (p) { return p.kind !== "class" && get("under", p.id).indexOf(c) >= 0 && one(p.id, L).verdict === "not_suitable"; });
+      return no.length ? { verdict: "caution", rules: [], open: [], may: [], mayItems: [], mayUnknown: [], group: no.map(function (p) { return p.id; }) } : v;
     }
     function one(pid, L) {
       var key = pid + " " + L.id;
@@ -268,7 +333,7 @@ var OntoCore = (function () {
       v.via = [];
       v.excepted = v.excepted || [];
       get("contains", pid).forEach(function (c) {
-        var cv = own(c, L), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
+        var cv = item(pid, c, L), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
         if (e) { v.excepted.push({ item: c, exception: e, was: cv.verdict }); return; }
         // an item that is check first only because no rule applies still sets the verdict, but is not a step of the why
         if (cv.verdict !== "suitable" && !cv.noRule) v.via.push({ item: c, v: cv });
@@ -317,12 +382,15 @@ var OntoCore = (function () {
     return { checked: n, misses: miss };
   }
 
+  // check first only because no rule applies: a general caveat, not a reason (tsa#65)
+  function caveat(v) { return !!v.noRule && v.verdict === "caution" && !v.via.length; }
+
   // Several lenses at once ("a Jain and nut free person"): the strictest verdict wins, and the answer names the lens
-  // or lenses that gave it.
+  // or lenses that gave it. A lens with only the general caveat found nothing, so it decides nothing (benchmarks#32).
   function compose(V, id, lenses) {
-    var by = lenses.map(function (L) { return { lens: L.id, short: L.short, v: V.of(id, L) }; });
+    var by = lenses.map(function (L) { var v = V.of(id, L); return { lens: L.id, short: L.short, v: v, caveat: caveat(v) }; });
     var top = by.reduce(function (w, x) { return worst(w, x.v.verdict); }, "suitable");
-    return { verdict: top, by: by, decided: top === "suitable" ? [] : by.filter(function (x) { return x.v.verdict === top; }).map(function (x) { return x.lens; }) };
+    return { verdict: top, by: by, decided: top === "suitable" ? [] : by.filter(function (x) { return x.v.verdict === top && !x.caveat; }).map(function (x) { return x.lens; }) };
   }
 
   // What would settle a check first: one plain sentence per open question, for the page and for what it contains.
@@ -335,8 +403,11 @@ var OntoCore = (function () {
       if (!r || r.verdict !== "caution") return;
       var n = name(pid);
       if (r.ambiguous) add("“" + n + "” can mean " + r.ambiguous.map(name).join(" or ") + ", and they get different answers. Say which one.");
+      if (r.group) add(n + " is a group, and which one is in it is not stated. " + name(r.group[0]) + ", one of them, is a No for " + L.short + ". Ask the maker.");
       if (r.unknown && byId[pid] && byId[pid].settle) add(byId[pid].settle);
       else if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
+      if (r.unknownContents) add("What is in " + n + " is not on record. Read the label, or write it (“" + n + " contains …”), to settle it.");
+      if (r.named) add((r.named.as ? n + " is also called “" + r.named.as + "”, which has “" : "The name of " + n + " has “") + r.named.said + "” in it, and nothing on record says whether it is a kind of " + name(r.named.target) + ". If it is, write “" + n + " is a type of " + name(r.named.target) + "”. If " + L.short + " allows it, write the rule again with “except " + n + "”.");
       if (r.unknownOrigin) add("How " + n + " is obtained is not stated, and " + L.short + " decides by how food is obtained. Writing it (“" + n + " is obtained by …”) would settle it.");
       (r.open || []).forEach(function (pr) { add(L.short + " has no ruling on " + name(pr) + ". A ruling on it from a source the lens follows would settle " + n + "."); });
       (r.rules || []).filter(function (x) { return x.effect === "caution"; }).forEach(function (x) {
@@ -350,6 +421,7 @@ var OntoCore = (function () {
     reasons(id, v);
     (v.via || []).forEach(function (x) { reasons(x.item, x.v); });
     // said only when nothing else was found, so a real reason (the lecithin rule, say) is never pushed down (tsa#65)
+    if (!out.length && v.noRule && L.baseMissing) add("The lens " + L.short + " was built on is no longer here, so I cannot say Yes. Write that one again.");
     if (!out.length && v.noRule) add("I found nothing against " + name(id) + " for " + L.short + ", and I cannot prove it is safe. The label or the maker settles it.");
     return out;
   }

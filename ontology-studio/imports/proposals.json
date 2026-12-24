@@ -58,6 +58,62 @@
    "date": "2026-12-23",
    "url": "",
    "note": "For example, that a cereal or a nut is obtained by plant harvest, or a plural. The 11 December import credits its placements the same way."
+  },
+  "off20261223": {
+   "short": "Open Food Facts taxonomy, 23 Dec",
+   "kind": "imported",
+   "by": "Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt)",
+   "date": "2026-12-23",
+   "url": "https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies",
+   "note": "Parents, additive jobs and the vegan and vegetarian flags, read on 23 Dec 2026. Taxonomy entries only, never product records."
+  },
+  "anaphylaxisuk20261223": {
+   "short": "Anaphylaxis UK",
+   "kind": "imported",
+   "by": "Anaphylaxis UK, Celery Allergy fact sheet",
+   "date": "2026-12-23",
+   "url": "https://www.anaphylaxis.org.uk/fact-sheet/celery-allergy/",
+   "note": "Read on 23 Dec 2026; the line quoted is from the list of forms in which celery is used in food."
+  },
+  "wikiwhey20261223": {
+   "short": "Wikipedia, Whey",
+   "kind": "imported",
+   "by": "Wikipedia, Whey (CC BY-SA 4.0)",
+   "date": "2026-12-23",
+   "url": "https://en.wikipedia.org/wiki/Whey",
+   "note": "Read on 23 Dec 2026."
+  },
+  "wikiwholegrain20261223": {
+   "short": "Wikipedia, Whole grain",
+   "kind": "imported",
+   "by": "Wikipedia, Whole grain (CC BY-SA 4.0)",
+   "date": "2026-12-23",
+   "url": "https://en.wikipedia.org/wiki/Whole_grain",
+   "note": "Read on 23 Dec 2026."
+  },
+  "cfr172836": {
+   "short": "21 CFR 172.836",
+   "kind": "imported",
+   "by": "US Code of Federal Regulations, 21 CFR 172.836, Polysorbate 60",
+   "date": "2026-12-23",
+   "url": "https://www.ecfr.gov/current/title-21/section-172.836",
+   "note": "Read on 23 Dec 2026."
+  },
+  "wdmilk20261224": {
+   "short": "Wikidata, 24 Dec",
+   "kind": "imported",
+   "by": "Wikidata: plant milks and nut butters, their English names and what they are made from (P186)",
+   "date": "2026-12-24",
+   "url": "https://www.wikidata.org/wiki/Q2640574",
+   "note": "Read on 24 Dec 2026. CC0 1.0."
+  },
+  "off20261211": {
+   "short": "Open Food Facts taxonomy, 11 Dec",
+   "kind": "imported",
+   "by": "Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt)",
+   "date": "2026-12-11",
+   "url": "https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies",
+   "note": "Names and parents of each entry, read on 11 Dec 2026 and kept in imports/expand-2026-12-11.json. Never products."
   }
  },
  "proposals": [
@@ -2038,6 +2094,707 @@
    "neededBy": [
     "img3"
    ],
+   "needs": []
+  },
+  {
+   "id": "p51",
+   "status": "open",
+   "change": "new fact",
+   "to": "Celeriac",
+   "fact": [
+    "typeOf",
+    "Celery",
+    "anaphylaxisuk20261223"
+   ],
+   "why": "Celeriac is the root of the celery plant, and the sheet lists it as a form of celery.",
+   "sources": [
+    {
+     "source": "anaphylaxisuk20261223",
+     "line": "Celery is used in food in various forms, including: celery sticks celery leaves celery spice/salt celery seeds ... celery root (also known as celeriac)."
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p52",
+   "status": "open",
+   "change": "new fact",
+   "to": "CeleryStalk",
+   "fact": [
+    "typeOf",
+    "Celery",
+    "anaphylaxisuk20261223"
+   ],
+   "why": "The sheet lists celery sticks as a form of celery.",
+   "sources": [
+    {
+     "source": "anaphylaxisuk20261223",
+     "line": "Celery is used in food in various forms, including: celery sticks celery leaves celery spice/salt celery seeds ... celery root (also known as celeriac)."
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p53",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Whey",
+    "name": "Whey",
+    "kind": "ingredient",
+    "alt": [
+     "milk whey"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "HighLactoseDairy",
+      "wikiwhey20261223"
+     ],
+     [
+      "typeOf",
+      "UnstatedSource",
+      "tdb20261223"
+     ],
+     [
+      "typeOf",
+      "OffVegetarianUnsure",
+      "off20261223"
+     ],
+     [
+      "madeFrom",
+      "Milk",
+      "wikiwhey20261223"
+     ],
+     [
+      "obtainedBy",
+      "Milking",
+      "tdb20261223"
+     ]
+    ],
+    "altSrc": {
+     "milk whey": "off20261223"
+    }
+   },
+   "why": "The liquid left when milk is made into cheese. The same facts as Whey powder; whether animal rennet was used is not stated.",
+   "sources": [
+    {
+     "source": "wikiwhey20261223",
+     "line": "Whey is the liquid remaining after milk has been curdled and strained."
+    },
+    {
+     "source": "wikiwhey20261223",
+     "line": "[Whey] The carbohydrates are mainly lactose."
+    },
+    {
+     "source": "off20261223",
+     "line": "en:whey \"whey\", \"milk whey\" < en:dairy; vegan: no; vegetarian: maybe"
+    }
+   ],
+   "off": {
+    "tag": "en:whey",
+    "vegan": "no",
+    "vegetarian": "maybe"
+   },
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p54",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "CocoaProcessedWithAlkali",
+    "name": "Cocoa processed with alkali",
+    "kind": "ingredient",
+    "alt": [
+     "alkalized cocoa"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "Cocoa",
+      "off20261223"
+     ]
+    ],
+    "altSrc": {
+     "alkalized cocoa": "off20261223"
+    }
+   },
+   "why": "Cocoa treated with an alkali, also sold as Dutch process cocoa.",
+   "sources": [
+    {
+     "source": "off20261223",
+     "line": "en:cocoa-processed-with-alkali \"cocoa processed with alkali\", \"alkalized cocoa\" < en:cocoa"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p55",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "FractionatedPalmKernelOil",
+    "name": "Fractionated palm kernel oil",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "PalmKernelOil",
+      "off20261223"
+     ]
+    ]
+   },
+   "why": "A part of palm kernel oil, separated by how it melts.",
+   "sources": [
+    {
+     "source": "off20261223",
+     "line": "en:fractionated-palm-kernel-oil \"fractionated palm kernel oil\" < en:palm-kernel-oil"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p56",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "Polysorbate60",
+    "name": "Polysorbate 60 (INS 435)",
+    "kind": "ingredient",
+    "alt": [
+     "polysorbate 60",
+     "E435",
+     "polyoxyethylene sorbitan monostearate"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "AdditiveOfUnstatedOrigin",
+      "tdb20261223"
+     ],
+     [
+      "typeOf",
+      "OffVeganUnsure",
+      "off20261223"
+     ],
+     [
+      "typeOf",
+      "OffVegetarianUnsure",
+      "off20261223"
+     ],
+     [
+      "madeFrom",
+      "SorbitolINS420",
+      "cfr172836"
+     ],
+     [
+      "madeFrom",
+      "FattyAcidsINS570",
+      "cfr172836"
+     ]
+    ],
+    "altSrc": {
+     "polysorbate 60": "off20261223",
+     "E435": "off20261223",
+     "polyoxyethylene sorbitan monostearate": "off20261223"
+    }
+   },
+   "why": "Made with stearic acid, which can come from plants or animals. The same facts as Polysorbate 80.",
+   "sources": [
+    {
+     "source": "cfr172836",
+     "line": "The food additive is manufactured by reacting stearic acid (usually containing associated fatty acids, chiefly palmitic) with sorbitol"
+    },
+    {
+     "source": "off20261223",
+     "line": "en:e435 \"E435\", \"Polyoxyethylene sorbitan monostearate\", \"Polysorbate 60\"; vegan: maybe; vegetarian: maybe"
+    }
+   ],
+   "off": {
+    "tag": "en:e435",
+    "vegan": "maybe",
+    "vegetarian": "maybe"
+   },
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p57",
+   "status": "open",
+   "change": "new name",
+   "to": "Thiamine",
+   "alt": [
+    "thiamin mononitrate"
+   ],
+   "altSrc": {
+    "thiamin mononitrate": "off"
+   },
+   "why": "The United States spelling of thiamine mononitrate, which is already a name of Thiamine.",
+   "sources": [
+    {
+     "source": "off",
+     "line": "en:thiamin-mononitrate \"thiamin mononitrate\" < en:thiamin"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p58",
+   "status": "open",
+   "change": "new name",
+   "to": "Oats",
+   "alt": [
+    "whole grain oats"
+   ],
+   "altSrc": {
+    "whole grain oats": "wikiwholegrain20261223"
+   },
+   "why": "Oats that keep the whole grain; \"whole oats\" is already a name of Oats.",
+   "sources": [
+    {
+     "source": "wikiwholegrain20261223",
+     "line": "Whole grain sources include: ... Oats (including hull-less or naked oats)"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p59",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "SoyMilk",
+    "name": "Soy milk",
+    "kind": "ingredient",
+    "alt": [
+     "soya milk",
+     "soymilk",
+     "soybean milk",
+     "soy drink",
+     "soya drink",
+     "soy beverage"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "PlantIngredient",
+      "wdmilk20261224"
+     ],
+     [
+      "madeFrom",
+      "Soybean",
+      "wdmilk20261224"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest",
+      "tdb20261223"
+     ]
+    ],
+    "altSrc": {
+     "soya milk": "wdmilk20261224",
+     "soymilk": "wdmilk20261224",
+     "soybean milk": "wdmilk20261224",
+     "soy drink": "wdmilk20261224",
+     "soya drink": "wdmilk20261224",
+     "soy beverage": "wdmilk20261224"
+    }
+   },
+   "why": "Without its own entry the reader sees soybean and milk, and cannot say Yes to a vegan.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q192199 soy milk, \"beverage made from soybeans\"; subclass of plant milk (Q2640574)"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p60",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "AlmondMilk",
+    "name": "Almond milk",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "PlantIngredient",
+      "wdmilk20261224"
+     ],
+     [
+      "madeFrom",
+      "Almond",
+      "wdmilk20261224"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest",
+      "tdb20261223"
+     ]
+    ]
+   },
+   "why": "Without its own entry the reader sees almond and milk, and cannot say Yes to a vegan.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q975953 almond milk, \"plant milk manufactured from almonds\"; made from almond, water"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p61",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "OatMilk",
+    "name": "Oat milk",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "PlantIngredient",
+      "wdmilk20261224"
+     ],
+     [
+      "madeFrom",
+      "Oats",
+      "wdmilk20261224"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest",
+      "tdb20261223"
+     ]
+    ]
+   },
+   "why": "Without its own entry the reader sees oats and milk, and cannot say Yes to a vegan.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q20972637 oat milk, \"type of plant milk\"; made from oat, water"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p62",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "RiceMilk",
+    "name": "Rice milk",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "PlantIngredient",
+      "wdmilk20261224"
+     ],
+     [
+      "madeFrom",
+      "Rice2",
+      "wdmilk20261224"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest",
+      "tdb20261223"
+     ]
+    ]
+   },
+   "why": "Without its own entry the reader sees rice and milk, and cannot say Yes to a vegan.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q715187 rice milk, \"Plant milk made from rice\"; made from rice, water"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p63",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "CashewMilk",
+    "name": "Cashew milk",
+    "kind": "ingredient",
+    "alt": [
+     "cashew drink"
+    ],
+    "facts": [
+     [
+      "typeOf",
+      "PlantIngredient",
+      "wdmilk20261224"
+     ],
+     [
+      "madeFrom",
+      "Cashew",
+      "wdmilk20261224"
+     ],
+     [
+      "obtainedBy",
+      "PlantHarvest",
+      "tdb20261223"
+     ]
+    ],
+    "altSrc": {
+     "cashew drink": "wdmilk20261224"
+    }
+   },
+   "why": "Without its own entry the reader sees cashew and milk, and cannot say Yes to a vegan.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q108167316 cashew drink, also cashew milk, \"plant milk made from cashew nuts\""
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p64",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "AlmondButter",
+    "name": "Almond butter",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "Almond",
+      "off20261223"
+     ]
+    ]
+   },
+   "why": "Ground almonds, filed like peanut butter. Without its own entry the reader sees almond and butter.",
+   "sources": [
+    {
+     "source": "off20261223",
+     "line": "en:almond-butter \"almond butter\", \"almond butters\" < en:almond"
+    },
+    {
+     "source": "wdmilk20261224",
+     "line": "Q4733896 almond butter, \"nut butter made from almonds\""
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p65",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "CashewButter",
+    "name": "Cashew butter",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "Cashew",
+      "wdmilk20261224"
+     ]
+    ]
+   },
+   "why": "Ground cashews, filed like peanut butter.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q17113213 cashew butter, \"nut butter made from cashews\""
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p66",
+   "status": "open",
+   "change": "new concept",
+   "page": {
+    "id": "CoconutCream",
+    "name": "Coconut cream",
+    "kind": "ingredient",
+    "alt": [],
+    "facts": [
+     [
+      "typeOf",
+      "Coconut",
+      "wdmilk20261224"
+     ]
+    ]
+   },
+   "why": "The thick part of coconut milk, filed like coconut milk.",
+   "sources": [
+    {
+     "source": "wdmilk20261224",
+     "line": "Q1139302 coconut cream, \"thick coconut milk used as ingredient\"; has part coconut"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p67",
+   "status": "open",
+   "change": "new fact",
+   "to": "DurumWheat",
+   "fact": [
+    "typeOf",
+    "Wheat",
+    "off20261211"
+   ],
+   "why": "\"I do not eat wheat\" then covers it. The Gluten free lens already says No to it.",
+   "sources": [
+    {
+     "source": "off20261211",
+     "line": "en:durum-wheat \"durum wheat\" < en:wheat"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p68",
+   "status": "open",
+   "change": "new fact",
+   "to": "EinkornWheat",
+   "fact": [
+    "typeOf",
+    "Wheat",
+    "off20261211"
+   ],
+   "why": "\"I do not eat wheat\" then covers it. The Gluten free lens already says No to it.",
+   "sources": [
+    {
+     "source": "off20261211",
+     "line": "en:einkorn-wheat \"einkorn wheat\" < en:wheat"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p69",
+   "status": "open",
+   "change": "new fact",
+   "to": "Emmer",
+   "fact": [
+    "typeOf",
+    "Wheat",
+    "off20261211"
+   ],
+   "why": "\"I do not eat wheat\" then covers it. The Gluten free lens already says No to it.",
+   "sources": [
+    {
+     "source": "off20261211",
+     "line": "en:emmer \"emmer\" < en:wheat"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p70",
+   "status": "open",
+   "change": "new fact",
+   "to": "Couscous",
+   "fact": [
+    "typeOf",
+    "Wheat",
+    "off20261211"
+   ],
+   "why": "\"I do not eat wheat\" then covers it. The Gluten free lens already says No to it.",
+   "sources": [
+    {
+     "source": "off20261211",
+     "line": "en:couscous \"couscous\" < en:wheat"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p71",
+   "status": "open",
+   "change": "new fact",
+   "to": "Seitan",
+   "fact": [
+    "typeOf",
+    "Wheat",
+    "off20261211"
+   ],
+   "why": "\"I do not eat wheat\" then covers it. The Gluten free lens already says No to it.",
+   "sources": [
+    {
+     "source": "off20261211",
+     "line": "en:seitan \"seitan\" < en:wheat"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p72",
+   "status": "open",
+   "change": "new fact",
+   "to": "PorkGelatin",
+   "fact": [
+    "typeOf",
+    "Pork",
+    "off20261211"
+   ],
+   "why": "\"I do not eat pork\" then covers it.",
+   "sources": [
+    {
+     "source": "off20261211",
+     "line": "en:pork-gelatin \"pork gelatin\" < en:gelatin, en:pork"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p73",
+   "status": "open",
+   "change": "new fact",
+   "to": "LardIng",
+   "fact": [
+    "madeFrom",
+    "PorkMeat",
+    "tdb20261223"
+   ],
+   "why": "\"I do not eat pork\" then covers it. Open Food Facts files lard under pork fat, and pork fat under animal fat, not under pork.",
+   "sources": [
+    {
+     "source": "tdb20261223",
+     "line": "Lard is fat rendered from pigs, as its page in the studio already says."
+    }
+   ],
+   "neededBy": [],
    "needs": []
   }
  ],
