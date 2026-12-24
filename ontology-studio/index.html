@@ -1240,7 +1240,9 @@ var OntoNL = (function () {
     if (!n.id && ctx.senses(n.text).length > 1) n.senses = ctx.senses(n.text);
     // a name the ontology does not know, with nothing else to go by: what its words name, as for a question (tsa#76)
     // "milk powder with traces of soy": what follows may be in it, so it is not counted as in it
-    if (!n.id && !n.senses && !n.job && !n.children.length) n.parts = namedParts(n.text.replace(/\btraces?\s+(?:of|amounts?)\b[^]*$/i, ""), ctx).parts;
+    // "almond flour (blanched)": a bracket that names nothing known says nothing of what is in it
+    var says = function (c) { return c.id || c.senses || c.codes.length || c.children.length || (c.parts || []).length; };
+    if (!n.id && !n.senses && !n.job && !n.children.some(says)) n.parts = namedParts(n.text.replace(/\btraces?\s+(?:of|amounts?)\b[^]*$/i, ""), ctx).parts;
     return n;
   }
 
@@ -1301,8 +1303,8 @@ var OntoNL = (function () {
   function namedParts(text, ctx) {
     var k = key(text), b = NOT_PART.exec(k);
     if (b) return { parts: [], blocked: b[0] };
-    // plants whose own name starts with a dairy word
-    var w = k.replace(/\bbutter (?=beans?\b|lettuce\b)|\bmilk (?=thistles?\b)/g, "").split(" "), out = [];
+    // plants, and a cracker, whose own name starts with an animal word; brackets and commas only part the words
+    var w = k.replace(/[()\[\],]+/g, " ").replace(/\s+/g, " ").trim().replace(/\bbutter (?=beans?\b|lettuce\b)|\bmilk (?=thistles?\b|vetch\b)|\bcrab (?=apples?\b)|\begg (?=plants?\b)|\bhoney (?=dew\b|locust\b)|\bcream (?=crackers?\b)/g, "").split(" "), out = [];
     // the words from n on, when all they say is dairy and how it is sold
     var dairyEnd = function (n) { var t = DAIRY.test(w[n] || "") && w.length - n < 12 ? w.slice(n).join(" ") : ""; return DAIRY_END.test(t) ? t : ""; };
     var plant = function (ids) { return ctx.isA(ids, MILKED) && FLAVOURS.indexOf(ids[0]) < 0; };
