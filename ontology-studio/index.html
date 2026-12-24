@@ -1869,10 +1869,10 @@ function answerDiet(pq) {
     const by = {not_suitable: [], caution: [], suitable: []};
     members.forEach(x => by[OntoCore.compose(res.V, x, lenses).verdict].push(x));
     const kinds = ['not_suitable', 'caution', 'suitable'].filter(k => by[k].length);
-    // a type of product, such as biscuit: the ones on record are all Yes, and what is in another one is not on record (benchmarks#36)
-    const others = kinds.join() === 'suitable' && asked.some(x => x.v.unknownContents), things = members.length + (members.length === 1 ? ' thing' : ' things');
+    // a type of product, such as biscuit: the ones on record all say Yes, or all say No, and what is in another one is not on record (benchmarks#36)
+    const others = kinds.length === 1 && kinds[0] !== 'caution' && asked.some(x => x.v.unknownContents), things = members.length + (members.length === 1 ? ' thing' : ' things');
     const head = others
-      ? `<p class="word v-caution">${WORD.caution}</p><p class="said">${esc(name)} is a group of ${things} on record, fine for ${esc(person)}, and another one can differ.</p>${settleHtml(res, pid, asked)}`
+      ? `<p class="word v-caution">${WORD.caution}</p><p class="said">${esc(name)} is a group of ${things} on record, ${kinds[0] === 'suitable' ? 'fine' : 'not'} for ${esc(person)}, and another one can differ.</p>${settleHtml(res, pid, asked)}`
       : kinds.length === 1
       ? `<p class="word v-${kinds[0]}">${WORD[kinds[0]]}</p><p class="said">${esc(name)} is a group of ${things}, and every one gets the same answer for ${esc(person)}.</p>`
       : `<p class="word">It depends.</p><p class="said">${esc(name)} is a group of ${things}, and they get different answers for ${esc(person)}.</p>`;

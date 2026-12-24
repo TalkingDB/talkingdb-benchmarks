@@ -25,7 +25,7 @@ export function ask(st, lensName, names, said = new Map()) { // said: each step,
   const s = { ...st, pages: seeds.some(mayGroup) ? pages : Core.slice(pages, seeds) };
   const F = Core.parse(reasonStream(Core.toN3(s), { proof: false }).closureN3), V = Core.verdicts(s, F);
   const nameOf = (id) => byId[id].name, eats = (p) => ["ingredient", "page", "product"].includes(p.kind);
-  const members = (id) => ["class", "page"].includes(byId[id].kind) && !byId[id].facts.some((f) => f[0] === "contains")
+  const members = (id) => ["class", "page"].includes(byId[id].kind) && (byId[id].def || !byId[id].facts.some((f) => f[0] === "contains"))
     ? s.pages.filter((p) => p.id !== id && eats(p) && (F.under[p.id] || []).includes(id)).map((p) => p.id) : [];
 
   // who wrote a fact, and its links; what a list or a dish name says was read from the name, not from the ontology
@@ -64,9 +64,9 @@ export function ask(st, lensName, names, said = new Map()) { // said: each step,
   const one = (id) => {
     const under = members(id), v = V.of(id, L);
     if (under.length) {
-      const all = under.map((x) => V.of(x, L)), first = all[0].verdict, same = all.every((x) => x.verdict === first) && !(first === "suitable" && v.unknownContents), count = (k) => all.filter((x) => x.verdict === k).length;
+      const all = under.map((x) => V.of(x, L)), first = all[0].verdict, same = all.every((x) => x.verdict === first) && (first === "caution" || !v.unknownContents), count = (k) => all.filter((x) => x.verdict === k).length;
       return { verdict: same ? first : "caution", steps: same ? [...new Set(all.flatMap(decided).map(ruled))] : [], sources: same ? all.flatMap(sources) : [],
-        why: `${nameOf(id)} is a group of ${under.length}: ${count("not_suitable")} not suitable, ${count("caution")} check first, ${count("suitable")} suitable${v.unknownContents && first === "suitable" ? ". " + Core.settle(s, v, id, L)[0] : ""}` };
+        why: `${nameOf(id)} is a group of ${under.length}: ${count("not_suitable")} not suitable, ${count("caution")} check first, ${count("suitable")} suitable${v.unknownContents && !same ? ". " + Core.settle(s, v, id, L)[0] : ""}` };
     }
     const walk = steps(id, v), also = (L.allowed || L.allows || []).find((a) => (F.under[id] || []).includes(a));
     const settle = v.verdict === "caution" ? Core.settle(s, v, id, L) : [], careful = (/ is careful with (.*?)(?: together with .*)?$/.exec(walk[walk.length - 1]) || [])[1];
