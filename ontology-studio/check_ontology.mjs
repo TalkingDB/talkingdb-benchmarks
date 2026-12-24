@@ -626,8 +626,8 @@ ok(notNamed.every((x) => x[1].unknown && x[1].blocked), "a name that says what i
 const longName = Date.now();
 NL.resolveThing("almond " + "zz ".repeat(20000) + "milk", seed);
 ok(Date.now() - longName < 3000, "20,000 words with no comma are read in " + (Date.now() - longName) + " ms");
-const milkAnswers = [["Soy milk, Salt", lens(seed, "Vegan"), "caution"], ["Almond milk, Salt", nut, "not_suitable"], ["Oat milk, Salt", milkFree, "caution"], ["Almond milk chocolate, Salt", milkFree, "not_suitable"], ["Goat milk, Salt", lens(seed, "Vegan"), "not_suitable"], ["Buttermilk, Salt", lens(seed, "Vegan"), "not_suitable"]].map(([t, L, want]) => [t + " for " + L.short, onLabel(t, L), want]);
-ok(milkAnswers.every((x) => x[1] === x[2]), "a plant milk on a label is check first for a vegan, never Yes, and still No for a nut allergy when it is a nut: " + milkAnswers.map((x) => x[0] + " " + x[1]).join("; "));
+const milkAnswers = [["Soy milk, Salt", lens(seed, "Vegan"), "caution"], ["Almond milk, Salt", nut, "not_suitable"], ["Oat milk, Salt", milkFree, "caution"], ["Almond milk chocolate, Salt", milkFree, "not_suitable"], ["Goat milk, Salt", lens(seed, "Vegan"), "not_suitable"], ["Buttermilk, Salt", lens(seed, "Vegan"), "not_suitable"], ["Salt, traces of milk", milkFree, "caution"], ["Salt, trace amounts of egg", lens(seed, "Vegan"), "caution"], ["Milk crumbs with traces of soy, Salt", milkFree, "not_suitable"]].map(([t, L, want]) => [t + " for " + L.short, onLabel(t, L), want]);
+ok(milkAnswers.every((x) => x[1] === x[2]), "a plant milk on a label is check first for a vegan, never Yes, and still No for a nut allergy when it is a nut; traces of milk are check first: " + milkAnswers.map((x) => x[0] + " " + x[1]).join("; "));
 ok(byWords.every((x) => x[1] === x[2]), "an unknown name on a label counts as what its words name, never as Yes, and a name with veg in it is not guessed: " + byWords.map((x) => x[0] + " " + x[1]).join("; "));
 // Your own lens with an exception inside one kind of product: "I am vegetarian but I eat candies with gelatin"
 st = clone();
