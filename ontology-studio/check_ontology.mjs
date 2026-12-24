@@ -288,6 +288,15 @@ const notAccepted = cameIn.filter((k) => !(seed.accepted || {})[k] || !impFile.p
 ok(notAccepted.length === 0, "no proposal is in the seed until Aaron accepts it, with who and when: " + (notAccepted.join(", ") || cameIn.length + " in"));
 const impRes = Imp.review(seed, impFile);
 ok(impRes.misses.length === 0, `adding all ${impFile.proposals.length} proposals at once moves none of HermiT's published verdicts`);
+// tsa#66, #77, #78: what the drafted proposals would answer, before anyone accepts them
+const drafted = [["Celeriac", "AllergenCelery"], ["CeleryStalk", "AllergenCelery"], ["Whey", "AllergenMilk"]].map(([x, l]) => x + " " + l + " " + impRes.r.V.of(x, lens(impRes.st, l)).verdict);
+ok(drafted.every((x) => x.endsWith(" not_suitable")), "with the drafts in, celeriac and celery stalk are No for celery free, and whey is No for milk free: " + drafted.join("; "));
+const milks = [["SoyMilk", "Soybeans"], ["AlmondMilk", "Nuts"], ["CashewMilk", "Nuts"], ["AlmondButter", "Nuts"], ["CashewButter", "Nuts"], ["OatMilk"], ["RiceMilk"], ["CoconutCream"]].map(([x, a]) => [x, impRes.r.V.of(x, lens(impRes.st, "Vegan")).verdict, impRes.r.V.of(x, lens(impRes.st, "AllergenMilk")).verdict, a ? impRes.r.V.of(x, lens(impRes.st, "Allergen" + a)).verdict : "not_suitable"]);
+ok(milks.every((x) => x[1] === "suitable" && x[2] === "caution" && x[3] === "not_suitable"), "with the drafts in, a plant milk or nut butter is Yes for a vegan, never No for milk free, and No for the allergy to the plant it is made from: " + milks.map((x) => x.join(" ")).join("; "));
+const labelNames32 = ("BHA, BHT, chicken broth, chocolate, cocoa processed with alkali, dextrose, disodium guanylate, disodium inosinate, flavor, folic acid, fractionated palm kernel oil, high fructose corn syrup, hydrolyzed soy protein, maltodextrin, modified food starch, monocalcium phosphate, " +
+  "natural flavor, niacin, nonfat dry milk, palm kernel oil, polysorbate 60, potassium chloride, reduced iron, soy protein isolate, soybean oil, thiamin mononitrate, turmeric, vitamin A palmitate, water, wheat starch, whey, whole grain oats").split(", ");
+const noEntry = labelNames32.filter((x) => !NL.makeContext(impRes.st).senses(x).length);
+ok(noEntry.length === 0, `with the drafts in, all ${labelNames32.length} common label names are known: ` + noEntry.join(", "));
 // tsa#73, #74, #75: accepted proposals go in batch by batch, each fact and name with the source that states it, and who said yes
 const yes = { status: "accepted", accepted: { by: "A. Tester", on: "2026-12-23" } };
 const herb = { id: "zz1", ...yes, change: "new concept", page: { id: "ZzHerb", name: "Zz herb", kind: "ingredient", alt: ["zz leaf"], altSrc: { "zz leaf": "off" }, facts: [["typeOf", "Vegetable", "off"], ["obtainedBy", "PlantHarvest", "tdb20261223"]] },

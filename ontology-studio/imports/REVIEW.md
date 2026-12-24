@@ -1,10 +1,10 @@
 # Import review, 2026-12-08
 
-Proposals: 50. Accepted 7, rejected 0, open 43.
+Proposals: 66. Accepted 7, rejected 0, open 59.
 
 How to decide: in `imports/proposals.json` set `status` to `accepted` with `"accepted": {"by": name, "on": "YYYY-MM-DD"}`, or to `rejected`, and name the source that states each fact (third value) and each other name (`altSrc`). Then run `node imports.mjs --apply`, `node inline.mjs` and `npm test`.
 Until then nothing here is used for a verdict. The verdict columns show what each lens would say if the proposal were accepted (No, Yes or Check first).
-Published verdicts: adding all 50 proposals at once moves 0 of HermiT's published verdicts.
+Published verdicts: adding all 66 proposals at once moves 0 of HermiT's published verdicts.
 
 | id | change | concept | facts | FSSAI veg | Jain | Strict Jain | Vegan | Open Food Facts vegan / vegetarian | sources | needed by | status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -58,6 +58,22 @@ Published verdicts: adding all 50 proposals at once moves 0 of HermiT's publishe
 | p48 | new concept | Natural flavouring (source not stated) | is a type of Flavouring | Check first | Check first | Check first | Check first | maybe / maybe | Open Food Facts taxonomy | img1 | open |
 | p49 | new name | FreshTurmeric | also called "turmeric" | Yes | No | No | Yes | yes / yes | Open Food Facts taxonomy | img3 | open |
 | p50 | new name | TurmericPowder | also called "turmeric" | Yes | Yes | Yes | Yes | yes / yes | Open Food Facts taxonomy | img3 | open |
+| p51 | new fact | Celeriac | is a type of Celery [anaphylaxisuk20261223] | Yes | No | No | Yes |  | Anaphylaxis UK |  | open |
+| p52 | new fact | CeleryStalk | is a type of Celery [anaphylaxisuk20261223] | Yes | Check first | Check first | Yes |  | Anaphylaxis UK |  | open |
+| p53 | new concept | Whey | is a type of HighLactoseDairy [wikiwhey20261223]; is a type of UnstatedSource [tdb20261223]; is a type of OffVegetarianUnsure [off20261223]; is made from Milk [wikiwhey20261223]; is obtained by Milking [tdb20261223] | Check first | Check first | Check first | No | no / maybe | Wikipedia, Whey; Open Food Facts taxonomy, 23 Dec |  | open |
+| p54 | new concept | Cocoa processed with alkali | is a type of Cocoa [off20261223] | Yes | Yes | Yes | Yes |  | Open Food Facts taxonomy, 23 Dec |  | open |
+| p55 | new concept | Fractionated palm kernel oil | is a type of PalmKernelOil [off20261223] | Yes | Yes | Yes | Yes |  | Open Food Facts taxonomy, 23 Dec |  | open |
+| p56 | new concept | Polysorbate 60 (INS 435) | is a type of AdditiveOfUnstatedOrigin [tdb20261223]; is a type of OffVeganUnsure [off20261223]; is a type of OffVegetarianUnsure [off20261223]; is made from SorbitolINS420 [cfr172836]; is made from FattyAcidsINS570 [cfr172836] | Check first | Check first | Check first | Check first | maybe / maybe | 21 CFR 172.836; Open Food Facts taxonomy, 23 Dec |  | open |
+| p57 | new name | Thiamine | also called "thiamin mononitrate" | Check first | Check first | Check first | Check first |  | Open Food Facts taxonomy |  | open |
+| p58 | new name | Oats | also called "whole grain oats" | Yes | Yes | Yes | Yes |  | Wikipedia, Whole grain |  | open |
+| p59 | new concept | Soy milk | is a type of PlantIngredient [wdmilk20261224]; is made from Soybean [wdmilk20261224]; is obtained by PlantHarvest [tdb20261223] | Yes | Yes | Yes | Yes |  | Wikidata, 24 Dec |  | open |
+| p60 | new concept | Almond milk | is a type of PlantIngredient [wdmilk20261224]; is made from Almond [wdmilk20261224]; is obtained by PlantHarvest [tdb20261223] | Yes | Yes | Yes | Yes |  | Wikidata, 24 Dec |  | open |
+| p61 | new concept | Oat milk | is a type of PlantIngredient [wdmilk20261224]; is made from Oats [wdmilk20261224]; is obtained by PlantHarvest [tdb20261223] | Yes | Yes | Yes | Yes |  | Wikidata, 24 Dec |  | open |
+| p62 | new concept | Rice milk | is a type of PlantIngredient [wdmilk20261224]; is made from Rice2 [wdmilk20261224]; is obtained by PlantHarvest [tdb20261223] | Yes | Yes | Yes | Yes |  | Wikidata, 24 Dec |  | open |
+| p63 | new concept | Cashew milk | is a type of PlantIngredient [wdmilk20261224]; is made from Cashew [wdmilk20261224]; is obtained by PlantHarvest [tdb20261223] | Yes | Yes | Yes | Yes |  | Wikidata, 24 Dec |  | open |
+| p64 | new concept | Almond butter | is a type of Almond [off20261223] | Yes | Yes | Yes | Yes |  | Open Food Facts taxonomy, 23 Dec; Wikidata, 24 Dec |  | open |
+| p65 | new concept | Cashew butter | is a type of Cashew [wdmilk20261224] | Yes | Yes | Yes | Yes |  | Wikidata, 24 Dec |  | open |
+| p66 | new concept | Coconut cream | is a type of Coconut [wdmilk20261224] | Yes | Yes | Yes | Yes |  | Wikidata, 24 Dec |  | open |
 
 ## Why, and the source lines
 
@@ -302,6 +318,74 @@ Published verdicts: adding all 50 proposals at once moves 0 of HermiT's publishe
 **p50. TurmericPowder.** The second sense of "turmeric"; see the proposal before this one.
 
 * Open Food Facts ingredients and additives taxonomies (Open Database License) (https://world.openfoodfacts.org/api/v2/taxonomy): "en:turmeric "turmeric" < en:spice; vegan: yes (from en:spice); vegetarian: yes (from en:spice)"
+
+**p51. Celeriac.** Celeriac is the root of the celery plant, and the sheet lists it as a form of celery.
+
+* Anaphylaxis UK, Celery Allergy fact sheet (https://www.anaphylaxis.org.uk/fact-sheet/celery-allergy/): "Celery is used in food in various forms, including: celery sticks celery leaves celery spice/salt celery seeds ... celery root (also known as celeriac)."
+
+**p52. CeleryStalk.** The sheet lists celery sticks as a form of celery.
+
+* Anaphylaxis UK, Celery Allergy fact sheet (https://www.anaphylaxis.org.uk/fact-sheet/celery-allergy/): "Celery is used in food in various forms, including: celery sticks celery leaves celery spice/salt celery seeds ... celery root (also known as celeriac)."
+
+**p53. Whey.** The liquid left when milk is made into cheese. The same facts as Whey powder; whether animal rennet was used is not stated.
+
+* Wikipedia, Whey (CC BY-SA 4.0) (https://en.wikipedia.org/wiki/Whey): "Whey is the liquid remaining after milk has been curdled and strained."
+* Wikipedia, Whey (CC BY-SA 4.0) (https://en.wikipedia.org/wiki/Whey): "[Whey] The carbohydrates are mainly lactose."
+* Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt) (https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies): "en:whey "whey", "milk whey" < en:dairy; vegan: no; vegetarian: maybe"
+
+**p54. Cocoa processed with alkali.** Cocoa treated with an alkali, also sold as Dutch process cocoa.
+
+* Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt) (https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies): "en:cocoa-processed-with-alkali "cocoa processed with alkali", "alkalized cocoa" < en:cocoa"
+
+**p55. Fractionated palm kernel oil.** A part of palm kernel oil, separated by how it melts.
+
+* Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt) (https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies): "en:fractionated-palm-kernel-oil "fractionated palm kernel oil" < en:palm-kernel-oil"
+
+**p56. Polysorbate 60 (INS 435).** Made with stearic acid, which can come from plants or animals. The same facts as Polysorbate 80.
+
+* US Code of Federal Regulations, 21 CFR 172.836, Polysorbate 60 (https://www.ecfr.gov/current/title-21/section-172.836): "The food additive is manufactured by reacting stearic acid (usually containing associated fatty acids, chiefly palmitic) with sorbitol"
+* Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt) (https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies): "en:e435 "E435", "Polyoxyethylene sorbitan monostearate", "Polysorbate 60"; vegan: maybe; vegetarian: maybe"
+
+**p57. Thiamine.** The United States spelling of thiamine mononitrate, which is already a name of Thiamine.
+
+* Open Food Facts ingredients and additives taxonomies (Open Database License) (https://world.openfoodfacts.org/api/v2/taxonomy): "en:thiamin-mononitrate "thiamin mononitrate" < en:thiamin"
+
+**p58. Oats.** Oats that keep the whole grain; "whole oats" is already a name of Oats.
+
+* Wikipedia, Whole grain (CC BY-SA 4.0) (https://en.wikipedia.org/wiki/Whole_grain): "Whole grain sources include: ... Oats (including hull-less or naked oats)"
+
+**p59. Soy milk.** Without its own entry the reader sees soybean and milk, and cannot say Yes to a vegan.
+
+* Wikidata: plant milks and nut butters, their English names and what they are made from (P186) (https://www.wikidata.org/wiki/Q2640574): "Q192199 soy milk, "beverage made from soybeans"; subclass of plant milk (Q2640574)"
+
+**p60. Almond milk.** Without its own entry the reader sees almond and milk, and cannot say Yes to a vegan.
+
+* Wikidata: plant milks and nut butters, their English names and what they are made from (P186) (https://www.wikidata.org/wiki/Q2640574): "Q975953 almond milk, "plant milk manufactured from almonds"; made from almond, water"
+
+**p61. Oat milk.** Without its own entry the reader sees oats and milk, and cannot say Yes to a vegan.
+
+* Wikidata: plant milks and nut butters, their English names and what they are made from (P186) (https://www.wikidata.org/wiki/Q2640574): "Q20972637 oat milk, "type of plant milk"; made from oat, water"
+
+**p62. Rice milk.** Without its own entry the reader sees rice and milk, and cannot say Yes to a vegan.
+
+* Wikidata: plant milks and nut butters, their English names and what they are made from (P186) (https://www.wikidata.org/wiki/Q2640574): "Q715187 rice milk, "Plant milk made from rice"; made from rice, water"
+
+**p63. Cashew milk.** Without its own entry the reader sees cashew and milk, and cannot say Yes to a vegan.
+
+* Wikidata: plant milks and nut butters, their English names and what they are made from (P186) (https://www.wikidata.org/wiki/Q2640574): "Q108167316 cashew drink, also cashew milk, "plant milk made from cashew nuts""
+
+**p64. Almond butter.** Ground almonds, filed like peanut butter. Without its own entry the reader sees almond and butter.
+
+* Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt) (https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies): "en:almond-butter "almond butter", "almond butters" < en:almond"
+* Wikidata: plant milks and nut butters, their English names and what they are made from (P186) (https://www.wikidata.org/wiki/Q2640574): "Q4733896 almond butter, "nut butter made from almonds""
+
+**p65. Cashew butter.** Ground cashews, filed like peanut butter.
+
+* Wikidata: plant milks and nut butters, their English names and what they are made from (P186) (https://www.wikidata.org/wiki/Q2640574): "Q17113213 cashew butter, "nut butter made from cashews""
+
+**p66. Coconut cream.** The thick part of coconut milk, filed like coconut milk.
+
+* Wikidata: plant milks and nut butters, their English names and what they are made from (P186) (https://www.wikidata.org/wiki/Q2640574): "Q1139302 coconut cream, "thick coconut milk used as ingredient"; has part coconut"
 
 ## Published concepts checked against their sources
 
