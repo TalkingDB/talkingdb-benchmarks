@@ -407,7 +407,7 @@ var OntoNL = (function () {
   var WORD = "(?!(?:but|and|or|nor|contains?|may|might|made|with|see|produced|processed)\\b)\\p{L}+", SOME = "(?:(?:any|of|the(?:\\s+\\d+)?|added|artificial|major|known)\\s+)*", NAME = WORD + "(?:[ \\t]+" + WORD + "){0,2}";
   var ABSENT = new RegExp("(?<!\\p{L})(?!(?:and|n?or|with)\\b)(?:(?:trans|saturated)\\s+fat|\\p{L}+)[ -]free\\b(?!\\s+(?:from|of)\\b)|(?<!\\bnot\\s+)\\b(?:(?:free\\s+(?:from|of)|(?:does|do)\\s+not\\s+contain)\\s*:?\\s+" + SOME + NAME + "(?:\\s*,\\s*" + NAME + ")*(?:\\s*,?\\s*(?:and|or|nor|&)\\s+" + NAME + ")?" +
     "|no\\s+(?!longer\\b)" + SOME + NAME + "(?:\\s*,\\s*" + NAME + ")+\\s*,?\\s*n?or\\s+" + NAME +
-    "|(?!(?<=:\\s*)no\\s*\\n)(?:no(?!\\s+longer\\b)|without|contains\\s+no|zero|(?<!\\d\\s?[.,·]\\s?)0\\s*%(?!(?:[\\s-]+\\p{L}+){0,2}?[\\s-]+(?:milk|yogh?urt|dahi|curd|cheese|quark)\\b)|non)(?:[^\\S\\n]|-)+" + SOME + WORD + "(?:\\s+or\\s+" + WORD + ")*)", "giu");
+    "|(?!(?<=:\\s*)no\\s*\\n)(?:no(?!\\s+longer\\b)|without|contains\\s+no|zero|(?<!(?<![\\p{L}\\d])\\d+\\s?[.,·]\\s?)0\\s*%(?!(?:[\\s-]+\\p{L}+){0,2}?[\\s-]+(?:milk|yogh?urt|dahi|curd|cheese|quark)\\b)|non)[\\s-]+" + SOME + WORD + "(?:\\s+or\\s+" + WORD + ")*)", "giu");
   var LISTED = new RegExp("^((?:free\\s+(?:from|of)|(?:does|do)\\s+not\\s+contain|no)\\s*:?\\s+" + SOME + ")([^]*)$", "iu");
   // Blanks what a text says is not in it. In a list, a later part only when it is a name we know, so "free from gluten,
   // includes milk" keeps the milk; after other names ("contains: wheat, free from nuts, milk") only the first part.
@@ -420,7 +420,9 @@ var OntoNL = (function () {
       from += /^(?:[^]*\s(?:and|or|&)\s)?/i.exec(t.slice(from, at))[0].length;
       if (ctx.senses(clean(t.slice(from, from + 200).split(/[,;\n]|\s+and\s+/i, 1)[0])).length) return m;
       if (/\b(?:not|never|no\s+(?:longer|more))\s+$/i.test(t.slice(0, at))) return m; // "no longer milk free"
-      if (list && /^(?:no\b|0)/i.test(m) && !/(?:^|[,;.(\n•·●]|\b(?:and|or|but|also|contains))\s*$/i.test(t.slice(0, at))) return m;
+      // "Nuts: No Milk", and a table with "No" on a line of its own, do not say which of the two they speak of
+      var wraps = /^(?:no|zero|non|0\s*%)[^\S\n]*\n/i.test(m);
+      if ((wraps || (list && /^(?:no\b|zero\b|0)/i.test(m))) && !/(?:^|[,;.(+•·●]|\b(?:and|or|but|also|has|have|contains))[^\S\n]*$/i.test(wraps ? t.slice(0, at) : t.slice(0, at).replace(/\s+$/, function (x) { return /\n/.test(x) ? "," : x; }))) return m;
       var l = LISTED.exec(m), end = m.length, gap = 0, after = /\S/.test(t.slice(0, arguments[arguments.length - 2]));
       if (l) {
         end = l[1].length;
@@ -453,7 +455,7 @@ var OntoNL = (function () {
   // words a label uses that are also names in the ontology
   var LABELWORD = /\b(?:dates?\s+of|date(?!\s+(?:syrup|paste|sugar|powder|pur[eé]e|palm|flavou?r))|products?|ingredients?|additives?|plant[ -]based|(?:pure\s+)?veg)\b/gi;
   // said outside the list, these always matter: who should not eat it, and any other word on allergens or contents
-  var UNFIT = /\bno\s+(?:longer|more)\b(?!\s+than)|\b(?:not|un|no\s+longer)\s*(?:suitable|recommended|fit)\s+for\b(?!\s+(?:children|infants|babies|microwav|freez|home))|\bcannot\s+guarantee|\bnon\s*-?\s*veg|\b(?:not|never|no\s+longer|isn['’]?t)\s+(?:(?:a|an|for|be|intended|meant|safe|strictly|100\s*%)\s+)*(?:vegan|vegetarian|jain|halal|kosher)|\b(?:vegan|vegetarian|jain|halal|kosher)s?\s*[:?-]\s*no\b|\b(?:not(?!\s+contain)|never|no\s+longer|cannot|can['’]?t|isn['’]?t)\b[^.,\n]{0,40}\b(?:free|without)\b/i;
+  var UNFIT = /\bno\s+(?:longer|more)\b(?!\s+(?:than|keep|store))|\b(?:not|un|no\s+longer)\s*(?:suitable|recommended|fit)\s+for\b(?!\s+(?:children|infants|babies|microwav|freez|home))|\bcannot\s+guarantee|\bnon\s*-?\s*veg|\b(?:not|never|no\s+longer|isn['’]?t)\s+(?:(?:a|an|for|be|intended|meant|safe|applicable|strictly|100\s*%)\s+)*(?:vegan|vegetarian|jain|halal|kosher)|\b(?:vegan|vegetarian|jain|halal|kosher)s?\s*[:?-]\s*no\b|\b(?:not(?!\s+contain)|never|no\s+longer|cannot|can['’]?t|isn['’]?t)\b[^.,\n]{0,40}\b(?:free|without)\b/i;
   var SAYS = /\ballerg|\bcontain(?:s|ing|ed)?\b(?!\s*(?:no\b|naturally|about|approx|(?:\d+|two|three|four|five|six)\s*(?:x\s*\d+\s*)?(?:servings?|portions?|pieces?|pcs|packs?|sachets?|units?|slices?|biscuits?|k?g|m?l|k?cal|calories)\b))|\btraces?\s+(?:of|amounts?)\b|\b(?:may|might|could)\s+be\s+present\b|\b(?:contient|contenir|contiene|contener|contenere|cont[eé]m|conter|enth[aä]lt|enthalten|bevat(?:ten)?|spuren|sporen|trazas|tracce|tra[cç]os)\b/i;
   // ponytail: animal words the ontology has no entry for yet; drop one when its entry is accepted
   var ANIMAL = /\b(?:animal|beef|pork|veal|mutton|lamb|bacon|lard|tallow|suet|collagen|lanolin|whey|casein\w*|squid|octopus|cuttlefish|shellac|carmine|cochineal|isinglass)\b/i;
@@ -540,7 +542,7 @@ var OntoNL = (function () {
     var SPLIT = /\s*[,;()[\]{}•·●/&]\s*|\s+(?:and|or)\s+/i, rest = "", done = 0, cut = [b1], m, rx = new RegExp(ALLERGEN.source, "gi");
     var say = function (from, lead, to, kind, split) {
       var pad = function (x) { return x.replace(/[^\n]/g, " "); };
-      var full = text.slice(from + lead, to).replace(/[.\s]+$/, ""), left = absent(full, ctx, true), gone = clean(full.replace(/[^]/g, function (x, at) { return left.charAt(at) === x ? " " : x; }));
+      var full = text.slice(from + lead, to).replace(/[.\s]+$/, ""), left = absent(full, ctx, true), gone = full.replace(/[^]/g, function (x, at) { return left.charAt(at) !== x ? x : /\s/.test(x) ? x : "|"; }).split("|").map(clean).filter(Boolean).join(", "), turned = UNFIT.test(full);
       var list = left.replace(/\b(?:but|however)\b(?:\s+(?:it\s+)?(?:also\s+)?contains?\b)?/gi, function (x) { return "," + pad(x.slice(1)); }), pos = 0, items = [];
       list.split(split).forEach(function (x) {
         // a line break inside a name is only wrapping when the ontology knows the whole name
@@ -551,7 +553,9 @@ var OntoNL = (function () {
           items.push(Object.assign({ text: t, span: [from + lead + at, from + lead + at + y.length], id: ctx.concept(t) }, sx.length > 1 ? { senses: sx } : {}));
         });
       });
-      if (items.length && LETTERS.test(gone)) out.skipped.push({ text: gone, span: [from, to], why: "It says this is not in the food." });
+      // "Contains: soy, no longer milk free", "non vegan": it takes a claim back, and no item says so
+      if (turned) out.notRead.push({ text: clean(full), span: [from, to], why: "It can be read in two ways." });
+      else if (items.length && LETTERS.test(gone)) out.skipped.push({ text: gone, span: [from, to], why: "It says this is not in the food." });
       if (items.length) out.allergens.push({ kind: kind, text: clean(text.slice(from, to)), span: [from, to], items: items });
       else if (LETTERS.test(text.slice(from + lead, to))) out.skipped.push({ text: clean(text.slice(from, to)), span: [from, to], why: "It names nothing that is in the food." });
     };
@@ -559,7 +563,7 @@ var OntoNL = (function () {
     while ((m = rx.exec(text))) {
       var from = m.index + m[0].length, to = text.length, u = UNFIT.exec(text.slice(from));
       if (u && !text.slice(from, from + u.index).trim()) continue; // "Allergy advice: not suitable for ..." is a sentence, not a list
-      [/\.(?!\d|(?<=\d\.)\s?\d+\s*%)/, /\b(?:not|un)\s*(?:suitable|recommended|fit)\s+for\b/i, STOP, FREE, /\b(?:keep|refrigerat\w*|suitable\s+for|www\.)/i, HEADING].forEach(function (r) { var e = r.exec(text.slice(from, to)); if (e && from + e.index < to) to = from + e.index + (/^\\\./.test(r.source) ? 1 : 0); });
+      [/\.(?!\d|(?<=(?<![\p{L}\d])\d+\.)\s?\d+\s*%)/u, /\b(?:not|un)\s*(?:suitable|recommended|fit)\s+for\b/i, STOP, FREE, /\b(?:keep|refrigerat\w*|suitable\s+for|www\.)/i, HEADING].forEach(function (r) { var e = r.exec(text.slice(from, to)); if (e && from + e.index < to) to = from + e.index + (/^\\\./.test(r.source) ? 1 : 0); });
       // "Allergens: no gluten, milk": is the milk in it or not?
       if (!/contain/i.test(m[0]) && /^\s*no\b[^\n]*,/i.test(text.slice(from, to))) out.notRead.push({ text: clean(text.slice(m.index, to)), span: [m.index, to], why: "It can be read in two ways." });
       else say(m.index, m[0].length, to, /\b(?:may|might|could|can)\s/i.test(m[0]) ? "may contain" : "contains", SPLIT);
