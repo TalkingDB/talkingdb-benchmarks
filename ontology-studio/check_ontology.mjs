@@ -218,6 +218,16 @@ const bo = NL.apply(NL.parseStatement("Chicory root grows underground.", NL.make
 const bid = bo.changes[0][0], bf = st.pages.find((p) => p.id === bid).facts.find((f) => f[0] === "grows");
 const bp = Core.provOf(st, bid, bf);
 ok(bp.by === "you, in the studio" && bp.date === "2026-12-08", "a fact written in the studio carries who wrote it and when");
+// "Zz latte is a beverage that contains milk" says of Zz latte what its two sentences would, not only which others count as one
+const told = [["beverage", "contains milk", "Vegan", "not_suitable"], ["vegetable", "grows underground", "Jain", "not_suitable"], ["candy", "is made from gelatin", "Vegetarian"], ["beverage", "contains water", "Vegan"], ["beverage", "is obtained by slaughter", "Vegetarian"]].map(([kind, says, L, want]) => {
+  const answer = (texts) => {
+    const s = clone();
+    texts.forEach((t) => NL.apply(NL.parseStatement(t, NL.makeContext(s)), s, { kind: "written", by: "check", date: "2026-12-24" }));
+    return run(s).V.of("ZzThing", lens(s, L)).verdict;
+  };
+  return [`a ${kind} that ${says}, ${L}`, answer([`Zz thing is a ${kind} that ${says}`]), answer([`Zz thing is a ${kind}`, `Zz thing ${says}`]), want];
+});
+ok(told.every((x) => x[1] === x[2] && (!x[3] || x[1] === x[3])), "a definition says of the thing itself what two sentences would: " + told.map((x) => `${x[0]} ${x[1]}${x[1] === x[2] ? "" : " NOT " + x[2]}`).join("; "));
 const dch = NL.apply(NL.parseStatement("A rootling is a vegetable that grows underground.", NL.makeContext(st)), st, { kind: "written", by: "you, in the studio", date: "2026-12-08" });
 const dpg = st.pages.find((p) => p.id === dch.changes[0][0]), dp = dpg && dpg.def ? Core.provOf(st, dpg.id, dpg.def) : {};
 ok(dp.by === "you, in the studio" && dp.date === "2026-12-08", "a definition written in the studio carries who wrote it and when");

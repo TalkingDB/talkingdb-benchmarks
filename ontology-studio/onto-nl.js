@@ -316,6 +316,7 @@ var OntoNL = (function () {
       if (!did || !g || !v) return out;
       byId[did].def = sid ? { genus: g, prop: s.prop, value: v, src: sid } : { genus: g, prop: s.prop, value: v };
       fact(did, "typeOf", g);
+      fact(did, s.prop, v); // a definition collects the others; the thing itself has the property too
       out.changes.push([did, "define", g]);
     } else if (s.kind === "lensdef") {
       var B = null, D = null;
