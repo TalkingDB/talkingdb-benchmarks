@@ -208,7 +208,7 @@ var OntoCore = (function () {
     return F;
   }
 
-  var BASE = /^(?:Cereal|Millet|PseudoCereal|Pulse|Sweetener|PlantOil|TuberStarch|AnimalIngredient)$/; // what made foods are made of
+  var BASE = /^(?:Cereal|Millet|PseudoCereal|Pulse|Sweetener|PlantOil|TuberStarch|AnimalIngredient|Yeast)$/; // what made foods are made of
   var RANK = { suitable: 0, caution: 1, not_suitable: 2 };
   function worst(a, b) { return RANK[b] > RANK[a] ? b : a; }
 
@@ -282,14 +282,13 @@ var OntoCore = (function () {
       return { verdict: "suitable", rules: [] };
     }
     // The label says what is in an item: each time it names it, the brackets behind it hold one of the group ("vegetables
-    // (tomato)") or, for a type of product, two foods or more, one of them what such a thing is made of ("biscuit (wheat flour,
-    // sugar)"). A colour or salt is neither, and flavours alone ("ice cream (vanilla, strawberry)") leave the rest open.
+    // (tomato)") or, for a type of product, two foods or more that such a thing is made of ("biscuit (wheat flour, sugar)").
+    // A colour or salt is neither, and a flavour ("ice cream (honey, almond)") leaves the rest open.
     function told(pid, c) {
       var all = ((byId[pid] || {}).stated || {})[c], up = function (x) { return x && x !== c ? get("under", x) : []; };
       return !!all && all.every(function (xs) {
         return xs.some(function (x) { return up(x).indexOf(c) >= 0; }) ||
-          (get("under", c).indexOf("Product") >= 0 && xs.some(function (x) { return up(x).some(function (u) { return BASE.test(u); }); }) &&
-            xs.filter(function (x) { return !up(x).some(function (u) { return /Additive/.test(u); }); }).length > 1);
+          (get("under", c).indexOf("Product") >= 0 && xs.filter(function (x) { return up(x).some(function (u) { return BASE.test(u); }); }).length > 1);
       });
     }
     // "vegetables" on a label does not say which: never Yes while one of them is a No ("potato", for a Jain)
