@@ -636,6 +636,10 @@ const runs67 = [["1", good67], ["1", wide67], ["1", latin67], ["", good67], ["no
 ok(runs67[0][0] === 0 && JSON.parse(runs67[0][1]).rows.map((r) => r.name + " " + r.verdict).join() === "ghee not_suitable,milk not_suitable,constructor caution", "tsa#67: any line ending is read, and no name stops the list: " + runs67[0][2]);
 ok(runs67.slice(1).every((r) => r[0] === 1 && !r[1] && r[2]), "tsa#67: a list that is not UTF-8, a version that is no number and a second list are errors, not rows: " + runs67.slice(1).map((r) => r[0] + " " + r[2].slice(0, 60)).join("; "));
 
+// what the caller typed is only the item; what that item contains is a step of its own, cited from the ontology
+const deep67 = script.lensFile(seed, "1", "Vegan", ["rice, garlic bread", "aloo bhujia, salt", "rice, salt. May contain zzthing."]).rows;
+ok(deep67.slice(0, 2).every((r) => by67(r.steps[0]) === "read from the name given" && / contains (?:Garlic bread|Aloo bhujia)/i.test(r.steps[0].says) && r.steps[1].sources.length && by67(r.steps[1]) !== "read from the name given"), "tsa#67: a recipe's contents are cited from the ontology, not from the name: " + deep67.slice(0, 2).map((r) => r.steps.slice(0, 2).map((x) => x.says + ", " + by67(x)).join(" / ")).join("; "));
+ok(deep67[2].steps.length === 1 && /may contain zzthing$/.test(deep67[2].steps[0].says), "tsa#67: a trace the ontology does not know is a step too: " + deep67[2].steps.map((x) => x.says).join("; "));
 // 13) The page is one file: it must carry the same core, language layer and seed as the files checked above
 const { build } = await import("./inline.mjs");
 const page = readFileSync(new URL("./index.html", import.meta.url), "utf8");
