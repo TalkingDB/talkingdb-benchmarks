@@ -244,7 +244,14 @@ var OntoNL = (function () {
     var cands = function (n) { var k = key(n); for (var t = 0; t < 3; t++) if (tiers[t][k]) return tiers[t][k]; return []; };
     var pById = {};
     st.pages.forEach(function (p) { pById[p.id] = p; });
+    var isA = function (id, classes, seen) {
+      if (classes.indexOf(id) >= 0) return true;
+      if (seen[id] || !pById[id]) return false;
+      seen[id] = 1;
+      return pById[id].facts.some(function (f) { return f[0] === "typeOf" && isA(f[1], classes, seen); });
+    };
     return {
+      isA: function (ids, classes) { return ids.length > 0 && ids.every(function (x) { return isA(x, classes, {}); }); },
       // in a lens phrase: the senses folded into their kinds, so "eggs" (Egg or Egg (kind)) is one meaning, Egg (kind)
       kinds: function (n) { var out = []; cands(n).forEach(function (id) { var k = kindOf(id, pById); if (out.indexOf(k) < 0) out.push(k); }); return out; },
       concept: function (n) { var c = cands(n); return c.length === 1 ? c[0] : null; },
@@ -571,21 +578,37 @@ var OntoNL = (function () {
   // A dish name states some of its parts: "chicken curry" names chicken. The name is read word by word, the longest
   // known name first. A word such as "veg", "mock", "eggless" or "flavour" changes what the other words mean, so a
   // name with one of them is not read at all. Returns { parts: [{ text, ids }], blocked: word or undefined }.
-  var NOT_PART = /\b(?:mock|veg|vegan|vegetarian|eggless|less|free|without|no|non|imitation|faux|fake|plant based|flavou?r(?:ed|ings?|s)?|style|substitute|meatless|alternative|analogue|like|type)\b/i;
+  // "almond milk": when the name ends in milk, butter, cream, cheese or yogurt directly after a nut, seed, pulse, cereal
+  // or millet, it can be made from that plant, so it is not read as dairy; the part keeps those words as notDairy. Anywhere
+  // else it is dairy: "almond milk chocolate", "corn cheese sandwich", "strawberry milk", "pepper cheese", "malt milk".
+  var DAIRY_END = /^(?:(?:milk|butter|cream|cheese|yogh?urt|curd)s? ?)+(?:(?:powder|solids|drink|beverage|base|extract|concentrate|calcium|fortified|unsweetened|sweetened|original|organic|plain|barista|edition) ?)*$/, MILKED = ["NutOrSeed", "Pulse", "Cereal", "PseudoCereal", "Millet"],
+    DAIRY = /^(?:milk|butter|cream|cheese|yogh?urt|curd)s?$/, FLAVOURS = ["Pepper", "Malt", "Cereal"], SHORT = { oat: "oats", hemp: "hemp seeds", flax: "flax seeds", pea: "green peas" };
+  var NOT_PART = /\b(?:mock|veg|vegans?|vegetarians?|eggless|less|(?<!fat )free(?! range)|without|no|non|imitation|faux|fake|artificial|essence|aroma|plant based|plant(?= (?:milk|butter|cream|cheese|yogh?urt|curd))|flavou?r(?:ed|ings?|s)?|(?<!greek )style|substitutes?|replacers?|replacements?|meatless|alternatives?|analog(?:ue)?s?|(?:un)?suitable|allerg(?:y|ies|ic|ens?)|like|type)\b/i;
   function namedParts(text, ctx) {
     var k = key(text), b = NOT_PART.exec(k);
     if (b) return { parts: [], blocked: b[0] };
-    var w = k.split(" "), out = [];
+    // plants whose own name starts with a dairy word
+    var w = k.replace(/\bbutter (?=beans?\b|lettuce\b)|\bmilk (?=thistles?\b)/g, "").split(" "), out = [];
+    // the words from n on, when all they say is dairy and how it is sold
+    var dairyEnd = function (n) { var t = DAIRY.test(w[n] || "") && w.length - n < 12 ? w.slice(n).join(" ") : ""; return DAIRY_END.test(t) ? t : ""; };
+    var plant = function (ids) { return ctx.isA(ids, MILKED) && FLAVOURS.indexOf(ids[0]) < 0; };
     for (var i = 0; i < w.length;) {
-      var hit = null;
+      var hit = null, last = out[out.length - 1];
       for (var j = Math.min(w.length, i + 4); j > i && !hit; j--) {
         var c = ctx.senses(w.slice(i, j).join(" "));
         if (c.length) hit = { text: w.slice(i, j).join(" "), ids: c, end: j };
       }
-      if (!hit) { i++; continue; }
-      if (!out.some(function (x) { return x.ids.join() === hit.ids.join(); })) out.push({ text: hit.text, ids: hit.ids });
+      // the ontology knows "oat", "hemp" and "pea" as oats, hemp seeds and green peas
+      if (!hit && SHORT.hasOwnProperty(w[i]) && dairyEnd(i + 1)) hit = { text: w[i], ids: ctx.senses(SHORT[w[i]]), end: i + 1 };
+      // "ragi atta" is flour of ragi: atta alone is wheat flour, after another grain it is that grain ground
+      if (!hit || !hit.ids.length || (hit.text === "atta" && last && last.end === i && plant(last.ids))) { i++; continue; }
+      var part = out.filter(function (x) { return x.ids.join() === hit.ids.join(); })[0], rest = dairyEnd(hit.end);
+      if (!part) out.push(part = { text: hit.text, ids: hit.ids });
+      part.end = hit.end;
+      if (rest && plant(hit.ids)) { part.notDairy = rest; break; }
       i = hit.end;
     }
+    out.forEach(function (x) { delete x.end; });
     return { parts: out };
   }
   // The pages a dish read from its name adds for the reasoner: a product that contains every part the name states,
