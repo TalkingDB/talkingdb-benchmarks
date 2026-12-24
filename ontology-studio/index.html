@@ -964,9 +964,10 @@ var OntoNL = (function () {
   // "Gluten free", "No added sugar", "Free from milk, egg and nuts": the name in it is what is not there
   var WORD = "(?!(?:but|and|or|nor|contains?|may|might|made|with|see|produced|processed)\\b)\\p{L}+", SOME = "(?:(?:any|of|the(?:\\s+\\d+)?|added|artificial|major|known)\\s+)*", NAME = WORD + "(?:[ \\t]+" + WORD + "){0,2}";
   // 0% and zero say there is none only of what a label counts that way; "0% yoghurts" speaks of the fat in them. A food has
-  // to be the whole name: "0% soya yoghurt" and "0% peanut butter" are foods, and so is the milk of "0% fat-free milk"
+  // to be the whole name: "0% soya yoghurt" and "0% peanut butter" are foods, and so is the milk of "0% fat-free milk".
+  // A line break ends the name, unless a word follows that such names end with ("0% soya", then "yoghurt")
   var NONE = "(?:(?:(?:trans|saturated)\\s+fats?|fats?|sugars?|salt|sodium|cholesterol|caffeine|alcohol|gluten|lactose|palm\\s+oil|preservatives?|colou?rs?|flavou?rs?|additives?|msg)\\b(?![ \\t-]*free\\b)" +
-    "|(?:dairy|eggs?|(?:pea|tree\\s+)?nuts?|soya?|wheat|maida|fish|meat|pork|honey|gelatine?|onions?|garlic)\\b(?![ \\t-]+(?!(?:and|n?or)\\b)\\p{L}))";
+    "|(?:dairy|eggs?|(?:pea|tree\\s+)?nuts?|soya?|wheat|maida|fish|meat|pork|honey|gelatine?|onions?|garlic)\\b(?!(?:[^\\S\\n]|-)+(?!(?:and|n?or)\\b)\\p{L})(?![\\s-]+(?:milk|yogh?o?urt|dahi|curds?|paneer|butter|cream|cheese|noodles?|pasta|sauce|oil|flour|powder|paste|protein|lecithin|chunks|bread|mayo(?:nnaise)?)\\b(?![ -]free\\b)))";
   var ABSENT = new RegExp("(?<!\\p{L})(?!(?:and|n?or|with)\\b)(?:(?:trans|saturated)\\s+fat|\\p{L}+)[ -]free\\b(?!\\s+(?:from|of)\\b)|(?<!\\bnot\\s+)\\b(?:(?:free\\s+(?:from|of)|(?:does|do)\\s+not\\s+contain)\\s*:?\\s+" + SOME + NAME + "(?:\\s*,\\s*" + NAME + ")*(?:\\s*,?\\s*(?:and|or|nor|&)\\s+" + NAME + ")?" +
     "|no\\s+(?!longer\\b)" + SOME + NAME + "(?:\\s*,\\s*" + NAME + ")+\\s*,?\\s*n?or\\s+" + NAME +
     "|(?!(?<=:\\s*)no\\s*\\n)(?:no(?!\\s+longer\\b)|without|contains\\s+no|non)[\\s-]+" + SOME + WORD + "(?:\\s+or\\s+" + WORD + ")*" +
