@@ -219,7 +219,7 @@ const bid = bo.changes[0][0], bf = st.pages.find((p) => p.id === bid).facts.find
 const bp = Core.provOf(st, bid, bf);
 ok(bp.by === "you, in the studio" && bp.date === "2026-12-08", "a fact written in the studio carries who wrote it and when");
 // "Zz latte is a beverage that contains milk" says of Zz latte what its two sentences would, not only which others count as one
-const told = [["beverage", "contains milk", "Vegan", "not_suitable"], ["vegetable", "grows underground", "Jain", "not_suitable"], ["candy", "is made from gelatin", "Vegetarian"], ["beverage", "contains water", "Vegan"], ["beverage", "is obtained by slaughter", "Vegetarian"]].map(([kind, says, L, want]) => {
+const told = [["beverage", "contains milk", "Vegan", "not_suitable"], ["vegetable", "grows underground", "Jain", "not_suitable"], ["candy", "is made from gelatin", "Vegetarian"], ["beverage", "contains water", "Vegan"], ["type of meat", "contains salt", "Vegan", "not_suitable"], ["vegetable", "grows in the soil", "Jain", "not_suitable"], ["beverage", "is obtained by slaughter", "Vegetarian"]].map(([kind, says, L, want]) => {
   const answer = (texts) => {
     const s = clone();
     texts.forEach((t) => NL.apply(NL.parseStatement(t, NL.makeContext(s)), s, { kind: "written", by: "check", date: "2026-12-24" }));
@@ -228,6 +228,10 @@ const told = [["beverage", "contains milk", "Vegan", "not_suitable"], ["vegetabl
   return [`a ${kind} that ${says}, ${L}`, answer([`Zz thing is a ${kind} that ${says}`]), answer([`Zz thing is a ${kind}`, `Zz thing ${says}`]), want];
 });
 ok(told.every((x) => x[1] === x[2] && (!x[3] || x[1] === x[3])), "a definition says of the thing itself what two sentences would: " + told.map((x) => `${x[0]} ${x[1]}${x[1] === x[2] ? "" : " NOT " + x[2]}`).join("; "));
+// a definition holds one difference: a sentence with more is refused, not saved without the rest or as one food called "milk and almonds"
+const single = ["vegetable that grows underground and contains milk", "vegetable that grows above ground, not underground", "vegetable that grows underwater", "beverage that contains milk and almonds", "sweet that contains milk but no egg", "beverage that contains milk which is made from soy", "beverage that is made from milk or soy", "snack and a sweet that contains milk"].map((t) => [t, NL.parseStatement("Zz thing is a " + t, NL.makeContext(seed))]);
+const joined = NL.parseStatement("Zz thing is a sweet that contains mono and diglycerides", NL.makeContext(seed));
+ok(single.every((x) => !x[1].ok && /one thing/.test(x[1].hint)) && joined.ok && NL.makeContext(seed).concept(joined.value) === "MonoDiglycerides", "a definition with two differences is refused with the way to write it, and a known name with and in it is one thing: " + single.map((x) => x[0] + (x[1].ok ? " SAVED as " + x[1].genus + ", " + x[1].value : "")).join("; "));
 const dch = NL.apply(NL.parseStatement("A rootling is a vegetable that grows underground.", NL.makeContext(st)), st, { kind: "written", by: "you, in the studio", date: "2026-12-08" });
 const dpg = st.pages.find((p) => p.id === dch.changes[0][0]), dp = dpg && dpg.def ? Core.provOf(st, dpg.id, dpg.def) : {};
 ok(dp.by === "you, in the studio" && dp.date === "2026-12-08", "a definition written in the studio carries who wrote it and when");

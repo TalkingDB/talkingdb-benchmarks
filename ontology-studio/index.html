@@ -684,8 +684,12 @@ var OntoNL = (function () {
       if (fv[1] === "define") {
         var prop = /grow/i.test(fm[2]) ? "grows" : /made/i.test(fm[2]) ? "madeFrom" : /obtained/i.test(fm[2]) ? "obtainedBy" : /contain/i.test(fm[2]) ? "contains" : "has";
         var value = clean(fm[3]);
-        if (prop === "grows") value = /under|below|soil/i.test(value) ? "Underground" : /above/i.test(value) ? "Above ground" : value;
-        return { ok: true, kind: "define", subject: subj, genus: clean(fm[1]), prop: prop, value: value };
+        var genus = clean(fm[1]).replace(/^(?:type|kind|sort)s?\s+of\s+(?:an?\s+)?/i, "");
+        // the same words as the fact "X grows underground"; "grows underwater" is neither
+        if (prop === "grows") value = FACT_VERBS.filter(function (x) { return /^grows/.test(x[1]) && x[0].test("grows " + value); }).map(function (x) { return x[1] === "growsUnder" ? "Underground" : "Above ground"; })[0];
+        var one = function (x) { return !!x && (!!ctx.concept(x) || !/[,;&]|\s(?:and|or|but|except|which|that)\s/i.test(x)); };
+        if (!one(genus) || !one(value)) return { ok: false, hint: "A definition says one thing, for example: Thandai is a beverage that contains milk. Write the rest in sentences of their own: Thandai contains almonds. For grows, it is underground or above ground." };
+        return { ok: true, kind: "define", subject: subj, genus: genus, prop: prop, value: value };
       }
       var list = fv[1] === "alias" ? splitList(rest.replace(fv[0], "")) : splitList(rest.replace(fv[0], ""));
       if (!list.length) break;
