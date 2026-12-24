@@ -967,8 +967,8 @@ var OntoNL = (function () {
   // "Gluten free", "No added sugar", "Free from milk, egg and nuts": the name in it is what is not there
   var WORD = "(?!(?:but|and|or|nor|contains?|may|might|made|with|see|produced|processed)\\b)\\p{L}+", SOME = "(?:(?:any|of|the(?:\\s+\\d+)?|added|artificial|major|known)\\s+)*", NAME = WORD + "(?:[ \\t]+" + WORD + "){0,2}";
   var ABSENT = new RegExp("(?<!\\p{L})(?!(?:and|n?or|with)\\b)(?:(?:trans|saturated)\\s+fat|\\p{L}+)[ -]free\\b(?!\\s+(?:from|of)\\b)|(?<!\\bnot\\s+)\\b(?:(?:free\\s+(?:from|of)|(?:does|do)\\s+not\\s+contain)\\s*:?\\s+" + SOME + NAME + "(?:\\s*,\\s*" + NAME + ")*(?:\\s*,?\\s*(?:and|or|nor|&)\\s+" + NAME + ")?" +
-    "|no\\s+" + SOME + NAME + "(?:\\s*,\\s*" + NAME + ")+\\s*,?\\s*n?or\\s+" + NAME +
-    "|(?!(?<=:\\s*)no\\s*\\n)(?:no|without|contains\\s+no|zero|(?<!\\d[.,])0\\s*%(?!(?:[\\s-]+\\p{L}+){0,2}?[\\s-]+(?:milk|yogh?urt|dahi|curd|cheese|quark|cream|dairy)\\b)|non)[\\s-]+" + SOME + WORD + "(?:\\s+or\\s+" + WORD + ")*)", "giu");
+    "|no\\s+(?!longer\\b)" + SOME + NAME + "(?:\\s*,\\s*" + NAME + ")+\\s*,?\\s*n?or\\s+" + NAME +
+    "|(?!(?<=:\\s*)no\\s*\\n)(?:no(?!\\s+longer\\b)|without|contains\\s+no|zero|(?<!\\d[.,])0\\s*%(?!(?:[\\s-]+\\p{L}+){0,2}?[\\s-]+(?:milk|yogh?urt|dahi|curd|cheese|quark|cream|dairy)\\b)|non)[\\s-]+" + SOME + WORD + "(?:\\s+or\\s+" + WORD + ")*)", "giu");
   var LISTED = new RegExp("^((?:free\\s+(?:from|of)|(?:does|do)\\s+not\\s+contain|no)\\s*:?\\s+" + SOME + ")([^]*)$", "iu");
   // Blanks what a text says is not in it. In a list, a later part only when it is a name we know, so "free from gluten,
   // includes milk" keeps the milk; after other names ("contains: wheat, free from nuts, milk") only the first part.
@@ -978,7 +978,7 @@ var OntoNL = (function () {
       // "lactose-free milk", "non-hydrolysed lecithin": a food whose own name says free or non
       var at = arguments[arguments.length - 2], from = Math.max(t.lastIndexOf(",", at), t.lastIndexOf(":", at), t.lastIndexOf("\n", at)) + 1;
       from += /^(?:[^]*\s(?:and|or|&)\s)?/i.exec(t.slice(from, at))[0].length;
-      if (ctx.senses(clean(t.slice(from).split(/[,;\n]|\s+and\s+/i)[0])).length) return m;
+      if (ctx.senses(clean(t.slice(from).split(/[,;\n]|\s+and\s+/i, 1)[0])).length) return m;
       var l = LISTED.exec(m), end = m.length, gap = 0, after = /\S/.test(t.slice(0, arguments[arguments.length - 2]));
       if (l) {
         end = l[1].length;
@@ -1011,7 +1011,7 @@ var OntoNL = (function () {
   // words a label uses that are also names in the ontology
   var LABELWORD = /\b(?:dates?\s+of|date(?!\s+(?:syrup|paste|sugar|powder|pur[eé]e|palm|flavou?r))|products?|ingredients?|additives?|plant[ -]based|(?:pure\s+)?veg)\b/gi;
   // said outside the list, these always matter: who should not eat it, and any other word on allergens or contents
-  var UNFIT = /\b(?:not|un|no\s+longer)\s*(?:suitable|recommended|fit)\s+for\b(?!\s+(?:children|infants|babies|microwav|freez|home))|\bcannot\s+guarantee|\bnon\s*-?\s*veg|\b(?:not|never|isn['’]?t)\s+(?:(?:a|an|for|be|intended|meant|safe|strictly|100\s*%)\s+)*(?:vegan|vegetarian|jain|halal|kosher)|\b(?:vegan|vegetarian|jain|halal|kosher)s?\s*[:?-]\s*no\b|\b(?:not(?!\s+contain)|never|cannot|can['’]?t|isn['’]?t)\b[^.,\n]{0,40}\b(?:free|without)\b/i;
+  var UNFIT = /\b(?:not|un|no\s+longer)\s*(?:suitable|recommended|fit)\s+for\b(?!\s+(?:children|infants|babies|microwav|freez|home))|\bcannot\s+guarantee|\bnon\s*-?\s*veg|\b(?:not|never|no\s+longer|isn['’]?t)\s+(?:(?:a|an|for|be|intended|meant|safe|strictly|100\s*%)\s+)*(?:vegan|vegetarian|jain|halal|kosher)|\b(?:vegan|vegetarian|jain|halal|kosher)s?\s*[:?-]\s*no\b|\b(?:not(?!\s+contain)|never|no\s+longer|cannot|can['’]?t|isn['’]?t)\b[^.,\n]{0,40}\b(?:free|without)\b/i;
   var SAYS = /\ballerg|\bcontain(?:s|ing|ed)?\b(?!\s*(?:no\b|naturally|about|approx|(?:\d+|two|three|four|five|six)\s*(?:x\s*\d+\s*)?(?:servings?|portions?|pieces?|pcs|packs?|sachets?|units?|slices?|biscuits?|k?g|m?l|k?cal|calories)\b))|\btraces?\s+(?:of|amounts?)\b|\b(?:may|might|could)\s+be\s+present\b|\b(?:contient|contenir|contiene|contener|contenere|cont[eé]m|conter|enth[aä]lt|enthalten|bevat(?:ten)?|spuren|sporen|trazas|tracce|tra[cç]os)\b/i;
   // ponytail: animal words the ontology has no entry for yet; drop one when its entry is accepted
   var ANIMAL = /\b(?:animal|beef|pork|veal|mutton|lamb|bacon|lard|tallow|suet|collagen|lanolin|whey|casein\w*|squid|octopus|cuttlefish|shellac|carmine|cochineal|isinglass)\b/i;
@@ -1308,7 +1308,7 @@ var OntoNL = (function () {
     if (c.length === 1) return { id: c[0] };
     if (c.length > 1) return { ambiguous: c, word: clean(text) };
     var r = readLabel(text, ctx);
-    if (!r.ok || (r.items.length < 2 && !r.items.some(function (x) { return x.children.length; }))) {
+    if (!r.ok || (r.items.length < 2 && !r.allergens.length && !r.items.some(function (x) { return x.children.length; }))) {
       var np = /[,;\n]/.test(text) ? { parts: [] } : namedParts(text, ctx);
       return np.parts.length ? { dish: clean(text), parts: np.parts } : { unknown: clean(text), blocked: np.blocked };
     }
