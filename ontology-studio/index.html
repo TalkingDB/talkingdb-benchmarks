@@ -388,7 +388,8 @@ var OntoCore = (function () {
       return (L.exceptions || []).filter(function (e) { return e.within && inside.indexOf(e.within) >= 0 && uy.indexOf(e.allow) >= 0; })[0] || null;
     }
     var memo = {};
-    function own(pid, L) {
+    // stated: the label that holds it prints what is in it
+    function own(pid, L, stated) {
       var p = byId[pid], hits = get("hit", pid).filter(function (r) { return ruleById[r] && rulesOf[L.id].indexOf(ruleById[r]) >= 0; }).map(function (r) { return ruleById[r]; });
       // a label word with two senses is one of them, not known which: if every sense gets the same verdict that is the
       // answer, otherwise check first and ask which one
@@ -418,6 +419,9 @@ var OntoCore = (function () {
       if (!known) { res.unknown = true; return res; }
       // what the lens allows ("vegetarian with egg") is cleared whatever way it is obtained
       var allowed = (L.allowed || L.allows || []).some(function (a) { return get("under", pid).indexOf(a) >= 0; });
+      // a type of product with nothing on record about what is in it: finding no rule proves nothing (benchmarks#36).
+      // "Made from" does not count: a lens follows it only for a rule that says "in any form".
+      if (!stated && !allowed && pid !== "Product" && get("under", pid).indexOf("Product") >= 0 && !p.facts.some(function (f) { return f[0] === "contains"; })) { res.unknownContents = true; return res; }
       if (L.rulings && !composite && !allowed) {
         if (!get("obtainedSome", pid).length) { res.unknownOrigin = true; return res; }
         if (get("notAllowedBy", pid).indexOf(L.id) >= 0)
@@ -435,7 +439,7 @@ var OntoCore = (function () {
       v.via = [];
       v.excepted = v.excepted || [];
       get("contains", pid).forEach(function (c) {
-        var cv = own(c, L), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
+        var cv = own(c, L, ((byId[pid] || {}).stated || []).indexOf(c) >= 0), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
         if (e) { v.excepted.push({ item: c, exception: e, was: cv.verdict }); return; }
         // an item that is check first only because no rule applies still sets the verdict, but is not a step of the why
         if (cv.verdict !== "suitable" && !cv.noRule) v.via.push({ item: c, v: cv });
@@ -504,6 +508,7 @@ var OntoCore = (function () {
       if (r.ambiguous) add("“" + n + "” can mean " + r.ambiguous.map(name).join(" or ") + ", and they get different answers. Say which one.");
       if (r.unknown && byId[pid] && byId[pid].settle) add(byId[pid].settle);
       else if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
+      if (r.unknownContents) add("What is in " + n + " is not on record. Read the label, or write it (“" + n + " contains …”), to settle it.");
       if (r.unknownOrigin) add("How " + n + " is obtained is not stated, and " + L.short + " decides by how food is obtained. Writing it (“" + n + " is obtained by …”) would settle it.");
       (r.open || []).forEach(function (pr) { add(L.short + " has no ruling on " + name(pr) + ". A ruling on it from a source the lens follows would settle " + n + "."); });
       (r.rules || []).filter(function (x) { return x.effect === "caution"; }).forEach(function (x) {
@@ -1155,7 +1160,7 @@ var OntoNL = (function () {
   // a parent with sub-items too (unless it is only a function name such as "Humectant"), and anything not read.
   // "May contain" items become mayContain facts.
   function labelPages(r, id, name) {
-    var label = { id: id, name: name, kind: "product", alt: [], text: "", src: [], facts: [] }, pages = [label], n = 0;
+    var label = { id: id, name: name, kind: "product", alt: [], text: "", src: [], facts: [], stated: [] }, pages = [label], n = 0;
     var unknown = function (text, senses) {
       var u = { id: id + "Unknown" + n++, name: text, kind: "page", alt: [], text: "", src: [], facts: [] };
       if (senses && senses.length > 1) u.oneOf = senses.slice();
@@ -1167,7 +1172,7 @@ var OntoNL = (function () {
         (x.codeIds || []).forEach(function (k) { add("contains", k); });
         (x.codeUnknown || []).forEach(function (c) { add("contains", unknown(codeText(x.text) ? x.text : x.text + " " + c)); });
         if (x.job) { /* "Modified starch (corn starch)": the bracket says which */ }
-        else if (x.id) add("contains", x.id);
+        else if (x.id) { add("contains", x.id); if (x.children.length) label.stated.push(x.id); }
         else if ((x.parts || []).length) { var d = dishPages(x, id + "Unknown" + n++, x.text); pages.push.apply(pages, d); add("contains", d[0].id); }
         else add("contains", unknown(x.text, x.senses));
         walk(x.children);
@@ -1418,6 +1423,7 @@ function reasons(res, pid, L, v, depth) {
   v.rules.slice(0, 2).forEach(r => { const c = chainText(res, pid, r); out.push(cap((c ? c + '. ' : '') + ruleSentence(L, r, res, true) + '.')); });
   if (v.rules.length > 2) out.push(`${v.rules.length - 2} more rule${v.rules.length > 3 ? 's' : ''} of this lens agree.`);
   if (v.unknown) out.push(`Nothing is written about what ${link(pid, null, res)} is, so it cannot be called suitable.`);
+  if (v.unknownContents) out.push(`We have no ingredients on record for ${link(pid, null, res)}. Read the label.`);
   if (v.unknownOrigin) out.push(`How ${link(pid, null, res)} is obtained is not known, and ${esc(L.short)} decides by how food is obtained.`);
   const dish = (res.byId[pid] || {}).dish, mayWord = dish ? 'Recipes for it can use' : 'The label says it may contain';
   (v.mayItems || []).forEach(y => out.push(`${mayWord} ${link(y, null, res)}, and ${link(y, null, res)} on its own is ${WORD_SHORT[res.V.of(y, L).verdict]} for ${esc(L.short)}, so ${dish ? 'the dish is' : 'a trace means'} check first.`));
@@ -1468,6 +1474,7 @@ function stepsFor(res, pid, L, v) {
       if (has('hit', x, r.id)) add('Worked out by the reasoner', `so the rule applies to ${link(x, null, res)}`, `:${x} :hit :${r.id} .`);
     });
     if (iv.unknown) add('Closed world', `nothing is written about what ${link(x, null, res)} is, so it cannot be proved suitable`, '');
+    if (iv.unknownContents) add('Closed world', `${link(x, null, res)} is a type of product, and nothing is written about what is in it, so it cannot be proved suitable`, '');
     if (iv.unknownOrigin) add('Closed world', `no way of obtaining ${link(x, null, res)} is known, and ${esc(L.short)} decides by how food is obtained`, '');
     (iv.open || []).forEach(p => add('Closed world', `${link(x, null, res)} is obtained by ${link(p, null, res)}, which ${esc(L.short)} does not rule on`, `:${x} :notAllowedBy :${L.id} .`));
   }
@@ -1479,7 +1486,7 @@ function stepsFor(res, pid, L, v) {
     add('Written in the lens', ruleSentence(L, r, res), `:${r.id} :lens :${L.id}; :pairTarget :${r.target} .`);
     if (has('hit', pid, r.id)) add('Worked out by the reasoner', `so the rule applies to ${link(pid, null, res)}`, `:${pid} :hit :${r.id} .`);
   });
-  item(pid, {rules: v.rules.filter(r => !r.with), unknown: v.unknown, unknownOrigin: v.unknownOrigin, open: v.open});
+  item(pid, {rules: v.rules.filter(r => !r.with), unknown: v.unknown, unknownContents: v.unknownContents, unknownOrigin: v.unknownOrigin, open: v.open});
   if (v.verdict === 'suitable') [pid].concat((F.contains || {})[pid] || []).map(x => [x, allowedOf(res, x, L)]).filter(([, a]) => a).slice(0, 2).forEach(([x, a]) => {
     if (x !== pid && res.byId[pid] && res.byId[pid].facts.some(f => f[0] === 'contains' && f[1] === x)) written(pid, 'contains', x);
     path(x, a, false);

@@ -363,6 +363,22 @@ const nut = allergen("Nut free"), peanutFree = allergen("Peanut free"), milkFree
 ok(nut && base.V.of("Almond", nut).verdict === "not_suitable" && base.V.of("Peanut", nut).verdict === "caution", "nut free follows Annex II item 8: almond is No, peanut (item 5, a separate allergen) is not No, and is check first as no rule applies (tsa#65)");
 ok(peanutFree && base.V.of("GroundnutOilIng", peanutFree).verdict === "not_suitable", "peanut free reaches groundnut oil, a product of peanut");
 ok(glutenFree && base.V.of("Oats", glutenFree).verdict === "not_suitable" && base.V.of("Maida", glutenFree).verdict === "not_suitable", "gluten free follows Annex II item 1: oats and maida are No");
+// A type of product with nothing on record about what is in it is never Yes (benchmarks#36)
+const noContents = (p) => (base.F.under[p.id] || []).includes("Product") && p.id !== "Product" && !p.facts.some((f) => f[0] === "contains");
+const emptyTypes = seed.pages.filter((p) => noContents(p)), saysYes = emptyTypes.flatMap((p) => seed.lenses.filter((L) => base.V.of(p.id, L).verdict === "suitable").map((L) => p.id + "/" + L.id));
+ok(["Marshmallow", "ChewingGum", "Bread"].every((x) => emptyTypes.some((p) => p.id === x)) && saysYes.length === 0, `none of the ${emptyTypes.length} types of product with no contents on record says Yes under any lens: ` + saysYes.slice(0, 6).join(", "));
+const veganLens = lens(seed, "Vegan"), marsh = base.V.of("Marshmallow", veganLens);
+ok(marsh.verdict === "caution" && marsh.unknownContents && Core.settle(seed, marsh, "Marshmallow", veganLens).some((s) => /What is in Marshmallow is not on record\. Read the label/.test(s)), "marshmallow is check first for a vegan, and it says that what is in it is not on record");
+ok(seed.pages.every((p) => noContents(p) || seed.lenses.every((L) => !base.V.of(p.id, L).unknownContents)), "nothing with contents on record, and nothing that is not a type of product, gets that reason");
+const wroteIn = clone();
+["Marshmallow contains gelatin.", "Zz bar is a type of product.", "Zz salt bar is a type of product.", "Zz salt bar contains salt.", "Zz gum is a type of product.", "Zz gum is made from gelatin."].forEach((x) => NL.apply(NL.parseStatement(x, NL.makeContext(wroteIn)), wroteIn, { kind: "written", by: "check", date: "2026-12-23" }));
+const wi = run(wroteIn), veganNow = ["Marshmallow", "ZzBar", "ZzSaltBar", "ZzGum"].map((x) => wi.V.of(x, lens(wroteIn, "Vegan")).verdict).join();
+ok(veganNow === "not_suitable,caution,suitable,caution", "once its contents are written the rules decide: for a vegan, marshmallow that contains gelatin is No, a new product with none is check first, one that contains salt is Yes, and one only made from gelatin is never Yes: " + veganNow);
+const printed = (text) => run({ pages: Core.slice(seed.pages.concat(NL.labelPages(NL.readLabel("INGREDIENTS: " + text, NL.makeContext(seed)), "ZzLabel", "This label")), ["ZzLabel"]), lenses: seed.lenses, sources: seed.sources, defaultSource: seed.defaultSource }).V.of("ZzLabel", veganLens).verdict;
+const brackets = ["Biscuit (wheat flour, sugar, palm oil), Sugar", "Biscuit (wheat flour, butter), Sugar", "Biscuit, Sugar"].map(printed).join();
+ok(brackets === "suitable,not_suitable,caution", "a label that prints what is in the biscuit is answered from that, one that does not is check first, for a vegan: " + brackets);
+const breads = seed.pages.filter((p) => p.facts.some((f) => f[0] === "typeOf" && f[1] === "Bread")).map((p) => base.V.of(p.id, veganLens).verdict).sort().join();
+ok(breads === "caution,".repeat(8) + "not_suitable", "a group such as bread is still answered from the breads under it: 8 check first and 1 No for a vegan");
 st = clone();
 let ml = NL.readLabel("Ingredients: sugar, salt.\nMay contain milk.", NL.makeContext(st));
 r = run({ pages: st.pages.concat(NL.labelPages(ml, "ZzMay", "May contain label")), lenses: st.lenses, sources: st.sources, defaultSource: st.defaultSource });

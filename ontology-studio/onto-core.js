@@ -221,7 +221,8 @@ var OntoCore = (function () {
       return (L.exceptions || []).filter(function (e) { return e.within && inside.indexOf(e.within) >= 0 && uy.indexOf(e.allow) >= 0; })[0] || null;
     }
     var memo = {};
-    function own(pid, L) {
+    // stated: the label that holds it prints what is in it
+    function own(pid, L, stated) {
       var p = byId[pid], hits = get("hit", pid).filter(function (r) { return ruleById[r] && rulesOf[L.id].indexOf(ruleById[r]) >= 0; }).map(function (r) { return ruleById[r]; });
       // a label word with two senses is one of them, not known which: if every sense gets the same verdict that is the
       // answer, otherwise check first and ask which one
@@ -251,6 +252,9 @@ var OntoCore = (function () {
       if (!known) { res.unknown = true; return res; }
       // what the lens allows ("vegetarian with egg") is cleared whatever way it is obtained
       var allowed = (L.allowed || L.allows || []).some(function (a) { return get("under", pid).indexOf(a) >= 0; });
+      // a type of product with nothing on record about what is in it: finding no rule proves nothing (benchmarks#36).
+      // "Made from" does not count: a lens follows it only for a rule that says "in any form".
+      if (!stated && !allowed && pid !== "Product" && get("under", pid).indexOf("Product") >= 0 && !p.facts.some(function (f) { return f[0] === "contains"; })) { res.unknownContents = true; return res; }
       if (L.rulings && !composite && !allowed) {
         if (!get("obtainedSome", pid).length) { res.unknownOrigin = true; return res; }
         if (get("notAllowedBy", pid).indexOf(L.id) >= 0)
@@ -268,7 +272,7 @@ var OntoCore = (function () {
       v.via = [];
       v.excepted = v.excepted || [];
       get("contains", pid).forEach(function (c) {
-        var cv = own(c, L), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
+        var cv = own(c, L, ((byId[pid] || {}).stated || []).indexOf(c) >= 0), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
         if (e) { v.excepted.push({ item: c, exception: e, was: cv.verdict }); return; }
         // an item that is check first only because no rule applies still sets the verdict, but is not a step of the why
         if (cv.verdict !== "suitable" && !cv.noRule) v.via.push({ item: c, v: cv });
@@ -337,6 +341,7 @@ var OntoCore = (function () {
       if (r.ambiguous) add("“" + n + "” can mean " + r.ambiguous.map(name).join(" or ") + ", and they get different answers. Say which one.");
       if (r.unknown && byId[pid] && byId[pid].settle) add(byId[pid].settle);
       else if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
+      if (r.unknownContents) add("What is in " + n + " is not on record. Read the label, or write it (“" + n + " contains …”), to settle it.");
       if (r.unknownOrigin) add("How " + n + " is obtained is not stated, and " + L.short + " decides by how food is obtained. Writing it (“" + n + " is obtained by …”) would settle it.");
       (r.open || []).forEach(function (pr) { add(L.short + " has no ruling on " + name(pr) + ". A ruling on it from a source the lens follows would settle " + n + "."); });
       (r.rules || []).filter(function (x) { return x.effect === "caution"; }).forEach(function (x) {
