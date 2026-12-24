@@ -5,10 +5,10 @@ import { createRequire } from "node:module";
 
 const eyeling = createRequire(import.meta.url)("eyeling");
 
-export function openPage() {
+export function openPage(saved) { // saved: the state a visitor kept in the browser
   const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const element = () => ({ classList: { add() {}, toggle() {} }, style: {}, dataset: {}, setAttribute() {}, removeAttribute() {}, appendChild() {}, focus() {}, innerHTML: "", textContent: "", value: "", scrollHeight: 0, addEventListener() {}, querySelectorAll: () => [], querySelector: () => null });
-  const found = {}, store = {};
+  const found = {}, store = saved ? { [/const KEY = '([^']+)'/.exec(html)[1]]: JSON.stringify(saved) } : {};
   const document = { body: element(), head: element(), documentElement: element(), querySelector: (s) => (found[s] = found[s] || element()), querySelectorAll: () => [], getElementById: () => null, createElement: element, addEventListener() {}, title: "" };
   const w = { document, eyeling, performance, console, setTimeout, clearTimeout, URLSearchParams, location: { search: "", hash: "" }, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, CSS: { supports: () => true }, history: { replaceState() {} }, addEventListener() {}, scrollTo() {} };
   w.window = w; w.parent = w; vm.createContext(w);
