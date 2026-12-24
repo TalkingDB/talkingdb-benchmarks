@@ -716,6 +716,30 @@ const bothSteps = (nutty.answer("Can a nut free and milk free person eat gelatin
 ok(["AllergenNuts", "AllergenMilk"].every((L) => bothSteps.includes(`:lens :${L};`)), "the steps shown cover every lens that decides, not only the first");
 const quiet = nutty.silent();
 ok(!quiet.length, "the page has a reason to show for every check first of every lens that is not a general caveat: " + (quiet.slice(0, 5).join("; ") || "all"));
+// tsa#89: verdict.mjs answers a name without the page. Expected values are what onto.talkingdb.io showed on 23 December 2026
+// (version 2.6): No, Yes, or anything else ("Check first", "It depends", "I do not know"), which is caution.
+const script = await import("./verdict.mjs");
+const shown = { "Soy free": ["soy lecithin No"], Vegan: ["honey No", "oat flour Yes", "amaretto Check", "zzmystery Unknown", "chicken curry No", "potato, salt Yes", "turmeric powder Yes", "meat No"],
+  Jain: ["aloo bhujia No", "burdock Check", "curd Yes", "potato No", "ginger garlic paste No"], "Strict Jain": ["guava drink No"], Vegetarian: ["xanthan gum Yes", "bread Depends", "gelatin No", "rennet Check"],
+  "Nut free": ["hazelnut No", "amaretto Check"], "Gluten free": ["whole wheat flour No"], "Milk free": ["ghee No", "skimmed milk powder, sugar No"] }; // the last was Check first on 2.6; its words are read since tdb-symbolic-ai#76
+const given = Object.entries(shown).flatMap(([L, list]) => script.ask(seed, L, list.map((x) => x.replace(/ \w+$/, ""))).map((a, i) => ({ ...a, want: { No: "not_suitable", Yes: "suitable" }[list[i].split(" ").pop()] || "caution" })));
+ok(given.length === 24 && given.every((a) => a.verdict === a.want), "tsa#89: the script gives the page's answer for 24 names: " + given.map((a) => `${a.name}, ${a.lens} ${a.verdict}${a.verdict === a.want ? "" : " NOT " + a.want}`).join("; "));
+ok(given.filter((a) => a.verdict === "not_suitable").every((a) => a.sources.length && a.sources.every((u) => /^https:/.test(u)) && a.why), "tsa#89: every not suitable answer names its rule and links a source");
+ok(JSON.stringify(given[0]) === JSON.stringify({ name: "soy lecithin", matched: "SoyLecithin", lens: "AllergenSoybeans", verdict: "not_suitable", why: "Soy free avoids Soybean", steps: ["Soy lecithin (INS 322, soy) is made from Soybean", "Soy free avoids Soybean"], sources: ["https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02011R1169-20180101"], want: "not_suitable" }), "tsa#89: soy lecithin under soy free gives the answer the story asks for: " + JSON.stringify(given[0]));
+
+const said89 = (L, name, s = seed) => script.ask(s, L, [name])[0], untouched = script.loadSeed(), was89 = JSON.stringify(untouched);
+said89("Pollotarian", "chicken", untouched);
+const curdNo = said89("Strict Jain", "chickpea flour, curd, onion"), ragout = clone();
+ok(curdNo.verdict === "not_suitable" && !JSON.stringify(curdNo).includes("careful") && curdNo.steps[0].endsWith("contains Onion"), "tsa#89: a No cites only the rule that says No, not a caution rule beside it: " + curdNo.steps.join("; "));
+ok(JSON.stringify(untouched) === was89, "tsa#89: asking changes nothing in the ontology it was given");
+const poha89 = said89("Jain", "poha"), curry89 = said89("Vegan", "chicken curry"), pair89 = said89("Strict Jain", "chickpea flour, curd"), lec89 = said89("Vegetarian", "E322"), pol89 = said89("Pollotarian", "chicken");
+ok(poha89.verdict === "caution" && poha89.matched.length === 2 && /can mean .* or .*, and they get different answers/.test(poha89.why), "tsa#89: a word with two meanings that differ is check first and names both: " + poha89.why);
+ok(curry89.steps[0] === "chicken curry contains Chicken" && curry89.steps.length > 2, "tsa#89: the steps go through what the food contains: " + curry89.steps.join("; "));
+ok(pair89.verdict === "caution" && / together with /.test(pair89.steps.at(-1)) && pair89.steps.length > 2, "tsa#89: a rule about two foods together says so, and names both: " + pair89.steps.join("; "));
+ok(given.concat(poha89, pair89, lec89, pol89).every((a) => a.why) && lec89.why.includes(/careful with (.*)$/.exec(lec89.steps.at(-1))[1]), "tsa#89: every answer has a reason, and a check first gives the reason its steps lead to: " + lec89.why);
+ok(pol89.verdict === "suitable" && pol89.why === "Pollotarian also eats Poultry", "tsa#89: a food the lens allows says so: " + pol89.why);
+ragout.lenses.find((L) => L.short === "Vegan").rules.forEach((r) => { r.sources = ["https://example.org/rule"]; });
+ok(said89("Vegan", "honey", ragout).sources.join() === "https://example.org/rule", "tsa#89: the sources are those of the rule that decided, not of the lens");
 
 // 13) The page is one file: it must carry the same core, language layer and seed as the files checked above
 const { build } = await import("./inline.mjs");
