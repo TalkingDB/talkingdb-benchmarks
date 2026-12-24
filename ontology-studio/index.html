@@ -987,6 +987,7 @@ var OntoNL = (function () {
     if (r.error) { out.why = r.error; return out; }
     r.items.forEach(function (it) { item(text, it, ctx, out.notRead).forEach(function (n) { out.items.push(n); }); });
     if (!out.items.length) { out.why = "No ingredient names found in the list."; return out; }
+    out.allergens.forEach(function (s) { s.items.forEach(function (x) { if (!x.id && !x.senses) x.parts = wordsOf(x.text, ctx); }); });
     out.ok = true; out.section = [b0, b1]; out.heading = !!h;
     return out;
   }
@@ -1068,9 +1069,12 @@ var OntoNL = (function () {
     // "milk powder with traces of soy": what follows may be in it, so it is not counted as in it
     // "almond flour (blanched)": a bracket that names nothing known says nothing of what is in it
     var says = function (c) { return c.id || c.senses || c.codes.length || c.children.length || (c.parts || []).length; };
-    if (!n.id && !n.senses && !n.codes.length && !n.children.some(says)) n.parts = namedParts(n.text.replace(/\btraces?\s+(?:of|amounts?)\b[^]*$/i, ""), ctx).parts;
+    if (!n.id && !n.senses && !n.codes.length && !n.children.some(says)) n.parts = wordsOf(n.text, ctx);
     return n;
   }
+
+  // what the words of an unknown name on a label name; what follows "traces of" is not counted
+  function wordsOf(text, ctx) { return namedParts(text.replace(/\btraces?\s+(?:of|amounts?)\b[^]*$/i, ""), ctx).parts; }
 
   // every printed name, parents before their sub-items
   function labelNames(r) {
@@ -1090,19 +1094,21 @@ var OntoNL = (function () {
       if (senses && senses.length > 1) u.oneOf = senses.slice();
       pages.push(u); return u.id;
     };
+    // "almond flour": the parts its words name, and the rest, which nothing states
+    var named = function (x) { if (!(x.parts || []).length) return; var d = dishPages(x, id + "Unknown" + n++, x.text); pages.push.apply(pages, d); return d[0].id; };
     var add = function (rel, to) { if (!label.facts.some(function (f) { return f[0] === rel && f[1] === to; })) label.facts.push([rel, to]); };
     (function walk(ns) {
       ns.forEach(function (x) {
         var ids = x.codeIds || [];
         if (ids.length) { ids.forEach(function (k) { add("contains", k); }); (x.codeUnknown || []).forEach(function (c) { add("contains", unknown(x.text + " " + c)); }); }
         else if (x.id && !(x.role && x.children.length)) add("contains", x.id); // "Modified starch (corn starch)": the bracket says which
-        else if ((x.parts || []).length) { var d = dishPages(x, id + "Unknown" + n++, x.text); pages.push.apply(pages, d); add("contains", d[0].id); }
+        else if ((x.parts || []).length) add("contains", named(x));
         else if (!x.children.length || !x.role) add("contains", unknown(x.text, x.senses));
         walk(x.children);
       });
     })(r.items || []);
     (r.notRead || []).forEach(function (x) { add("contains", unknown(x.text)); });
-    (r.allergens || []).forEach(function (s) { s.items.forEach(function (x) { add(s.kind === "contains" ? "contains" : "mayContain", x.id || unknown(x.text, x.senses)); }); });
+    (r.allergens || []).forEach(function (s) { s.items.forEach(function (x) { add(s.kind === "contains" ? "contains" : "mayContain", x.id || named(x) || unknown(x.text, x.senses)); }); });
     return pages;
   }
 
@@ -1119,7 +1125,9 @@ var OntoNL = (function () {
     var k = key(text), b = NOT_PART.exec(k);
     if (b) return { parts: [], blocked: b[0] };
     // plants, and a cracker, whose own name starts with an animal word; brackets and commas only part the words
-    var w = k.replace(/[()\[\],]+/g, " ").replace(/\s+/g, " ").trim().replace(/\bbutter (?=beans?\b|lettuce\b)|\bmilk (?=thistles?\b|vetch\b)|\bcrab (?=apples?\b)|\begg (?=plants?\b)|\bhoney (?=dew\b|locust\b)|\bcream (?=crackers?\b)/g, "").split(" "), out = [];
+    var w = k.replace(/[()\[\],]+/g, " ").replace(/\s+/g, " ").trim().replace(/\bbutter (?=beans?\b|lettuce\b)|\bmilk (?=thistles?\b|vetch\b)|\bcrab (?=apples?\b)|\begg (?=plants?\b)|\bhoney (?=dew\b|locust\b)|\bcream (?=crackers?\b|soda\b|of (?:coconut|tartar|wheat|rice)\b)|\bmilk (?=of magnesia\b)|\blamb['’]?s (?=lettuce\b)|\bhoney (?=mushrooms?\b)|\bhorse (?:chestnuts?\b ?|(?=gram\b))/g, "")
+      // a butter pressed from a seed or cooked from a fruit, and a curd set from soy
+      .replace(/\b(kokum|illipe|sal|mango|shorea|apple|pumpkin|plum) butter\b|\b(soya?) (?:paneer|dahi)\b|\b(tofu) cream cheese\b|\b(makki) (?:ka |ki )?atta\b/g, "$1$2$3$4").replace(/\bhorse radish/g, "horseradish").split(" "), out = [];
     // the words from n on, when all they say is dairy and how it is sold
     var dairyEnd = function (n) { var t = DAIRY.test(w[n] || "") && w.length - n < 12 ? w.slice(n).join(" ") : ""; return DAIRY_END.test(t) ? t : ""; };
     var plant = function (ids) { return ctx.isA(ids, MILKED) && FLAVOURS.indexOf(ids[0]) < 0; };
