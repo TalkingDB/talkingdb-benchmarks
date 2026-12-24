@@ -28,9 +28,22 @@ export function ask(st, lensName, names, said = new Map()) { // said: each step,
   const members = (id) => ["class", "page"].includes(byId[id].kind) && !byId[id].facts.some((f) => f[0] === "contains")
     ? s.pages.filter((p) => p.id !== id && eats(p) && (F.under[p.id] || []).includes(id)).map((p) => p.id) : [];
 
-  const from = (text, a, rel, b) => { const f = byId[a].facts.find((x) => x[0] === rel && x[1] === b); if (f) { const k = f[2] || st.defaultSource, src = st.sources[k]; said.set(text, [{ by: src.by, url: src.url || null }]); } return text; };
+  // who wrote a fact, and its links; what a list or a dish name says was read from the name, not from the ontology
+  const cite = (a, f) => { const w = Core.provOf(s, a, f), by = w.by; return w.links.length ? w.links.map((url) => ({ by, url })) : [{ by, url: null }]; };
+  const factOn = (a, rel, b) => { const f = byId[a].facts.find((x) => x[0] === rel && x[1] === b); return f ? cite(a, f) : []; };
+  const from = (text, a, rel, b) => {
+    const d = rel === "classifiedAs" && byId[b].def; // worked out from the definition and the fact it asks for, its own or its group's
+    said.set(text, /^ZzName/.test(a) ? [{ by: "read from the name given", url: null }]
+      : d ? cite(b, d).concat([a, ...(F.under[a] || [])].map((x) => factOn(x, d.prop, d.value)).find((x) => x.length) || []) : factOn(a, rel, b));
+    return text;
+  };
   const rule = (r) => `${L.short} ${r.effect === "caution" ? "is careful with" : L.group ? "avoids" : "does not eat"} ${r.ruling ? "anything obtained by " : ""}${nameOf(r.target)}${r.with && r.with.length ? " together with " + r.with.map(nameOf).join(" or ") : ""}`;
-  const ruled = (r) => { said.set(rule(r), (r.sources || []).map((url) => ({ by: r.why || L.name, url }))); return rule(r); };
+  const ruled = (r) => {
+    const by = ((st.sources || {})[r.prov] || {}).by || null, links = r.sources || [];
+    said.set(rule(r), links.length || !by ? links.map((url) => ({ by, url })) : [{ by, url: null }]);
+    if (r.why) said.get(rule(r)).why = r.why;
+    return rule(r);
+  };
   const because = (d) => `a ${nameOf(d.genus)} that ${Core.REL[d.prop]} ${nameOf(d.value)}`;
   // the rules that gave this verdict: a No does not also cite a "careful with" rule
   const gave = (v) => v.rules.filter((r) => (r.effect === "caution") === (v.verdict === "caution"));
@@ -39,14 +52,15 @@ export function ask(st, lensName, names, said = new Map()) { // said: each step,
     const parts = !r.with ? [] : [[r.target], r.with].map((cs) => ((F.contains || {})[id] || []).find((x) => cs.some((c) => (F.under[x] || []).includes(c)))).filter(Boolean);
     return [...parts.map((x) => from(`${nameOf(id)} contains ${nameOf(x)}`, id, "contains", x)),
       ...Core.chain(s, F, parts[0] || id, r.target, r.anyForm).map(([a, rel, b]) => from(rel === "classifiedAs" ? `${nameOf(a)} counts as ${nameOf(b)}, because it is ${because(byId[b].def)}` : `${nameOf(a)} ${Core.REL[rel]} ${nameOf(b)}`, a, rel, b)), ruled(r)];
-  }).concat((v.via || []).filter((x) => x.v.verdict === v.verdict).slice(0, 1).flatMap((x) => [from(`${nameOf(id)} contains ${nameOf(x.item)}`, id, "contains", x.item), ...steps(x.item, x.v)]));
-  const sources = (v) => gave(v).flatMap((r) => r.sources || []).concat((v.via || []).filter((x) => x.v.verdict === v.verdict).flatMap((x) => sources(x.v)));
+  }).concat((v.via || []).filter((x) => x.v.verdict === v.verdict).slice(0, 1).flatMap((x) => [from(`${nameOf(id)} contains ${nameOf(x.item)}`, id, "contains", x.item), ...steps(x.item, x.v)]))
+    .concat((v.verdict === "caution" && v.mayItems || []).slice(0, 1).flatMap((y) => [from(`${nameOf(id)} may contain ${nameOf(y)}`, id, "mayContain", y), ...steps(y, V.of(y, L))]));
+  const decided = (v) => gave(v).concat((v.via || []).filter((x) => x.v.verdict === v.verdict).flatMap((x) => decided(x.v))), sources = (v) => decided(v).flatMap((r) => r.sources || []);
 
   const one = (id) => {
     const under = members(id), v = V.of(id, L);
     if (under.length) {
       const all = under.map((x) => V.of(x, L)), first = all[0].verdict, same = all.every((x) => x.verdict === first), count = (k) => all.filter((x) => x.verdict === k).length;
-      return { verdict: same ? first : "caution", steps: [], sources: same ? all.flatMap(sources) : [],
+      return { verdict: same ? first : "caution", steps: same ? [...new Set(all.flatMap(decided).map(ruled))] : [], sources: same ? all.flatMap(sources) : [],
         why: `${nameOf(id)} is a group of ${under.length}: ${count("not_suitable")} not suitable, ${count("caution")} check first, ${count("suitable")} suitable` };
     }
     const walk = steps(id, v), also = (L.allowed || L.allows || []).find((a) => (F.under[id] || []).includes(a));
@@ -68,7 +82,7 @@ export function ask(st, lensName, names, said = new Map()) { // said: each step,
 export function lensFile(st, version, lensName, names) {
   const said = new Map(), rows = ask(st, lensName, names, said);
   return { fileVersion: String(version), ontologyVersion: st.version, lens: st.lenses.find((L) => L.id === (rows[0] || {}).lens)?.name || lensName,
-    rows: rows.map((r) => ({ name: r.name, verdict: r.verdict, why: r.why, steps: r.steps.map((says) => ({ says, sources: said.get(says) || [] })) })) };
+    rows: rows.map((r) => ({ name: r.name, verdict: r.verdict, why: r.why, steps: r.steps.map((says) => { const from = said.get(says) || []; return { says, ...(from.why && { why: from.why }), sources: [...from] }; }) })) };
 }
 
 // started by itself, also through a linked folder: comparing the typed path alone would print nothing and report success
@@ -77,8 +91,12 @@ if (typed && existsSync(typed) && realpathSync(typed) === realpathSync(fileURLTo
   const [lensName, ...names] = process.argv.slice(2);
   try {
     if (lensName === "--file") {
-      const [version, lens, path] = names, list = path ? readFileSync(path, "utf8").split(/\r?\n/).map((x) => x.trim()).filter(Boolean) : [];
-      if (!list.length) throw new Error('Usage: node verdict.mjs --file 1 "Milk free" names.txt, with one name per line');
+      const [version, lens, path, more] = names, usage = 'Usage: node verdict.mjs --file 1 "Milk free" names.txt, with one name per line';
+      if (!/^\d+(\.\d+)*$/.test(version || "") || !path || more) throw new Error(usage);
+      let text;
+      try { text = new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path)); } catch (e) { throw e.code === "ERR_ENCODING_INVALID_ENCODED_DATA" ? new Error(`${path} is not saved as UTF-8`) : e; }
+      const list = text.split(/\r\n?|\n/).map((x) => x.trim()).filter(Boolean);
+      if (!list.length) throw new Error(usage);
       console.log(JSON.stringify(lensFile(loadSeed(), version, lens, list), null, 1));
     } else {
     if (!names.length) throw new Error('Usage: node verdict.mjs "Soy free" "soy lecithin" ["another name" ...]');
