@@ -329,8 +329,13 @@ const wroteIn = clone();
 const wi = run(wroteIn), veganNow = ["Marshmallow", "ZzBar", "ZzSaltBar", "ZzGum"].map((x) => wi.V.of(x, lens(wroteIn, "Vegan")).verdict).join();
 ok(veganNow === "not_suitable,caution,suitable,caution", "once its contents are written the rules decide: for a vegan, marshmallow that contains gelatin is No, a new product with none is check first, one that contains salt is Yes, and one only made from gelatin is never Yes: " + veganNow);
 const printed = (text) => run({ pages: Core.slice(seed.pages.concat(NL.labelPages(NL.readLabel("INGREDIENTS: " + text, NL.makeContext(seed)), "ZzLabel", "This label")), ["ZzLabel"]), lenses: seed.lenses, sources: seed.sources, defaultSource: seed.defaultSource }).V.of("ZzLabel", veganLens).verdict;
-const brackets = ["Biscuit (wheat flour, sugar, palm oil), Sugar", "Biscuit (wheat flour, butter), Sugar", "Biscuit, Sugar"].map(printed).join();
-ok(brackets === "suitable,not_suitable,caution", "a label that prints what is in the biscuit is answered from that, one that does not is check first, for a vegan: " + brackets);
+const brackets = ["Biscuit (wheat flour, sugar, palm oil), Sugar", "Biscuit (wheat flour, butter), Sugar", "Biscuit, Sugar", "Marshmallow (colour: E162), Sugar", "Marshmallow (colour: beetroot red), Sugar", "Marshmallow (wheat), Sugar", "Biscuit (salt), Sugar", "Biscuit (wheat flour, sugar), Cake (biscuit, sugar)"].map(printed).join();
+ok(brackets === "suitable,not_suitable" + ",caution".repeat(6), "a label that prints what is in the biscuit is answered from that; one that does not, or names only a colour, one thing, or a second biscuit with nothing in brackets, is check first, for a vegan: " + brackets);
+// a food not filed as a product is outside the rule above, so these are named by hand; a person's own diet follows it too
+const mixed = ["Marshmallow", "ChewingGum", "Bread", "Biscuit", "Cake", "IceCream", "Candy", "Dessert"].filter((x) => base.V.of(x, veganLens).verdict === "suitable");
+const own = clone(); NL.apply(NL.parseStatement("I am vegan but I eat honey", NL.makeContext(own)), own, { kind: "written", by: "check", date: "2026-12-23" });
+const ownRun = run(own), mineSays = ["Marshmallow", "HoneyIng"].map((x) => ownRun.V.of(x, lens(own, "Mine")).verdict).join();
+ok(!mixed.length && mineSays === "caution,suitable", "mixed foods with nothing on record are never a vegan Yes, and marshmallow stays check first for a vegan who eats honey: " + mixed.join() + mineSays);
 const breads = seed.pages.filter((p) => p.facts.some((f) => f[0] === "typeOf" && f[1] === "Bread")).map((p) => base.V.of(p.id, veganLens).verdict).sort().join();
 ok(breads === "caution,".repeat(8) + "not_suitable", "a group such as bread is still answered from the breads under it: 8 check first and 1 No for a vegan");
 st = clone();

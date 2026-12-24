@@ -221,7 +221,7 @@ var OntoCore = (function () {
       return (L.exceptions || []).filter(function (e) { return e.within && inside.indexOf(e.within) >= 0 && uy.indexOf(e.allow) >= 0; })[0] || null;
     }
     var memo = {};
-    // stated: the label that holds it prints what is in it
+    // stated: the label that holds it prints what is in it, two things or more
     function own(pid, L, stated) {
       var p = byId[pid], hits = get("hit", pid).filter(function (r) { return ruleById[r] && rulesOf[L.id].indexOf(ruleById[r]) >= 0; }).map(function (r) { return ruleById[r]; });
       // a label word with two senses is one of them, not known which: if every sense gets the same verdict that is the
@@ -272,7 +272,7 @@ var OntoCore = (function () {
       v.via = [];
       v.excepted = v.excepted || [];
       get("contains", pid).forEach(function (c) {
-        var cv = own(c, L, ((byId[pid] || {}).stated || []).indexOf(c) >= 0), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
+        var cv = own(c, L, ((byId[pid] || {}).stated || {})[c] > 1), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
         if (e) { v.excepted.push({ item: c, exception: e, was: cv.verdict }); return; }
         // an item that is check first only because no rule applies still sets the verdict, but is not a step of the why
         if (cv.verdict !== "suitable" && !cv.noRule) v.via.push({ item: c, v: cv });

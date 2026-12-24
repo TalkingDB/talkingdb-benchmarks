@@ -388,7 +388,7 @@ var OntoCore = (function () {
       return (L.exceptions || []).filter(function (e) { return e.within && inside.indexOf(e.within) >= 0 && uy.indexOf(e.allow) >= 0; })[0] || null;
     }
     var memo = {};
-    // stated: the label that holds it prints what is in it
+    // stated: the label that holds it prints what is in it, two things or more
     function own(pid, L, stated) {
       var p = byId[pid], hits = get("hit", pid).filter(function (r) { return ruleById[r] && rulesOf[L.id].indexOf(ruleById[r]) >= 0; }).map(function (r) { return ruleById[r]; });
       // a label word with two senses is one of them, not known which: if every sense gets the same verdict that is the
@@ -439,7 +439,7 @@ var OntoCore = (function () {
       v.via = [];
       v.excepted = v.excepted || [];
       get("contains", pid).forEach(function (c) {
-        var cv = own(c, L, ((byId[pid] || {}).stated || []).indexOf(c) >= 0), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
+        var cv = own(c, L, ((byId[pid] || {}).stated || {})[c] > 1), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
         if (e) { v.excepted.push({ item: c, exception: e, was: cv.verdict }); return; }
         // an item that is check first only because no rule applies still sets the verdict, but is not a step of the why
         if (cv.verdict !== "suitable" && !cv.noRule) v.via.push({ item: c, v: cv });
@@ -1076,18 +1076,23 @@ var OntoNL = (function () {
   // a parent with sub-items too (unless it is only a function name such as "Humectant"), and anything not read.
   // "May contain" items become mayContain facts.
   function labelPages(r, id, name) {
-    var label = { id: id, name: name, kind: "product", alt: [], text: "", src: [], facts: [], stated: [] }, pages = [label], n = 0;
+    var label = { id: id, name: name, kind: "product", alt: [], text: "", src: [], facts: [], stated: Object.create(null) }, pages = [label], n = 0;
     var unknown = function (text, senses) {
       var u = { id: id + "Unknown" + n++, name: text, kind: "page", alt: [], text: "", src: [], facts: [] };
       if (senses && senses.length > 1) u.oneOf = senses.slice();
       pages.push(u); return u.id;
     };
     var add = function (rel, to) { if (!label.facts.some(function (f) { return f[0] === rel && f[1] === to; })) label.facts.push([rel, to]); };
+    // how many things to eat its bracket names; the least, when the label names it twice: "(colour: E162)" names none
+    var stated = function (x) {
+      var n = x.children.filter(function (c) { return !c.role && !(c.codes || []).length; }).length;
+      label.stated[x.id] = Math.min(n, x.id in label.stated ? label.stated[x.id] : n);
+    };
     (function walk(ns) {
       ns.forEach(function (x) {
         var ids = x.codeIds || [];
         if (ids.length) { ids.forEach(function (k) { add("contains", k); }); (x.codeUnknown || []).forEach(function (c) { add("contains", unknown(x.text + " " + c)); }); }
-        else if (x.id && !(x.role && x.children.length)) { add("contains", x.id); if (x.children.length) label.stated.push(x.id); } // "Modified starch (corn starch)": the bracket says which
+        else if (x.id && !(x.role && x.children.length)) { add("contains", x.id); stated(x); } // "Modified starch (corn starch)": the bracket says which
         else if (!x.children.length || !x.role) add("contains", unknown(x.text, x.senses));
         walk(x.children);
       });
