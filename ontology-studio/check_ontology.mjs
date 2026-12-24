@@ -173,6 +173,13 @@ const spelled = [["I do not eat gelatine", "Can I eat pork gelatin?"], ["I do no
   const p = openPage(); p.write(d); const s = p.saved(), old = JSON.parse(JSON.stringify(s)); old.lenses.forEach((L) => L.rules.forEach((r) => { delete r.words; }));
   return [d, q, [p, openPage(old)].map((x) => (/ (Yes|No|Check first)\. /.exec(x.answer(q)) || [])[1]).join()]; });
 ok(spelled.every((x) => !/Yes|^,|,$/.test(x[2])), "a food named after what you avoid is never Yes, in any spelling, on a label, or from an older saved copy: " + spelled.map((x) => x.join(" ")).join("; "));
+// the last word of a name is the general kind: "I do not eat rajma" (Kidney beans) says nothing of soy beans, and the reason names what was really found
+const kindPage = openPage(), kindOf = [["Aba", "rajma", "soybean", "Yes"], ["Abb", "cornflour", "potato starch", "Yes"], ["Abc", "palm olein", "sunflower oil", "Yes"], ["Abd", "kidney beans", "moong dal", "Yes"], ["Abe", "beans", "moong dal", "Check first"], ["Abf", "chile", "red chilli powder", "Check first"], ["Abg", "chilli pepper", "red chilli powder", "Check first"], ["Abh", "wheat flour", "rice flour", "Check first"]];
+kindPage.write(kindOf.map(([who, no]) => `${who} avoids ${no}.`).join("\n"));
+const kinds = kindOf.map(([who, no, food, want]) => {
+  const a = kindPage.answer(`Can a ${who} eat ${food}?`), said = /“([^”]+)”, which has “([^”]+)” in it|The name of [^“]*? has “([^”]+)” in it/.exec(a) || [];
+  return [no, food, (/ (Yes|No|Check first)\. /.exec(a) || [a.slice(0, 80)])[1] || a.slice(0, 80), want, said[1] ? said[1] + " has " + said[2] : said[3] || "", want === "Yes" || (said[1] ? seed.pages.some((g) => (g.alt || []).includes(said[1])) : !!said[3])]; });
+ok(kinds.every((x) => x[2] === x[3] && x[5]), "what you avoid is not looked for by its general kind, and the reason shows the name it was found in: " + kinds.map((x) => `no ${x[0]}, ${x[1]}: ${x[2]} ${x[4]}`).join("; "));
 // through the Write page's own button, and after a reload: what a sentence takes back is saved
 const keptLater = [["Jain allows honey", "Jain avoids honey", "Can a Jain eat honey?", /No\. /], ["I do not eat nuts", "I am allergic to nuts", "Can I eat potato?", /Check first\. /], ["Vegan allows dairy", "Vegan does not eat animal ingredients", "Can a vegan eat milk?", /No\. /], ["I do not eat onion", "I do not eat rice", "Can I eat white rice?", /Check first\. .*“rice” in it/]]
   .map(([a, b, q, want]) => { const p = openPage(); p.write(a); p.write(b); return [b, want.test(p.answer(q)) && want.test(openPage(p.saved()).answer(q))]; });

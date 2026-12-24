@@ -246,13 +246,20 @@ var OntoCore = (function () {
     function words(n) { return " " + String(n).toLowerCase().replace(/\([^)]*\)/g, " ").split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(function (w) { return w.replace(/ies$/, "i").replace(/oes$/, "o").replace(/([^s])s$/, "$1").replace(/(?:ie|y)$/, "i").replace(/ll/g, "l"); }).join(" ") + " "; }
     function namesOf(id) { var p = byId[id]; return wordsOf[id] = wordsOf[id] || (p ? [p.name].concat(p.alt || []).map(words) : []); }
     // a written "avoids rice", and White rice: its name says rice and no fact does. The rule it may fall under, or null.
+    // { target, said: the word it was found by, as: the other name of this page it was found in, if not its main one }
     function namedLike(pid, L) {
-      return rulesOf[L.id].filter(function (r) {
+      var found = null, all = function (id) { return [byId[id].name].concat(byId[id].alt || []); };
+      rulesOf[L.id].some(function (r) {
         if (!r.written || r.effect !== "avoid" || r.with || (r.except || []).some(function (e) { return get("under", pid).indexOf(e) >= 0; })) return false;
-        // what you typed, and the names of what it means; not a shorter other name ("bean") when you said more ("kidney beans")
-        var typed = (r.words || []).map(words), said = typed.concat(namesOf(r.target).filter(function (n, i) { return !i || !typed.some(function (w) { return w !== n && w.indexOf(n) >= 0; }); }));
-        return namesOf(pid).some(function (n) { return said.some(function (w) { return w.trim().length > 1 && n.indexOf(w) >= 0; }); });
-      })[0] || null;
+        // what you typed, and the names of what it means; not the last word of either, its general kind: "bean" of "kidney beans", "starch" of "corn starch"
+        var typed = (r.words || []).map(words), names = namesOf(r.target), ends = function (w, n) { return w !== n && w.slice(-n.length) === n; };
+        var said = typed.concat(names.map(function (n) { return typed.length && (typed.some(function (w) { return ends(w, n); }) || (!/\S \S/.test(n) && ends(names[0], n))) ? "" : n; }));
+        return namesOf(pid).some(function (n, i) { return said.some(function (w, k) {
+          if (w.trim().length < 2 || n.indexOf(w) < 0) return false;
+          return found = { target: r.target, said: k < typed.length ? r.words[k] : all(r.target)[k - typed.length], as: i ? all(pid)[i] : null };
+        }); });
+      });
+      return found;
     }
     var memo = {};
     // says: the label that holds it prints what is in it (told, below)
@@ -399,7 +406,7 @@ var OntoCore = (function () {
       if (r.unknown && byId[pid] && byId[pid].settle) add(byId[pid].settle);
       else if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
       if (r.unknownContents) add("What is in " + n + " is not on record. Read the label, or write it (“" + n + " contains …”), to settle it.");
-      if (r.named) add("The name of " + n + " has “" + ((r.named.words || [])[0] || name(r.named.target)) + "” in it, and nothing on record says whether it is a kind of " + name(r.named.target) + ". If it is, write “" + n + " is a type of " + name(r.named.target) + "”. If " + L.short + " allows it, write the rule again with “except " + n + "”.");
+      if (r.named) add((r.named.as ? n + " is also called “" + r.named.as + "”, which has “" : "The name of " + n + " has “") + r.named.said + "” in it, and nothing on record says whether it is a kind of " + name(r.named.target) + ". If it is, write “" + n + " is a type of " + name(r.named.target) + "”. If " + L.short + " allows it, write the rule again with “except " + n + "”.");
       if (r.unknownOrigin) add("How " + n + " is obtained is not stated, and " + L.short + " decides by how food is obtained. Writing it (“" + n + " is obtained by …”) would settle it.");
       (r.open || []).forEach(function (pr) { add(L.short + " has no ruling on " + name(pr) + ". A ruling on it from a source the lens follows would settle " + n + "."); });
       (r.rules || []).filter(function (x) { return x.effect === "caution"; }).forEach(function (x) {
