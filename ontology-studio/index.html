@@ -439,7 +439,9 @@ var OntoCore = (function () {
       // a type of product with nothing on record about what is in it: finding no rule proves nothing (benchmarks#36).
       // "Made from" does not count: a lens follows it only for a rule that says "in any form".
       if (!says && !allowed && pid !== "Product" && get("under", pid).indexOf("Product") >= 0 && !p.facts.some(function (f) { return f[0] === "contains"; })) { res.unknownContents = true; return res; }
-      if (L.rulings && !composite && !allowed && !says) {
+      // the contents of a dish decide; meat or a vegetable with salt in it still comes from somewhere itself
+      var raw = get("under", pid).indexOf("Ingredient") >= 0 && get("under", pid).indexOf("Product") < 0;
+      if (L.rulings && (raw || !composite) && !allowed && !says) {
         if (!get("obtainedSome", pid).length) { res.unknownOrigin = true; return res; }
         if (get("notAllowedBy", pid).indexOf(L.id) >= 0)
           res.open = get("under", pid).filter(function (c) { return byId[c] && byId[c].kind === "process" && L.rulings[c] === undefined; });
@@ -727,8 +729,12 @@ var OntoNL = (function () {
       if (fv[1] === "define") {
         var prop = /grow/i.test(fm[2]) ? "grows" : /made/i.test(fm[2]) ? "madeFrom" : /obtained/i.test(fm[2]) ? "obtainedBy" : /contain/i.test(fm[2]) ? "contains" : "has";
         var value = clean(fm[3]);
-        if (prop === "grows") value = /under|below|soil/i.test(value) ? "Underground" : /above/i.test(value) ? "Above ground" : value;
-        return { ok: true, kind: "define", subject: subj, genus: clean(fm[1]), prop: prop, value: value };
+        var genus = clean(fm[1]).replace(/^(?:type|kind|sort)s?\s+of\s+(?:an?\s+)?/i, "");
+        // the same words as the fact "X grows underground"; "grows underwater" is neither
+        if (prop === "grows") value = FACT_VERBS.filter(function (x) { return /^grows/.test(x[1]) && x[0].test("grows " + value); }).map(function (x) { return x[1] === "growsUnder" ? "Underground" : "Above ground"; })[0];
+        var one = function (x) { return !!x && (!!ctx.concept(x) || !/[,;&]|\s(?:and|or|but|except|which|that)\s/i.test(x)); };
+        if (!one(genus) || !one(value)) return { ok: false, hint: "A definition says one thing, for example: Thandai is a beverage that contains milk. Write the rest in sentences of their own: Thandai contains almonds. For grows, it is underground or above ground." };
+        return { ok: true, kind: "define", subject: subj, genus: genus, prop: prop, value: value };
       }
       var list = fv[1] === "alias" ? splitList(rest.replace(fv[0], "")) : splitList(rest.replace(fv[0], ""));
       if (!list.length) break;
@@ -1710,7 +1716,7 @@ function said(L, name, v) {
 }
 function isGroup(res, id) {
   const p = res.byId[id];
-  return p && (p.kind === 'class' || p.kind === 'page') && (res.rev[id] || []).some(x => res.byId[x] && ['ingredient', 'page', 'product'].includes(res.byId[x].kind)) && !p.facts.some(f => f[0] === 'contains');
+  return p && (p.kind === 'class' || p.kind === 'page') && (res.rev[id] || []).some(x => res.byId[x] && ['ingredient', 'page', 'product'].includes(res.byId[x].kind)) && (!!p.def || !p.facts.some(f => f[0] === 'contains'));
 }
 function answer(q) {
   if (!R) return '<p class="muted">The reasoner is still loading.</p>';

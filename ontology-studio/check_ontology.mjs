@@ -321,15 +321,19 @@ const bid = bo.changes[0][0], bf = st.pages.find((p) => p.id === bid).facts.find
 const bp = Core.provOf(st, bid, bf);
 ok(bp.by === "you, in the studio" && bp.date === "2026-12-08", "a fact written in the studio carries who wrote it and when");
 // "Zz latte is a beverage that contains milk" says of Zz latte what its two sentences would, not only which others count as one
-const told = [["beverage", "contains milk", "Vegan", "not_suitable"], ["vegetable", "grows underground", "Jain", "not_suitable"], ["candy", "is made from gelatin", "Vegetarian"], ["beverage", "contains water", "Vegan"], ["beverage", "is obtained by slaughter", "Vegetarian"]].map(([kind, says, L, want]) => {
-  const answer = (texts) => {
-    const s = clone();
-    texts.forEach((t) => NL.apply(NL.parseStatement(t, NL.makeContext(s)), s, { kind: "written", by: "check", date: "2026-12-24" }));
-    return run(s).V.of("ZzThing", lens(s, L)).verdict;
-  };
-  return [`a ${kind} that ${says}, ${L}`, answer([`Zz thing is a ${kind} that ${says}`]), answer([`Zz thing is a ${kind}`, `Zz thing ${says}`]), want];
-});
-ok(told.every((x) => x[1] === x[2] && (!x[3] || x[1] === x[3])), "a definition says of the thing itself what two sentences would: " + told.map((x) => `${x[0]} ${x[1]}${x[1] === x[2] ? "" : " NOT " + x[2]}`).join("; "));
+const told = [["beverage", "contains milk", "Vegan", "not_suitable"], ["vegetable", "grows underground", "Jain", "not_suitable"], ["candy", "is made from gelatin", "Vegetarian"], ["beverage", "contains water", "Vegan"], ["type of meat", "contains salt", "Vegan", "not_suitable"], ["meat", "contains salt", "Vegetarian", "caution"], ["fish", "contains salt", "Vegetarian", "caution"], ["vegetable", "grows in the soil", "Jain", "not_suitable"], ["beverage", "is obtained by slaughter", "Vegetarian"]];
+const toldBy = (texts) => {
+  const s = clone();
+  told.forEach(([kind, says], i) => texts(`Zz thing ${"abcdefghijklmnop"[i]}x`, kind, says).forEach((t) => NL.apply(NL.parseStatement(t, NL.makeContext(s)), s, { kind: "written", by: "check", date: "2026-12-24" })));
+  const V = run(s).V, c = NL.makeContext(s);
+  return told.map((x, i) => V.of(c.concept(`Zz thing ${"abcdefghijklmnop"[i]}x`), lens(s, x[2])).verdict);
+};
+const inOne = toldBy((n, kind, says) => [`${n} is a ${kind} that ${says}`]), inTwo = toldBy((n, kind, says) => [`${n} is a ${kind}`, `${n} ${says}`]);
+ok(told.every((x, i) => inOne[i] === inTwo[i] && (!x[3] || inOne[i] === x[3])), "a definition says of the thing itself what two sentences would: " + told.map((x, i) => `a ${x[0]} that ${x[1]}, ${x[2]} ${inOne[i]}${inOne[i] === inTwo[i] ? "" : " NOT " + inTwo[i]}`).join("; "));
+// a definition holds one difference: a sentence with more is refused, not saved without the rest or as one food called "milk and almonds"
+const single = ["vegetable that grows underground and contains milk", "vegetable that grows above ground, not underground", "vegetable that grows underwater", "beverage that contains milk and almonds", "sweet that contains milk but no egg", "beverage that contains milk which is made from soy", "beverage that is made from milk or soy", "snack and a sweet that contains milk"].map((t) => [t, NL.parseStatement("Zz thing is a " + t, NL.makeContext(seed))]);
+const joined = NL.parseStatement("Zz thing is a sweet that contains mono and diglycerides", NL.makeContext(seed));
+ok(single.every((x) => !x[1].ok && /one thing/.test(x[1].hint)) && joined.ok && NL.makeContext(seed).concept(joined.value) === "MonoDiglycerides", "a definition with two differences is refused with the way to write it, and a known name with and in it is one thing: " + single.map((x) => x[0] + (x[1].ok ? " SAVED as " + x[1].genus + ", " + x[1].value : "")).join("; "));
 const dch = NL.apply(NL.parseStatement("A rootling is a vegetable that grows underground.", NL.makeContext(st)), st, { kind: "written", by: "you, in the studio", date: "2026-12-08" });
 const dpg = st.pages.find((p) => p.id === dch.changes[0][0]), dp = dpg && dpg.def ? Core.provOf(st, dpg.id, dpg.def) : {};
 ok(dp.by === "you, in the studio" && dp.date === "2026-12-08", "a definition written in the studio carries who wrote it and when");
@@ -390,6 +394,10 @@ ok([[changed, "zz2"], [takenBack, "zz1"], [renamed, "zz3"]].every(([b, id]) => b
   "tsa#75: a proposal edited or rejected after it went in is named, not passed over: " + JSON.stringify([changed, takenBack, renamed].map((b) => b.errors)));
 // the page's own loader: a visitor with a saved copy gets what was accepted since, once, whichever version they saved
 const html = readFileSync(new URL("./index.html", import.meta.url), "utf8"), copy = (x) => JSON.parse(JSON.stringify(x));
+// a definition also collects others, so its page still answers for the group ("milk candy" with an egg candy in it)
+const groupPage = new Function(html.slice(html.indexOf("function isGroup("), html.indexOf("function answer(q)")) + "return isGroup")();
+const groupRes = (facts, def) => ({ byId: { Zz: { kind: "page", facts, def }, Yy: { kind: "product", facts: [] } }, rev: { Zz: ["Yy"] } });
+ok(groupPage(groupRes([["contains", "Milk"]], { genus: "Candy", prop: "contains", value: "Milk" }), "Zz") && !groupPage(groupRes([["contains", "Milk"]]), "Zz"), "a definition with others under it is answered as a group, a food with contents of its own is not");
 const visit = (saved, into) => new Function("SEED", "OntoCore", "KEY", "clone", "localStorage", html.slice(html.indexOf("function load() {"), html.indexOf("function save() {")) + "return load();")(into || st, Core, "k", copy, { getItem: () => JSON.stringify(saved) });
 const herbFact = (f) => f[0] === "typeOf" && f[1] === "ZzHerb";
 const visits = [seed.version, "2.5 (11 December 2026)", "2.4 (8 December 2026)", "2.3"].map((version) => {
