@@ -252,7 +252,7 @@ var OntoCore = (function () {
       // what the lens allows ("vegetarian with egg") is cleared whatever way it is obtained
       var allowed = (L.allowed || L.allows || []).some(function (a) { return get("under", pid).indexOf(a) >= 0; });
       // the contents of a dish decide; meat or a vegetable with salt in it still comes from somewhere itself
-      var raw = get("under", pid).indexOf("Ingredient") >= 0 && get("under", pid).indexOf("Product") < 0;
+      var raw = get("under", pid).some(function (c) { return c !== pid; }) && get("under", pid).indexOf("Product") < 0;
       if (L.rulings && (raw || !composite) && !allowed) {
         if (!get("obtainedSome", pid).length) { res.unknownOrigin = true; return res; }
         if (get("notAllowedBy", pid).indexOf(L.id) >= 0)

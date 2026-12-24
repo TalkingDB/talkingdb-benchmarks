@@ -419,7 +419,7 @@ var OntoCore = (function () {
       // what the lens allows ("vegetarian with egg") is cleared whatever way it is obtained
       var allowed = (L.allowed || L.allows || []).some(function (a) { return get("under", pid).indexOf(a) >= 0; });
       // the contents of a dish decide; meat or a vegetable with salt in it still comes from somewhere itself
-      var raw = get("under", pid).indexOf("Ingredient") >= 0 && get("under", pid).indexOf("Product") < 0;
+      var raw = get("under", pid).some(function (c) { return c !== pid; }) && get("under", pid).indexOf("Product") < 0;
       if (L.rulings && (raw || !composite) && !allowed) {
         if (!get("obtainedSome", pid).length) { res.unknownOrigin = true; return res; }
         if (get("notAllowedBy", pid).indexOf(L.id) >= 0)
@@ -1242,7 +1242,8 @@ function addImports(s) {
 // proposals accepted after this visitor saved: added once, and nothing the visitor wrote changes
 function addAccepted(s) {
   // a definition the visitor saved before 24 December 2026 did not say it of the thing itself
-  s.pages.filter(p => p.def && !SEED.pages.some(q => q.id === p.id && q.def) && !p.facts.some(f => f[0] === p.def.prop && f[1] === p.def.value)).forEach(p => p.facts.push([p.def.prop, p.def.value].concat(p.def.src || [])));
+  if (!s.defs) s.pages.filter(p => p.def && !SEED.pages.some(q => q.id === p.id && q.def) && !p.facts.some(f => f[0] === p.def.prop && f[1] === p.def.value)).forEach(p => p.facts.push([p.def.prop, p.def.value].concat(p.def.src || [])));
+  s.defs = 1; // once, so that a fact the visitor takes off again stays off
   const late = Object.keys(SEED.accepted || {}).filter(k => !(s.accepted || {})[k]);
   if (!late.length) return s;
   SEED.pages.forEach(p => {
@@ -1255,7 +1256,7 @@ function addAccepted(s) {
   s.accepted = clone(SEED.accepted);
   return s;
 }
-function fresh() { return {version: SEED.version, sources: clone(SEED.sources), accepted: clone(SEED.accepted || {}), defaultSource: SEED.defaultSource, pages: clone(SEED.pages), lenses: clone(SEED.lenses), log: []}; }
+function fresh() { return {version: SEED.version, defs: 1, sources: clone(SEED.sources), accepted: clone(SEED.accepted || {}), defaultSource: SEED.defaultSource, pages: clone(SEED.pages), lenses: clone(SEED.lenses), log: []}; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { note = 'This browser keeps your changes only while the tab is open.'; } }
 function index() { ctx = OntoNL.makeContext(st); byId = {}; st.pages.forEach(p => { byId[p.id] = p; }); }
 const nameOf = (id, res) => ((res ? res.byId : byId)[id] || {}).name || id;
@@ -1596,7 +1597,8 @@ function answerDiet(pq) {
   lastFocus = {id: th.id || null, lens: made ? made.base : L.id};
   const person = lenses.length > 1 ? whoAsks(lenses) : L.person;
   const read = madeRead + dishRead + `<p class="readas">I read this as: can ${esc(person)} eat ${th.pasted ? 'this label' : th.label ? th.items.map(x => esc(x.text)).join(', ') : esc((th.word || name).toLowerCase())}?</p>`;
-  if (isGroup(res, pid)) {
+  // a definition's page is the thing as well as the group: when its own facts do not say Yes, they decide
+  if (isGroup(res, pid) && !(res.byId[pid].def && OntoCore.compose(res.V, pid, lenses).verdict !== 'suitable')) {
     const members = (res.rev[pid] || []).filter(x => res.byId[x] && ['ingredient', 'page', 'product'].includes(res.byId[x].kind));
     const by = {not_suitable: [], caution: [], suitable: []};
     members.forEach(x => by[res.V.of(x, L).verdict].push(x));
