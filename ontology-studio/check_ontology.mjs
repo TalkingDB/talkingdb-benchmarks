@@ -156,15 +156,27 @@ const vague = ["Vegan allows honey but not a lot", "Vegan allows honey, a little
 ok(vague.every((x) => x[1].ch.refused && x[1].same), "a rule with an amount in words, how often, or an exception that would be lost is refused and saves nothing: " + vague.map((x) => (x[1].ch.refused ? "" : "NOT REFUSED ") + x[0]).join("; "));
 const hints = [["Coastal job avoids thread 10 mm at most.", "\u201cthread\u201d"], ["Low sugar diet avoids 1/2 cup of sugar.", "1/2 cup of sugar"]].map(([line, want]) => { const r = wrote(line).ch.refused || ""; return [r, r.includes(want) && !/example \u201c(?:1\/|thread 10)/.test(r)]; });
 ok(hints.every((x) => x[1]), "the example it gives is the kind of thing, without half of the amount: " + hints.map((x) => x[0]).join("; "));
-const can = ["Vegan allows honey and propolis.", "Vegan allows oat milk and honey.", "Vegan avoids food left over.", "Vegan avoids high dose vitamins.", "Coastal job avoids 10 mm long bolts.", "Coastal job avoids 10 mm thick plate.", "Vegan avoids glass noodles.", "Vegan avoids chocolate drops.", "Vegan avoids lemon drops.", "Coastal job avoids carbon steel in any form.", "Low sugar diet avoids sugar.", "I do not eat foods that grow below ground", "Jain does not eat INS 471", "Vegan avoids E920 L-cysteine.", "Keto avoids 2% milk.", "Keto avoids 70% dark chocolate.", "Jain does not eat 5 spice powder", "Camper avoids food cooked over a fire", "Beegan is vegan without wheat", "Plain diet avoids vitamin B12", "Coastal job avoids 316L stainless steel.", "Website avoids 5G phones.", "Coastal job avoids 10 mm bolts.", "Coastal job avoids 1/4 inch bolts."].map((line) => [line, wrote(line).ch]);
+const can = ["Vegan allows honey and propolis.", "Vegan allows oat milk and honey.", "Vegan avoids food left over.", "Vegan avoids high dose vitamins.", "Coastal job avoids 10 mm long bolts.", "Coastal job avoids 10 mm thick plate.", "Vegan avoids glass noodles.", "Vegan avoids chocolate drops.", "Vegan avoids lemon drops.", "Coastal job avoids carbon steel in any form.", "Low sugar diet avoids sugar.", "Jain does not eat foods that grow below ground", "Jain does not eat INS 471", "Vegan avoids E920 L-cysteine.", "Keto avoids 2% milk.", "Keto avoids 70% dark chocolate.", "Jain does not eat 5 spice powder", "Camper avoids food cooked over a fire", "Beegan is vegan without wheat", "Plain diet avoids vitamin B12", "Coastal job avoids 316L stainless steel.", "Website avoids 5G phones.", "Coastal job avoids 10 mm bolts.", "Coastal job avoids 1/4 inch bolts."].map((line) => [line, wrote(line).ch]);
 ok(can.every((x) => !x[1].refused && x[1].changes.length), "a rule about a kind of thing is still saved, a number in its name or not: " + can.map((x) => x[0] + " " + (x[1].refused || "saved")).join("; "));
 // what an exception allows gets no example: following "write butter instead" would switch the allergy rule off
 const loose = ["Milk free allows butter up to 5 g.", "I am vegan but I eat honey under 5 g", "Jain does not eat onion except onion under 1 g."].map((line) => [line, wrote(line).ch.refused || ""]);
 ok(loose.every((x) => /^I cannot check/.test(x[1]) && !/instead|example/.test(x[1])), "a refused exception suggests no wider one: " + loose.map((x) => x[1]).join("; "));
 const pork = wrote("I do not eat pork").ch.changes.map((c) => c[2]).join();
 ok(pork === "Pork" && base.F.under.Bacon.includes("Pork"), "\"I do not eat pork\" covers bacon: the rule is about " + pork);
-const asked = openPage(), sure = [["I do not eat peanuts because I am allergic", 0], ["I am vegan with a nut allergy", 0], ["I do not eat meat but I eat fish", 0], ["I do not eat wibble", 0], ["I do not eat onion or garlic", 1], ["I am vegan but I eat honey", 1]].map(([q, use]) => [q, asked.answer(q), use]);
+const asked = openPage(), sure = [["I do not eat peanuts because I am allergic", 1], ["I do not eat foods that grow below ground", 0], ["I am vegan with a nut allergy", 0], ["I do not eat meat but I eat fish", 0], ["I do not eat wibble", 0], ["I do not eat onion or garlic", 1], ["I am vegan but I eat honey", 1]].map(([q, use]) => [q, asked.answer(q), use]);
 ok(sure.every((x) => x[2] ? /Use this as my diet/.test(x[1]) : /^I do not know “/.test(x[1]) && !/Use this/.test(x[1])), "a diet with a word the ontology does not know is not offered for use: " + sure.map((x) => x[0] + " " + x[1].slice(0, 45)).join("; "));
+const notUsed = [["I do not eat onions because they make me sick so no garlic", /I leave out a reason/], ["I grow potatoes", /Start with a diet I know/], ["Hello there", /I could not read that question/]].map(([q, says]) => [q, says.test(asked.answer(q))]);
+notUsed.push(["I am Jain and vegan", /one diet at a time/.test(asked.answer("I am Jain and vegan"))]);
+ok(notUsed.every((x) => x[1]), "a sentence about you that is not used says why: " + notUsed.map((x) => x[0] + " " + x[1]).join("; "));
+// the name rule holds in every spelling, and on a pasted label, also for a copy an older version saved (its rules have no words)
+const spelled = [["I do not eat gelatine", "Can I eat pork gelatin?"], ["I do not eat chillies", "Can I eat red chilli powder?"], ["I do not eat ginger root", "Can I eat fresh ginger?"], ["I do not eat chilis", "Can I eat red chilli powder?"], ["I do not eat rice", "Can I eat white rice, salt?"], ["Jain avoids rice", "Can a Jain eat white rice, salt?"]].map(([d, q]) => {
+  const p = openPage(); p.write(d); const s = p.saved(), old = JSON.parse(JSON.stringify(s)); old.lenses.forEach((L) => L.rules.forEach((r) => { delete r.words; }));
+  return [d, q, [p, openPage(old)].map((x) => (/ (Yes|No|Check first)\. /.exec(x.answer(q)) || [])[1]).join()]; });
+ok(spelled.every((x) => !/Yes|^,|,$/.test(x[2])), "a food named after what you avoid is never Yes, in any spelling, on a label, or from an older saved copy: " + spelled.map((x) => x.join(" ")).join("; "));
+// through the Write page's own button, and after a reload: what a sentence takes back is saved
+const keptLater = [["Jain allows honey", "Jain avoids honey", "Can a Jain eat honey?", /No\. /], ["I do not eat nuts", "I am allergic to nuts", "Can I eat potato?", /Check first\. /], ["Vegan allows dairy", "Vegan does not eat animal ingredients", "Can a vegan eat milk?", /No\. /], ["I do not eat onion", "I do not eat rice", "Can I eat white rice?", /Check first\. .*“rice” in it/]]
+  .map(([a, b, q, want]) => { const p = openPage(); p.write(a); p.write(b); return [b, want.test(p.answer(q)) && want.test(openPage(p.saved()).answer(q))]; });
+ok(keptLater.every((x) => x[1]), "the Write page keeps a later sentence, also after a reload: " + keptLater.map((x) => x.join(" ")).join("; "));
 const preview = (text) => { const h = readFileSync(new URL("./index.html", import.meta.url), "utf8"); return new Function("OntoNL", "clone", "st", "esc", "cap", "nameOf", "describe", h.slice(h.indexOf("function readLines(text) {"), h.indexOf("function describe(s, scratch) {")) + "return readLines;")(NL, (x) => JSON.parse(JSON.stringify(x)), clone(), String, String, String, () => "")(text).map((r) => /applies only to/.test(r.text) ? 1 : 0).join(""); };
 // the page's own answer, start to end: the word it shows, and what it must say with it
 const onPage = [["Can a vegetarian eat Ham (E250), Salt?", "No.", /Ham/], ["Can a vegetarian eat INGREDIENTS: Ham (E250), Salt", "No.", /Ham/], ["Can a vegan eat Marshmallow (E162), Salt?", "Check first.", /not on record/], ["Can a Jain and nut free person eat almond?", "No.", /Nut free/], ["Can a vegan and nut free person eat tree nut?", "No.", /Nut free alone: No/],
@@ -300,8 +312,8 @@ const places = ["X (E250), salt", "X (E9999), salt", "X (E162, E9999), salt", "X
 const planted = ["gelatin", "zzmystery"].flatMap((x) => places.map((p) => [x, "Ingredients: " + p.replace("X", x)])).concat(["gelatin", "zzmystery"].flatMap((x) => [[x, "Contains " + x + ".\nIngredients: potato, salt"], [x, "Made in a factory that uses " + x + ".\nIngredients: potato, salt"]]));
 const plantedRead = labelRun(planted.map((x) => x[1])), dropped = planted.filter((x, i) => plantedRead[i].of("Vegan") === "suitable" || (plantedRead[i].lab.ok && !plantedRead[i].named.toLowerCase().includes(x[0]) && !plantedRead[i].lab.items.concat(plantedRead[i].lab.allergens.flatMap((a) => a.items)).some(function has(n) { return n.text.toLowerCase().includes(x[0]) || (n.children || []).some(has); })));
 ok(!dropped.length, "gelatin or an unknown name in any of " + (places.length + 2) + " places on a label is never a vegan Yes, and is named: " + (dropped.map((x) => JSON.stringify(x[1])).join(" ") || "none lost"));
-const eggs = clone(), ach = NL.apply(NL.parseStatement("I do not eat eggs", NL.makeContext(eggs)), eggs);
-ok(!eggs.lenses.some((L) => L.id === "Mine") && ach.changes.length === 0 && ach.ambiguous.length === 1, "\"I do not eat eggs\", where eggs has two meanings, makes no diet with no rules; it is reported as two meanings");
+const sugars = clone(), ach = NL.apply(NL.parseStatement("I do not eat sugars", NL.makeContext(sugars)), sugars);
+ok(!sugars.lenses.some((L) => L.id === "Mine") && ach.changes.length === 0 && ach.ambiguous.length === 1, "\"I do not eat sugars\", where sugars has two meanings, makes no diet with no rules; it is reported as two meanings");
 
 // 9) Senses: a word points to one meaning, or the answer asks which one
 const sctx = NL.makeContext(seed);
@@ -558,6 +570,143 @@ const myL = st.lenses.find((L) => L.id === "Mine");
 ok(myL && myL.rules.length === 2 && NL.parseQuestion("Can I eat onion powder?", NL.makeContext(st)).lens === "Mine", "once used, \"Can I eat ...?\" asks your own lens");
 r = run(st);
 ok(myL && r.V.of("OnionPowder", myL).verdict === "not_suitable" && r.V.of("GarlicBread", myL).verdict === "not_suitable" && r.V.of("Potato", myL).verdict === "suitable", "your lens says No to onion powder and garlic bread, and Yes to potato");
+{
+// a diet you type. Each row: one or more sentences, foods that must not be Yes, foods that stay Yes. A row with neither is
+// refused: nothing is kept, and the word is named. All on the published ontology, with no open proposal added.
+const dietRows = [
+  // a word means its whole group, and an allergen word what its EU lens avoids
+  ["I do not eat pork", "Bacon Ham", "Chicken Potato"], ["Halal avoids pork", "Bacon", "Chicken"], ["I do not eat any pork at all", "Bacon", "Chicken"], ["I do not eat eggs", "EggWhite", "Potato"],
+  ["I do not eat milk", "Paneer Mascarpone ButterIng", "Potato"], ["I do not eat lactose", "Milk", "Potato"], ["I do not eat nuts", "Almond Cashew Peanut Nut", "Potato"], ["I avoid nuts nor soy", "Peanut Soybean", "Potato"],
+  ["I do not eat gluten", "WheatFlour Bulgur Seitan", "Potato"], ["My diet does not eat gluten", "WheatFlour", "Potato"], ["Halal avoids gluten", "WheatFlour", "Potato"], ["I am careful with nuts", "Almond Peanut", "Potato"],
+  ["I am vegetarian without nuts", "Almond Peanut GelatinIng", "Potato"], ["I am a vegetarian and I do not eat pork or honey", "HoneyIng", "Potato"], ["I am vegan but I eat honey", "ButterIng", "HoneyIng"],
+  // an allergy never gets a Yes, and still a No for the food itself
+  ["I am allergic to milk and eggs", "Paneer EggWhite Potato", ""], ["I do not eat peanuts because I am allergic", "Peanut Potato", ""], ["I am lactose intolerant", "Milk Potato", ""], ["I have a nut allergy", "Peanut Potato", ""], ["I am intolerant to eggs", "EggWhite Potato", ""], ["I am gluten free", "WheatFlour Potato", ""], ["I am vegan and gluten free", "Milk WheatFlour Potato", ""],
+  // the reason is left out, and nothing after it is
+  ["I do not eat pork because I am Muslim", "Bacon", "Potato"], ["I do not eat nuts because I am allergic to them", "Peanut Potato", ""], ["I am vegetarian since 2020 and I do not eat onion", "Onion Chicken", "Potato"], ["I do not eat pork because it is fine and I do not eat onion", "", ""],
+  ["Since 2020 I do not eat pork", "Bacon", "Potato"], ["Because I am allergic, I do not eat nuts", "Peanut Potato", ""], ["I do not eat pork because I am Muslim. I do not eat prawns.", "", ""], ["I do not eat pork since I stopped eating meat", "", ""],
+  // a reason or an opening that names a food, a diet or a second rule is not a reason to leave out
+  ["I do not eat pork because I am Muslim & prawns", "", ""], ["I do not eat pork because I am Muslim (prawns too)", "", ""], ["I do not eat pork because I am Muslim - prawns also", "", ""], ["I do not eat pork because I am Muslim I also can't have prawns", "", ""],
+  ["I do not eat onions because they make me sick so no garlic", "", ""], ["I do not eat onion because I am Jain", "", ""], ["I do not eat honey because I am vegan", "", ""], ["As a Jain I do not eat onion", "", ""], ["As a vegan, I do not eat honey", "", ""],
+  ["Since I am vegan, I do not eat honey", "", ""], ["Because I am vegan I avoid honey", "", ""], ["For my health I do not eat sugar", "", ""], ["Rahul is allergic to nuts", "", ""],
+  // but an allergy given as the reason counts as one, and so does what it names
+  ["Because I am allergic to milk, I do not eat eggs", "Paneer EggWhite Potato", ""], ["I do not eat milk because I am lactose intolerant", "Milk Potato", ""], ["I do not eat bread because I am coeliac", "WheatFlour Seitan Potato", ""], ["I do not eat soy because I am intolerant", "Soybean Emulsifier Potato", ""],
+  ["I am vegetarian but I do not eat nuts because I am allergic", "Almond Potato", ""], ["I am vegan because I am allergic to eggs", "EggWhite Milk Potato", ""], ["I am careful with nuts because I am allergic", "Almond Potato", ""],
+  // "I ..." is always your own diet, or not read
+  ["I have a milk and egg allergy", "Paneer EggWhite Potato", ""], ["I have an allergy to nuts", "Almond Peanut Potato", ""], ["I have coeliac disease", "WheatFlour Potato", ""], ["I also avoid nuts", "Almond", "Potato"], ["I must avoid milk", "Paneer", "Potato"], ["I really can't eat nuts", "Almond", "Potato"], ["I must not eat nuts", "Almond", "Potato"],
+  ["We are vegan and I avoid prawns", "", ""], ["Honestly, I have a prawn allergy, garlic", "", ""], ["I am vegetarian but I eat prawns nor garlic", "", ""], ["I have been vegan since 2019", "", ""], ["I grow potatoes", "", ""], ["I am a type of person", "", ""], ["I eat bacon", "", ""], [["My diet is vegan with honey", "I am gluten free"], "WheatFlour Milk HoneyIng", ""], ["My diet is vegan with honey", "Milk", "HoneyIng"],
+  // an allergen word also takes what its EU lens is not sure of
+  ["I do not eat soy", "Soybean Emulsifier", "Potato"], ["I do not eat milk", "Paneer GelatinIng", "Potato"],
+  // the later sentence wins, on published lenses and on a lens built on another too
+  [["Jain allows honey", "Jain avoids honey"], "HoneyIng", ""], [["Vegan allows dairy", "Vegan does not eat animal ingredients"], "Milk Ghee", "Potato"], [["Vegan allows dairy", "Vegan avoids ghee"], "Ghee", "Milk"], [["Vegan allows dairy", "Vegan avoids ghee", "I am vegan"], "Ghee", "Milk"],
+  [["I am vegan but I eat honey", "I do not eat honey", "Beegan is my lens with egg"], "HoneyIng Milk", "EggWhite"], [["Vegan allows honey", "Vegan avoids honey", "I am vegan"], "HoneyIng", "Potato"], [["Vegetarian allows egg", "Vegetarian avoids egg"], "EggWhite", "Potato", "Pescatarian"],
+  [["I do not eat meat", "I do not eat meat except chicken"], "Bacon", "Chicken"], [["I do not eat meat except chicken", "I do not eat meat"], "Bacon Chicken", "Potato"],
+  // what you eat is lifted out of what you avoid in the same sentence, whichever comes first
+  ["I am vegetarian without dairy but I eat ghee", "Milk", "Ghee"], ["I am vegan with dairy but no ghee", "Ghee", "Milk"], [["I do not eat gelatin", "I am vegetarian but I eat candies with gelatin"], "GelatinIng", "ZzCandy"],
+  // the later sentence wins, and a diet does not take away what an earlier sentence avoids
+  [["I am vegan but I eat honey", "I do not eat honey"], "HoneyIng", "Potato"], [["I do not eat honey", "I am vegan but I eat honey"], "Milk", "HoneyIng"], [["I am vegetarian but I eat peanuts", "I am allergic to peanuts"], "Peanut", ""],
+  [["I do not eat prawns", "I am vegetarian but I eat shellfish"], "Prawn", "Potato"], [["I do not eat meat", "I am vegetarian but I eat chicken"], "Bacon", "Chicken"], [["I am gluten free", "I am vegan"], "WheatFlour Milk", ""], [["I am vegan", "I am gluten free"], "WheatFlour Milk", ""],
+  [["I am vegetarian but I eat candies with gelatin", "I do not eat gelatin"], "Marshmallow GelatinIng ZzCandy", "Potato"],
+  // a food named after the word, with no fact that says it is a kind of it, is never a Yes: until you say you eat it
+  ["I do not eat rice", "Rice", "Potato"], ["I do not eat oil", "SunflowerOil", "Potato"], ["I do not eat cheese", "Paneer", "Potato"], ["I do not eat beans", "Soybean", "Potato"], ["I do not eat kidney beans", "KidneyBeans", "Soybean"], ["I do not eat nuts", "PineNut", "Coconut"],
+  [["I do not eat beans", "I do not eat kidney beans"], "Soybean", "Potato"], [["I do not eat kidney beans", "I do not eat beans"], "Soybean", "Potato"], ["I do not eat rice except white rice", "", "Rice"], [["I do not eat rice", "I do not eat rice except white rice"], "", "Rice"],
+  // however "I" is written, and "my diet means": your own diet, or not read. Never a lens called "I'll"
+  [["I am vegetarian", "I'll avoid nuts"], "Almond Chicken", "Potato"], [["I am vegetarian", "I'd rather avoid nuts"], "Almond", "Potato"], [["I am vegetarian", "I, personally, avoid nuts"], "Almond", "Potato"], ["I and my wife avoid nuts", "", ""], ["We avoid nuts", "", ""], ["Me and my wife avoid nuts", "", ""], ["I, too, avoid nuts", "", ""], [["I am vegetarian", "I'll never eat nuts"], "Almond", "Potato"], [["My diet means vegan with honey", "I am gluten free"], "WheatFlour Milk", ""],
+  // a named lens avoids what the EU lens does, in any form too
+  ["Rahul does not eat soy", "Tofu", "Potato"], ["Rahul does not eat mustard", "MustardOil", "Potato"], ["Rahul does not eat peanuts", "GroundnutOil", "Potato"],
+  // a food joined to the reason is not left out with it
+  ["I do not eat pork because I am Muslim as well as seafood", "", ""], ["I do not eat pork because I am Muslim, same with prawns", "", ""], ["I do not eat pork because I am Muslim then prawns", "", ""],
+  // written the way people type
+  ["I follow a vegan diet", "Milk", "Potato"], ["I have a severe nut allergy", "Almond Potato", ""], ["I am vegan and I avoid onion", "Milk Onion", "Potato"],
+  ["I dont eat nuts", "Almond", "Potato"], ["im vegan", "Milk", "Potato"], ["I cant eat eggs", "EggWhite", "Potato"], ["I am vegetarian with no dairy", "Milk Bacon", "Potato"], ["I am vegetarian but I avoid eggs", "EggWhite Bacon", "Milk"], ["I am vegetarian but I can't eat eggs", "EggWhite Bacon", "Milk"],
+  ["I am vegetarian with egg but without onion", "Onion Bacon", "EggWhite"], ["I do not eat nuts because of an allergy", "Almond Potato", ""],
+  // another name for the same thing covers the same
+  ["I do not eat mixed nuts", "Almond Cashew Peanut", "Potato"], ["I do not eat doodh", "ButterIng Paneer", "Potato"],
+  // the EU's exceptions are for allergies: lactitol is still made from milk
+  ["I do not eat milk", "Lactitol", "Potato"],
+  // a word the ontology does not know, anywhere in the sentence
+  ["I do not eat onion or zzmystery", "", ""], ["I am vegan but I eat honey twice a week", "", ""], ["I do not eat meat except zzmystery", "", ""], ["I am vegetarian but I eat zzmystery in candies", "", ""],
+  ["I am vegan with a nut allergy", "", ""], ["I do not eat meat but I eat fish", "", ""], ["I do not eat a lot of sugar", "", ""]
+].map(([says, no, yes, ask]) => ({ says: [].concat(says), no: no.split(" ").filter(Boolean), yes: yes.split(" ").filter(Boolean), ask }));
+// each row's changed lenses are taken into one ontology under their own ids, so one run answers them all
+function typed(base, rows) {
+  const copy = (x) => JSON.parse(JSON.stringify(x)), all = copy(base), made = rows.map(({ says, ask }, i) => {
+    const one = copy(base), results = says.map((l) => { const s = NL.parseStatement(l, NL.makeContext(one)); return s.ok ? NL.apply(s, one) : { refused: s.hint }; });
+    const moved = one.lenses.filter((x) => x.id === ask || JSON.stringify(x) !== JSON.stringify(base.lenses.find((y) => y.id === x.id))), to = (id) => moved.some((x) => x.id === id) ? id + "Zz" + i : id;
+    all.lenses.push(...moved.map((x) => ({ ...x, id: to(x.id), name: to(x.id), ...(x.base ? { base: to(x.base) } : {}) })));
+    return { L: moved.length && all.lenses.find((x) => x.id === to(ask || moved[moved.length - 1].id)), refused: results.some((x) => x.refused), grew: one.pages.length !== base.pages.length };
+  });
+  const res = run(all);
+  return made.map((m) => ({ ...m, of: (id) => { if (!base.pages.some((p) => p.id === id)) throw new Error("no page " + id); return m.L ? res.V.of(id, m.L).verdict : "none"; } }));
+}
+const sweet = clone();   // a candy with contents on record, for "candies with gelatin"
+sweet.pages.push({ id: "ZzCandy", name: "Zz candy", kind: "product", alt: [], text: "", facts: [["typeOf", "Candy"], ["contains", "Sugar"], ["contains", "GelatinIng"]], src: [] });
+const dietGot = typed(sweet, dietRows);
+const dietBad = dietRows.flatMap(({ says, no, yes }, i) => { const d = dietGot[i], ask = no.length + yes.length;
+  return (d.grew ? ["a new page"] : []).concat(!ask && (d.L || !d.refused) ? ["not refused"] : [], ask && d.refused ? ["refused"] : [], no.filter((id) => /suitable$|none/.test(d.of(id)) && d.of(id) !== "not_suitable"), yes.filter((id) => d.of(id) !== "suitable")).map((x) => says.join(". ") + " / " + x); });
+ok(!dietBad.length, "a diet you type covers what its words cover, or says which word it does not know: " + (dietBad.join("; ") || dietRows.length + " rows"));
+ok(["My tea contains potato", "Our dal is made from lentils", "Caramel I is a type of caramel", "My daughter does not eat eggs"].every((l) => { const s = NL.parseStatement(l, NL.makeContext(seed)); return s.ok && !s.mine; }) && !NL.parseStatement("Can I eat onion?", NL.makeContext(seed)).ok, "a sentence about your tea, a caramel called I or your daughter is not your own diet");
+const named = NL.apply(NL.parseStatement("I do not eat zzmystery", NL.makeContext(seed)), clone());
+ok((named.unknown || []).join() === "zzmystery" && /“zzmystery” is not in the ontology/.test(named.refused), "the word it does not know is named: " + named.refused);
+// "I am allergic to ..." is never softer than the EU allergen lens for the same allergen, on any page
+const EU = { AllergenGluten: "gluten", AllergenCrustaceans: "crustaceans", AllergenEggs: "eggs", AllergenFish: "fish", AllergenPeanuts: "peanuts", AllergenSoybeans: "soy", AllergenMilk: "milk", AllergenNuts: "nuts", AllergenCelery: "celery", AllergenMustard: "mustard", AllergenSesame: "sesame", AllergenSulphites: "sulphites", AllergenLupin: "lupin", AllergenMolluscs: "molluscs" };
+const euLenses = seed.lenses.filter((L) => L.group === "EU allergens"), euGot = typed(seed, euLenses.map((L) => ({ says: ["I am allergic to " + EU[L.id]] })));
+const softer = euLenses.flatMap((L, i) => seed.pages.filter((p) => euGot[i].of(p.id) !== "not_suitable" && (euGot[i].of(p.id) !== "caution" || base.V.of(p.id, L).verdict === "not_suitable")).map((p) => p.id + "/" + L.id));
+ok(euLenses.length === 14 && !softer.length, "a typed allergy is as strict as its EU lens on every page, for all 14: " + softer.slice(0, 5).join(", "));
+// with the open links for wheat and pork accepted, the two words cover what they should
+st = clone();
+impFile.proposals.filter((q) => /^p(6[7-9]|7[0-3])$/.test(q.id) && !(st.accepted || {})[q.id]).forEach((q) => Imp.applyOne(st, impFile, q));
+const linked = typed(st, [{ says: ["I do not eat wheat"] }, { says: ["I do not eat pork"] }]);
+ok(["Bulgur", "Couscous", "Seitan", "Emmer"].every((id) => linked[0].of(id) === "not_suitable") && linked[0].of("Potato") === "suitable" && ["LardIng", "PorkGelatinIng"].every((id) => linked[1].of(id) === "not_suitable") && linked[1].of("Chicken") === "suitable",
+  "with the links for wheat and pork accepted, no wheat covers bulgur, no pork covers lard");
+// a diet saved by an older studio: its one food becomes the group. Your own is taken out when it rests on an empty page
+st = clone();
+st.pages.push({ id: "Halwa2", name: "Zzhalal", kind: "page", alt: [], text: "", facts: [], src: [] });
+const wrote = (target) => ({ effect: "avoid", target, except: [], anyForm: true, written: true });
+const old = (id, targets, more) => ({ id, name: id, short: id, aka: [], rulings: null, sources: [], published: false, rules: targets.map(wrote), ...more });
+st.lenses.push(old("Mine", ["Halwa2"], { base: "Vegan" }), old("Third", [], { base: "Mine", allows: ["Egg"] }), old("Fourth", [], { base: "Third" }), old("Sonu", ["PorkMeat", "Halwa2"]), old("Nutty", ["Nut"]),
+  old("Honey1", ["Honey"], { base: "Vegan", allows: ["Honey"] }), old("Ghee1", ["Dairy", "Milk"], { base: "Vegetarian", allows: ["Ghee"] }), old("Orphan", [], { base: "Deleted", allows: ["Egg"] }));
+st.pages.push({ id: "Gluten", name: "Gluten", kind: "page", alt: [], text: "", facts: [], src: [] });   // what an older studio made of "gluten"
+lens(st, "Jain").rules.push(wrote("Nut"), wrote("Halwa2")); lens(st, "Pescatarian").rules.push(wrote("Gluten"));
+const says4 = (id, ...pages) => pages.map((p) => r.V.of(p, lens(st, id)).verdict).join();
+const gone = NL.mend(st), once = JSON.stringify(st.lenses); NL.mend(st); const twice = JSON.stringify(st.lenses);
+r = run(st);
+const asYes = (id) => says4(id, "Milk", "Bacon", "Potato").split(",").includes("suitable");
+ok(gone.join() === "Mine" && twice === once && !asYes("Third") && !asYes("Fourth") && lens(st, "Sonu").rules.some((x) => x.target === "Halwa2"), "your own diet on an empty page is taken out, a lens built on it never says Yes until you write it again, another lens keeps its rule, and a second repair changes nothing: " + gone.join());
+ok(says4("Sonu", "Bacon", "Potato") === "not_suitable,suitable" && says4("Jain", "Almond") === "not_suitable" && says4("Pescatarian", "WheatFlour") === "not_suitable" && says4("Honey1", "HoneyIng") === "not_suitable" && says4("Ghee1", "Milk", "Ghee") === "not_suitable,suitable" && says4("Nutty", "Almond", "DextrinINS1400") === "not_suitable,caution",
+  "a saved word covers its group and what its EU lens is not sure of, on a published lens too; ghee stays out of no dairy, and honey both ways is No");
+ok(!/suitable$/.test(says4("Orphan", "Milk", "Bacon", "Potato").replace(/not_suitable/g, "no")) && !/(^|,)suitable/.test(says4("Orphan", "Milk", "Bacon", "Potato")), "a lens whose base was deleted never says Yes: " + says4("Orphan", "Milk", "Bacon", "Potato"));
+st = clone(); const same0 = JSON.stringify(st); NL.mend(st);
+ok(JSON.stringify(st) === same0, "the repair leaves the published ontology as it is");
+const asked = NL.lensFromPhrase(NL.lensPhrase("vegetarian without dairy who eats ghee", NL.makeContext(seed)), seed).lens; st = clone(); st.lenses.push(asked); r = run(st);
+ok(asked && r.V.of("Ghee", asked).verdict === "suitable" && r.V.of("Milk", asked).verdict === "not_suitable", "a question about a vegetarian without dairy but with ghee: ghee Yes, milk No");
+ok(/left out the reason, “I am Muslim”/.test(NL.describe(NL.parseStatement("I do not eat pork because I am Muslim", NL.makeContext(seed)), NL.makeContext(seed))), "the read back says which reason it left out");
+ok(/peanut/.test(NL.describe(NL.parseStatement("I do not eat nuts", NL.makeContext(seed)), NL.makeContext(seed))) && /never say Yes/.test(NL.describe(NL.parseStatement("I am allergic to celery", NL.makeContext(seed)), NL.makeContext(seed))), "the read back says what nuts covers, and that an allergy never gets a Yes");
+// "My diet is …" in an older studio made a second lens beside your own: there is one diet of yours, and its words still hold
+for (const both of [false, true]) {
+  st = clone(); st.lenses.push(old("MyDiet", ["Honey"], { name: "My diet", short: "My diet", aka: ["my diet"], base: "Vegan" }), old("Kid", [], { base: "MyDiet" })); if (both) st.lenses.push(old("Mine", ["Onion"], { name: "My diet", short: "My diet", aka: ["my diet", "me"] }));
+  NL.mend(st); const before = JSON.stringify(st.lenses); NL.mend(st);
+  NL.apply(NL.parseStatement("I am gluten free", NL.makeContext(st)), st); r = run(st);
+  const me = st.lenses.find((x) => x.id === NL.parseQuestion("Can I eat bread?", NL.makeContext(st)).lens), kid = st.lenses.find((x) => x.id === "Kid"), no = (L, id) => r.V.of(id, L).verdict !== "suitable";
+  ok(me && me.id === "Mine" && no(me, "WheatFlour") && no(me, both ? "Onion" : "Milk") && no(kid, "Milk") && st.lenses.filter((x) => NL.key(x.name) === "my diet").length === 1, "a saved copy has one diet of yours" + (both ? ", the other gets a name of its own" : "") + ", and what is built on it still holds");
+}
+// the repair is for copies an older studio saved: what this one wrote is the same after every reload
+const moves = dietRows.filter(({ says }) => { const x = clone(); says.forEach((l) => { const s = NL.parseStatement(l, NL.makeContext(x)); if (s.ok) NL.apply(s, x); }); const was = JSON.stringify(x.lenses); return NL.mend(x).length || JSON.stringify(x.lenses) !== was; }).map((x) => x.says.join(". "));
+ok(!moves.length && JSON.stringify([["I do not eat nuts", "I am vegetarian but I eat almonds"], ["Rahul does not eat nuts", "Rahul allows almonds"]].map((two) => { const x = clone(); two.forEach((l) => NL.apply(NL.parseStatement(l, NL.makeContext(x)), x)); const was = JSON.stringify(x.lenses); NL.mend(x); return JSON.stringify(x.lenses) === was; })) === "[true,true]", "a diet written here is the same after a reload: " + moves.join("; "));
+const dex = NL.lensFromPhrase(NL.lensPhrase("pescatarian without gluten", NL.makeContext(seed)), seed).lens; st = clone(); st.lenses.push(dex); r = run(st);
+ok(r.V.of("DextrinINS1400", dex).verdict === "caution" && r.V.of("WheatFlour", dex).verdict === "not_suitable" && r.V.of("Potato", dex).verdict === "suitable", "a question about a pescatarian without gluten is careful with dextrin, as the same diet written down is");
+// "I am gluten free" was a lens on the EU one in an older studio: a diet written after it must not take the gluten rules away
+st = clone(); st.lenses.push(old("Mine", [], { name: "My diet", short: "My diet", aka: ["my diet", "me"], base: "AllergenGluten" })); NL.mend(st);
+const swap = NL.apply(NL.parseStatement("I am vegan", NL.makeContext(st)), st), swap2 = NL.apply(NL.parseStatement("I am Jain", NL.makeContext(st)), st); r = run(st);
+ok(["WheatFlour", "Onion", "Potato"].every((id) => r.V.of(id, lens(st, "Mine")).verdict === "not_suitable") && r.V.of("Rice", lens(st, "Mine")).verdict === "caution" && !swap.instead && /place of the Vegan lens/.test(swap2.instead), "a saved gluten free diet stays gluten free after another diet, and the diet that is replaced is named: " + swap2.instead);
+st = clone(); ["I do not eat eggs because I am allergic to milk", "Jain allows honey", "Jain avoids honey"].forEach((l) => NL.apply(NL.parseStatement(l, NL.makeContext(st)), st));
+ok(lens(st, "Mine").rules.some((x) => x.target === "Milk" && x.effect === "avoid") && !(lens(st, "Jain").allows || []).length, "an allergy given as the reason is a rule too, and what is taken back is no longer allowed");
+const nutty = NL.lensFromPhrase(NL.lensPhrase("vegetarian without nuts", NL.makeContext(seed)), seed).lens; st = clone(); st.lenses.push(nutty); NL.apply(NL.parseStatement("I am allergic to milk", NL.makeContext(st)), st); r = run(st);
+ok(["Almond", "Peanut", "Hazelnut"].every((id) => r.V.of(id, nutty).verdict === "not_suitable") && r.V.of("Lactitol", lens(st, "Mine")).verdict === "caution" && r.V.of("Milk", lens(st, "Mine")).verdict === "not_suitable", "a question about a vegetarian without nuts covers every nut, and a milk allergy keeps the EU's exception for lactitol");
+// what only takes something back is a change too, so the Write page saves it
+const kept = [["Jain allows honey", "Jain avoids honey"], ["I do not eat nuts", "I am allergic to nuts"]].map((two) => { const x = clone(); return two.map((l) => NL.apply(NL.parseStatement(l, NL.makeContext(x)), x).changes.length > 0); });
+ok(kept.flat().every(Boolean), "taking back what a lens allows, or adding an allergy, counts as a change: " + JSON.stringify(kept));
+ok(NL.lensPhrase("vegetarian without candies with gelatin", NL.makeContext(seed)) === null && NL.lensPhrase("vegetarian without onion but with egg", NL.makeContext(seed)).allow.join() === "egg", "\"without candies with gelatin\" does not say gelatin is eaten");
+}
 let silent = [];
 seed.lenses.filter((L) => !L.group).forEach((L) => seed.pages.filter((p) => p.kind === "ingredient" || p.kind === "product").forEach((p) => {
   const v = base.V.of(p.id, L);

@@ -106,6 +106,14 @@
    "date": "2026-12-24",
    "url": "https://www.wikidata.org/wiki/Q2640574",
    "note": "Read on 24 Dec 2026. CC0 1.0."
+  },
+  "off20261211": {
+   "short": "Open Food Facts taxonomy, 11 Dec",
+   "kind": "imported",
+   "by": "Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt)",
+   "date": "2026-12-11",
+   "url": "https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies",
+   "note": "Names and parents of each entry, read on 11 Dec 2026 and kept in imports/expand-2026-12-11.json. Never products."
   }
  },
  "proposals": [
@@ -2644,6 +2652,146 @@
     {
      "source": "wdmilk20261224",
      "line": "Q1139302 coconut cream, \"thick coconut milk used as ingredient\"; has part coconut"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p67",
+   "status": "open",
+   "change": "new fact",
+   "to": "DurumWheat",
+   "fact": [
+    "typeOf",
+    "Wheat",
+    "off20261211"
+   ],
+   "why": "\"I do not eat wheat\" then covers it. The Gluten free lens already says No to it.",
+   "sources": [
+    {
+     "source": "off20261211",
+     "line": "en:durum-wheat \"durum wheat\" < en:wheat"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p68",
+   "status": "open",
+   "change": "new fact",
+   "to": "EinkornWheat",
+   "fact": [
+    "typeOf",
+    "Wheat",
+    "off20261211"
+   ],
+   "why": "\"I do not eat wheat\" then covers it. The Gluten free lens already says No to it.",
+   "sources": [
+    {
+     "source": "off20261211",
+     "line": "en:einkorn-wheat \"einkorn wheat\" < en:wheat"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p69",
+   "status": "open",
+   "change": "new fact",
+   "to": "Emmer",
+   "fact": [
+    "typeOf",
+    "Wheat",
+    "off20261211"
+   ],
+   "why": "\"I do not eat wheat\" then covers it. The Gluten free lens already says No to it.",
+   "sources": [
+    {
+     "source": "off20261211",
+     "line": "en:emmer \"emmer\" < en:wheat"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p70",
+   "status": "open",
+   "change": "new fact",
+   "to": "Couscous",
+   "fact": [
+    "typeOf",
+    "Wheat",
+    "off20261211"
+   ],
+   "why": "\"I do not eat wheat\" then covers it. The Gluten free lens already says No to it.",
+   "sources": [
+    {
+     "source": "off20261211",
+     "line": "en:couscous \"couscous\" < en:wheat"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p71",
+   "status": "open",
+   "change": "new fact",
+   "to": "Seitan",
+   "fact": [
+    "typeOf",
+    "Wheat",
+    "off20261211"
+   ],
+   "why": "\"I do not eat wheat\" then covers it. The Gluten free lens already says No to it.",
+   "sources": [
+    {
+     "source": "off20261211",
+     "line": "en:seitan \"seitan\" < en:wheat"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p72",
+   "status": "open",
+   "change": "new fact",
+   "to": "PorkGelatin",
+   "fact": [
+    "typeOf",
+    "Pork",
+    "off20261211"
+   ],
+   "why": "\"I do not eat pork\" then covers it.",
+   "sources": [
+    {
+     "source": "off20261211",
+     "line": "en:pork-gelatin \"pork gelatin\" < en:gelatin, en:pork"
+    }
+   ],
+   "neededBy": [],
+   "needs": []
+  },
+  {
+   "id": "p73",
+   "status": "open",
+   "change": "new fact",
+   "to": "LardIng",
+   "fact": [
+    "madeFrom",
+    "PorkMeat",
+    "tdb20261223"
+   ],
+   "why": "\"I do not eat pork\" then covers it. Open Food Facts files lard under pork fat, and pork fat under animal fat, not under pork.",
+   "sources": [
+    {
+     "source": "tdb20261223",
+     "line": "Lard is fat rendered from pigs, as its page in the studio already says."
     }
    ],
    "neededBy": [],

@@ -1,10 +1,10 @@
 # Import review, 2026-12-08
 
-Proposals: 66. Accepted 7, rejected 0, open 59.
+Proposals: 73. Accepted 7, rejected 0, open 66.
 
 How to decide: in `imports/proposals.json` set `status` to `accepted` with `"accepted": {"by": name, "on": "YYYY-MM-DD"}`, or to `rejected`, and name the source that states each fact (third value) and each other name (`altSrc`). Then run `node imports.mjs --apply`, `node inline.mjs` and `npm test`.
 Until then nothing here is used for a verdict. The verdict columns show what each lens would say if the proposal were accepted (No, Yes or Check first).
-Published verdicts: adding all 66 proposals at once moves 0 of HermiT's published verdicts.
+Published verdicts: adding all 73 proposals at once moves 0 of HermiT's published verdicts.
 
 | id | change | concept | facts | FSSAI veg | Jain | Strict Jain | Vegan | Open Food Facts vegan / vegetarian | sources | needed by | status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -74,6 +74,13 @@ Published verdicts: adding all 66 proposals at once moves 0 of HermiT's publishe
 | p64 | new concept | Almond butter | is a type of Almond [off20261223] | Yes | Yes | Yes | Yes |  | Open Food Facts taxonomy, 23 Dec; Wikidata, 24 Dec |  | open |
 | p65 | new concept | Cashew butter | is a type of Cashew [wdmilk20261224] | Yes | Yes | Yes | Yes |  | Wikidata, 24 Dec |  | open |
 | p66 | new concept | Coconut cream | is a type of Coconut [wdmilk20261224] | Yes | Yes | Yes | Yes |  | Wikidata, 24 Dec |  | open |
+| p67 | new fact | DurumWheat | is a type of Wheat [off20261211] | Yes | Yes | Yes | Yes |  | Open Food Facts taxonomy, 11 Dec |  | open |
+| p68 | new fact | EinkornWheat | is a type of Wheat [off20261211] | Yes | Yes | Yes | Yes |  | Open Food Facts taxonomy, 11 Dec |  | open |
+| p69 | new fact | Emmer | is a type of Wheat [off20261211] | Yes | Yes | Yes | Yes |  | Open Food Facts taxonomy, 11 Dec |  | open |
+| p70 | new fact | Couscous | is a type of Wheat [off20261211] | Yes | Yes | Yes | Yes |  | Open Food Facts taxonomy, 11 Dec |  | open |
+| p71 | new fact | Seitan | is a type of Wheat [off20261211] | Yes | Yes | Yes | Yes |  | Open Food Facts taxonomy, 11 Dec |  | open |
+| p72 | new fact | PorkGelatin | is a type of Pork [off20261211] | Check first | No | No | No |  | Open Food Facts taxonomy, 11 Dec |  | open |
+| p73 | new fact | LardIng | is made from PorkMeat [tdb20261223] | No | No | No | No |  | TalkingDB |  | open |
 
 ## Why, and the source lines
 
@@ -386,6 +393,34 @@ Published verdicts: adding all 66 proposals at once moves 0 of HermiT's publishe
 **p66. Coconut cream.** The thick part of coconut milk, filed like coconut milk.
 
 * Wikidata: plant milks and nut butters, their English names and what they are made from (P186) (https://www.wikidata.org/wiki/Q2640574): "Q1139302 coconut cream, "thick coconut milk used as ingredient"; has part coconut"
+
+**p67. DurumWheat.** "I do not eat wheat" then covers it. The Gluten free lens already says No to it.
+
+* Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt) (https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies): "en:durum-wheat "durum wheat" < en:wheat"
+
+**p68. EinkornWheat.** "I do not eat wheat" then covers it. The Gluten free lens already says No to it.
+
+* Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt) (https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies): "en:einkorn-wheat "einkorn wheat" < en:wheat"
+
+**p69. Emmer.** "I do not eat wheat" then covers it. The Gluten free lens already says No to it.
+
+* Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt) (https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies): "en:emmer "emmer" < en:wheat"
+
+**p70. Couscous.** "I do not eat wheat" then covers it. The Gluten free lens already says No to it.
+
+* Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt) (https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies): "en:couscous "couscous" < en:wheat"
+
+**p71. Seitan.** "I do not eat wheat" then covers it. The Gluten free lens already says No to it.
+
+* Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt) (https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies): "en:seitan "seitan" < en:wheat"
+
+**p72. PorkGelatin.** "I do not eat pork" then covers it.
+
+* Open Food Facts ingredients and additives taxonomies (openfoodfacts-server, taxonomies/food/ingredients.txt and taxonomies/additives.txt) (https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies): "en:pork-gelatin "pork gelatin" < en:gelatin, en:pork"
+
+**p73. LardIng.** "I do not eat pork" then covers it. Open Food Facts files lard under pork fat, and pork fat under animal fat, not under pork.
+
+* TalkingDB, our own placement where no quoted line states it: "Lard is fat rendered from pigs, as its page in the studio already says."
 
 ## Published concepts checked against their sources
 
