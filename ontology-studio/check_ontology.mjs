@@ -399,6 +399,10 @@ const groupPage = new Function(html.slice(html.indexOf("function isGroup("), htm
 const groupRes = (facts, def) => ({ byId: { Zz: { kind: "page", facts, def }, Yy: { kind: "product", facts: [] } }, rev: { Zz: ["Yy"] } });
 ok(groupPage(groupRes([["contains", "Milk"]], { genus: "Candy", prop: "contains", value: "Milk" }), "Zz") && !groupPage(groupRes([["contains", "Milk"]]), "Zz"), "a definition with others under it is answered as a group, a food with contents of its own is not");
 const visit = (saved, into) => new Function("SEED", "OntoCore", "KEY", "clone", "localStorage", html.slice(html.indexOf("function load() {"), html.indexOf("function save() {")) + "return load();")(into || st, Core, "k", copy, { getItem: () => JSON.stringify(saved) });
+// a definition saved in a browser before a definition said it of the thing itself: opened again, it does
+const oldDef = copy(seed); oldDef.pages.push({ id: "ZzOldDef", name: "Zz old def", kind: "page", alt: [], text: "", src: [], facts: [["typeOf", "Beverage"]], def: { genus: "Beverage", prop: "contains", value: "Milk" } });
+const reopened = visit(visit(oldDef, seed), seed), oldFacts = (id) => JSON.stringify(pageOf(reopened, id).facts);
+ok(oldFacts("ZzOldDef") === '[["typeOf","Beverage"],["contains","Milk"]]' && oldFacts("Anantkay") === JSON.stringify(pageOf(seed, "Anantkay").facts), "a definition saved earlier says of the thing itself what it says of others, once, and the published one stays: " + oldFacts("ZzOldDef"));
 const herbFact = (f) => f[0] === "typeOf" && f[1] === "ZzHerb";
 const visits = [seed.version, "2.5 (11 December 2026)", "2.4 (8 December 2026)", "2.3"].map((version) => {
   const saved = clone(); saved.version = version; pageOf(saved, "Carrot").facts.push(["grows", "MyFact", "ss23"]);

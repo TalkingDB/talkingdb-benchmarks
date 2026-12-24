@@ -1491,6 +1491,8 @@ function addImports(s) {
 }
 // proposals accepted after this visitor saved: added once, and nothing the visitor wrote changes
 function addAccepted(s) {
+  // a definition the visitor saved before 24 December 2026 did not say it of the thing itself
+  s.pages.filter(p => p.def && !SEED.pages.some(q => q.id === p.id && q.def) && !p.facts.some(f => f[0] === p.def.prop && f[1] === p.def.value)).forEach(p => p.facts.push([p.def.prop, p.def.value].concat(p.def.src || [])));
   const late = Object.keys(SEED.accepted || {}).filter(k => !(s.accepted || {})[k]);
   if (!late.length) return s;
   SEED.pages.forEach(p => {
