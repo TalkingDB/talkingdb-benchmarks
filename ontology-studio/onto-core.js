@@ -227,7 +227,8 @@ var OntoCore = (function () {
       // answer, otherwise check first and ask which one
       if (p && p.oneOf && p.oneOf.length) {
         var vs = p.oneOf.map(function (x) { return own(x, L); });
-        if (vs.every(function (x) { return x.verdict === vs[0].verdict; })) return Object.assign({}, vs[0], { oneOf: p.oneOf });
+        // a sense with a reason speaks before one with only the general caveat
+        if (vs.every(function (x) { return x.verdict === vs[0].verdict; })) return Object.assign({}, vs.filter(function (x) { return !x.noRule; })[0] || vs[0], { oneOf: p.oneOf });
         return { verdict: "caution", rules: [], open: [], may: [], mayItems: [], mayUnknown: [], unknown: false, unknownOrigin: false, ambiguous: p.oneOf };
       }
       var av = hits.filter(function (r) { return r.effect === "avoid"; });

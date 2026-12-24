@@ -605,8 +605,15 @@ const pageSays = [
   ["Can a Jain and nut free person eat poha, almond?", /^No\./, "Nut free decides", "Jain (lay) | Check first | It contains poha. “poha” can mean"],
   ["Can a vegan and nutty person eat almond loaf?", /^Check first\./, "so it does not count", "General caveat: I found nothing else against Almond loaf"],
   ["Can a vegan and nut free person eat bread?", /^It depends\./, "different answers for a vegan and nut free person", "No for Garlic bread"],
+  ["Can a vegetarian and fish free person eat plant ingredient?", /^Check first\./, "every one gets the same answer for a vegetarian and fish free person"],
+  // butter is a kind of Butter (kind), so there is nothing to choose between; the other senses are asked about by names that differ
+  ["Can a vegetarian and nut free person eat butters?", /^Check first\./, "Nut free (EU allergen 8) | Check first | General caveat", "though not from every lens"],
+  ["Can a nut free and milk free person eat gelatins, salt?", /^Check first\./, "Nut free and Milk free decide", "Nut free (EU allergen 8) | Check first | It contains gelatins."],
+  ["Can a nut free and Jain person eat burdock?", /^Check first\./, "Jain decides", "Jain says check first for Plant food not reviewed for Jain rules", "Jain is careful with"],
 ].map(([q, start, ...texts]) => { const t = nutty.answer(q).replace(/<details[\s\S]*?<\/details>/g, "").replace(/<\/(th|td|caption)>/g, " | ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/ ([.,?:”])/g, "$1").replace(/“ /g, "“").trim().replace(/^I read this as.*?\? /, ""); return [q, start.test(t) ? texts.filter((x) => !t.includes(x)) : ["starts " + t.slice(0, 40)], t]; });
 ok(pageSays.every((x) => !x[1].length), "the page, for two lenses: each lens shows its own reason, the caption names who decides, a word with two senses is asked about: " + pageSays.map((x) => x[0] + (x[1].length ? " MISSING " + x[1].join(" / ") + " IN " + x[2].slice(0, 420) : " ok")).join("; "));
+const bothSteps = (nutty.answer("Can a nut free and milk free person eat gelatins, salt?").match(/<details[\s\S]*?<\/details>/g) || []).join(" ");
+ok(["AllergenNuts", "AllergenMilk"].every((L) => bothSteps.includes(`:lens :${L};`)), "the steps shown cover every lens that decides, not only the first");
 const quiet = nutty.silent();
 ok(!quiet.length, "the page has a reason to show for every check first of every lens that is not a general caveat: " + (quiet.slice(0, 5).join("; ") || "all"));
 
