@@ -1831,7 +1831,8 @@ function answerDiet(pq) {
       ? `<p class="word v-${kinds[0]}">${WORD[kinds[0]]}</p><p class="said">${esc(name)} is a group of ${members.length} things, and every one gets the same answer for ${esc(person)}.</p>`
       : `<p class="word">It depends.</p><p class="said">${esc(name)} is a group of ${members.length} things, and they get different answers for ${esc(person)}.</p>`;
     return read + head + `
-      <div class="why">${['not_suitable', 'caution', 'suitable'].filter(k => by[k].length).map(k => `<p><strong class="v-${k}">${WORD_SHORT[k]}</strong> for ${by[k].slice(0, 12).map(x => link(x)).join(', ')}${by[k].length > 12 ? ` and ${by[k].length - 12} more` : ''}.</p>`).join('')}</div>`;
+      <div class="why">${['not_suitable', 'caution', 'suitable'].filter(k => by[k].length).map(k => `<p><strong class="v-${k}">${WORD_SHORT[k]}</strong> for ${by[k].slice(0, 12).map(x => link(x)).join(', ')}${by[k].length > 12 ? ` and ${by[k].length - 12} more` : ''}.</p>`).join('')}
+      ${many ? lenses.map(L => `<p>${esc(L.short)} alone: ${['not_suitable', 'caution', 'suitable'].map(k => [members.filter(x => res.V.of(x, L).verdict === k).length, WORD_SHORT[k]]).filter(([n]) => n).map(([n, w]) => `${w} for ${n}`).join(', ')}.</p>`).join('') : ''}</div>`;
   }
   const thing = th.pasted ? 'this label' : th.label ? th.items.map(x => x.text).join(', ') : name;
   const others = lensRows(res, pid, lenses.map(x => x.id), thing);

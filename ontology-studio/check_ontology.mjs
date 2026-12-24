@@ -449,7 +449,7 @@ const co2 = Core.compose ? Core.compose(base.V, "Potato", [lens(seed, "Jain"), n
 ok(co2.verdict === "not_suitable" && (co2.decided || []).join() === "Jain", "for potato the Jain lens decides");
 // benchmarks#32: a lens with no rule is a general caveat, never the one that decides, and every other check first has a reason
 const askTwo = (id, ...ids) => { const c = Core.compose(base.V, id, ids.map((x) => lens(seed, x))); return [c.verdict, c.decided.join("+") || "none", c.by.filter((x) => x.caveat).map((x) => x.lens).join("+") || "none"].join(" "); };
-const two = [["Amaretto", "Vegan", milkFree.id, `caution Vegan ${milkFree.id}`], ["Amaretto", "Vegetarian", nut.id, `caution none ${nut.id}`], ["Almond", "Jain", nut.id, `not_suitable ${nut.id} none`]].map(([id, a, b, want]) => [`${id}, ${a} with ${b}`, askTwo(id, a, b), want]);
+const two = [["Amaretto", "Vegan", milkFree.id, `caution Vegan ${milkFree.id}`], ["Amaretto", "Vegetarian", nut.id, `caution none ${nut.id}`], ["Almond", "Jain", nut.id, `not_suitable ${nut.id} none`], ["AlooBhujia", "Vegetarian", nut.id, `caution Vegetarian+${nut.id} none`]].map(([id, a, b, want]) => [`${id}, ${a} with ${b}`, askTwo(id, a, b), want]);
 ok(two.every((x) => x[1] === x[2]), "two lenses: the one with a reason decides, a lens with no rule is a general caveat (verdict, decides, caveat): " + two.map((x) => x[0] + ": " + x[1]).join("; "));
 const said32 = {}, says = (id, L) => said32[id + " " + L.id] = said32[id + " " + L.id] || Core.settle(seed, base.V.of(id, L), id, L)[0] || "";
 const pairs = { caution: 0, silent: 0, caveatDecides: 0, moved: 0 }, allergies = seed.lenses.filter((L) => L.group === "EU allergens"), diets = seed.lenses.filter((L) => L.group !== "EU allergens"), rank = ["suitable", "caution", "not_suitable"];
@@ -725,7 +725,8 @@ const pageSays = [
   ["Can a Jain and nut free person eat poha?", /^Check first\./, "Which one did you mean?", "Rice flakes", "Jain Yes, Nut free Check first", "Jain Check first, Nut free Check first"],
   ["Can a Jain and nut free person eat poha, almond?", /^No\./, "Nut free decides", "Jain (lay) | Check first | It contains poha. “poha” can mean"],
   ["Can a vegan and nutty person eat almond loaf?", /^Check first\./, "so it does not count", "General caveat: I found nothing else against Almond loaf"],
-  ["Can a vegan and nut free person eat bread?", /^It depends\./, "different answers for a vegan and nut free person", "No for Garlic bread"],
+  ["Can a vegan and nut free person eat bread?", /^It depends\./, "different answers for a vegan and nut free person", "No for Garlic bread", "Vegan alone: No for 1, Check first for 8, Yes for 1", "Nut free alone: No for 1, Check first for 9"],
+  ["Can a vegan and nut free person eat tree nut?", /^No\./, "every one gets the same answer", "Vegan alone: Yes for", "Nut free alone: No for"],
   ["Can a vegetarian and fish free person eat plant ingredient?", /^Check first\./, "every one gets the same answer for a vegetarian and fish free person"],
   // butter is a kind of Butter (kind), so there is nothing to choose between; the other senses are asked about by names that differ
   ["Can a vegetarian and nut free person eat butters?", /^Check first\./, "Nut free (EU allergen 8) | Check first | General caveat", "though not from every lens"],
