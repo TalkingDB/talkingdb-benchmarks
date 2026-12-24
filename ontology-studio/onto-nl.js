@@ -593,7 +593,8 @@ var OntoNL = (function () {
     var SPLIT = /\s*[,;()[\]{}•·●/&]\s*|\s+(?:and|or)\s+/i, rest = "", done = 0, cut = [b1], m, rx = new RegExp(ALLERGEN.source, "gi");
     var say = function (from, lead, to, kind, split) {
       var pad = function (x) { return x.replace(/[^\n]/g, " "); };
-      var list = absent(text.slice(from + lead, to).replace(/[.\s]+$/, ""), ctx, true).replace(/\b(?:but|however)\b(?:\s+(?:it\s+)?(?:also\s+)?contains?\b)?/gi, function (x) { return "," + pad(x.slice(1)); }), pos = 0, items = [];
+      var full = text.slice(from + lead, to).replace(/[.\s]+$/, ""), left = absent(full, ctx, true), gone = clean(full.replace(/[^]/g, function (x, at) { return left.charAt(at) === x ? " " : x; }));
+      var list = left.replace(/\b(?:but|however)\b(?:\s+(?:it\s+)?(?:also\s+)?contains?\b)?/gi, function (x) { return "," + pad(x.slice(1)); }), pos = 0, items = [];
       list.split(split).forEach(function (x) {
         // a line break inside a name is only wrapping when the ontology knows the whole name
         (/\n/.test(x) && !ctx.senses(clean(x)).length ? x.split("\n") : [x]).forEach(function (y) {
@@ -603,6 +604,7 @@ var OntoNL = (function () {
           items.push(Object.assign({ text: t, span: [from + lead + at, from + lead + at + y.length], id: ctx.concept(t) }, sx.length > 1 ? { senses: sx } : {}));
         });
       });
+      if (items.length && LETTERS.test(gone)) out.skipped.push({ text: gone, span: [from, to], why: "It says this is not in the food." });
       if (items.length) out.allergens.push({ kind: kind, text: clean(text.slice(from, to)), span: [from, to], items: items });
       else if (LETTERS.test(text.slice(from + lead, to))) out.skipped.push({ text: clean(text.slice(from, to)), span: [from, to], why: "It names nothing that is in the food." });
     };
