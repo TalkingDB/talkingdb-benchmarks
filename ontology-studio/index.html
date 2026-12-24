@@ -1065,7 +1065,8 @@ var OntoNL = (function () {
     if (!n.id) n.id = ctx.concept(n.text) || null;
     if (!n.id && ctx.senses(n.text).length > 1) n.senses = ctx.senses(n.text);
     // a name the ontology does not know, with nothing else to go by: what its words name, as for a question (tsa#76)
-    if (!n.id && !n.senses && !n.codes.length && !n.children.length) n.parts = namedParts(n.text, ctx).parts;
+    // "milk powder with traces of soy": what follows may be in it, so it is not counted as in it
+    if (!n.id && !n.senses && !n.codes.length && !n.children.length) n.parts = namedParts(n.text.replace(/\btraces?\s+(?:of|amounts?)\b[^]*$/i, ""), ctx).parts;
     return n;
   }
 
