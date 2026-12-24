@@ -119,7 +119,7 @@ for (const [q, L, id, v] of qs) {
 }
 // "Is oat flour vegan?": the lens is the longest lens name at the end, and the rest is the food, however many words it has
 const isAsked = NL.makeContext(seed), longNames = seed.pages.filter((p) => p.kind !== "class" && p.kind !== "process").map((p) => [p.name.replace(/ \(.*\)$/, "").toLowerCase(), p.id]).filter(([n, id]) => / /.test(n) && !/[,;:()]| an? /.test(n) && isAsked.concept(n) === id);
-const isMissed = [["vegan", "Vegan"], ["strict jain", "StrictJain"], ["gluten free", "AllergenGluten"]].flatMap(([w, L]) => longNames.filter(([n, id]) => { const p = NL.parseQuestion(`Is ${n} ${w}?`, isAsked); return p.kind !== "diet" || p.lens !== L || NL.resolveThing(p.thing, seed).id !== id; }).map(([n]) => n + " " + w));
+const isMissed = [["vegan", "Vegan"], ["strict jain", "StrictJain"], ["gluten free", "AllergenGluten"]].flatMap(([w, L]) => longNames.filter(([n, id]) => { const p = NL.parseQuestion(`Is ${n} ${w}?`, isAsked); return p.kind !== "diet" || p.lens !== L || isAsked.concept(p.thing) !== id; }).map(([n]) => n + " " + w));
 ok(longNames.length > 700 && !isMissed.length, `"Is ... vegan?", "strict jain?" and "gluten free?" are read for each of ${longNames.length} names of two words or more: ` + (isMissed.length + " missed, " + isMissed.slice(0, 4).join("; ")));
 const isOthers = [["Is a tomato vegan?", "diet"], ["Is honey a vegan?", "diet"], ["Is honey not vegan?", "unknown"], ["Is dandelion a root vegetable?", "isa"], ["Is vegan?", "unknown"]].map(([q, k]) => [q, NL.parseQuestion(q, isAsked).kind, k]);
 ok(isOthers.every((x) => x[1] === x[2]), "an article is not part of the food, and a question with not is not answered the wrong way round: " + isOthers.map((x) => x[0] + " " + x[1]).join("; "));
