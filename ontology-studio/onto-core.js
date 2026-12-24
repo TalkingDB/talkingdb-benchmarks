@@ -166,10 +166,10 @@ var OntoCore = (function () {
     return out.join("\n") + "\n";
   }
 
-  // The groups a label names without saying what of them is in it ("vegetables", not "vegetables (carrot, peas)").
-  function bareGroups(byId, id) {
+  // The groups a label names ("vegetables").
+  function groupsOn(byId, id) {
     var p = byId[id] || {};
-    return !p.stated ? [] : p.facts.map(function (f) { return f[1]; }).filter(function (c) { return !p.stated[c] && byId[c] && byId[c].kind === "class"; });
+    return !p.stated ? [] : p.facts.map(function (f) { return f[1]; }).filter(function (c) { return byId[c] && byId[c].kind === "class"; });
   }
 
   // The pages one answer rests on: the seeds, everything their facts lead to, and every definition (a definition
@@ -182,7 +182,7 @@ var OntoCore = (function () {
     });
     // a label that names a group ("vegetables") rests on everything in the group
     seeds.forEach(function (x) {
-      var open = bareGroups(byId, x), seen = {};
+      var open = groupsOn(byId, x), seen = {};
       while (open.length) { var k = open.pop(); if (!seen[k]) { seen[k] = 1; q.push(k); open = open.concat(kinds[k] || []); } }
     });
     while (q.length) {
@@ -235,8 +235,8 @@ var OntoCore = (function () {
       return (L.exceptions || []).filter(function (e) { return e.within && inside.indexOf(e.within) >= 0 && uy.indexOf(e.allow) >= 0; })[0] || null;
     }
     var memo = {};
-    // stated: the label that holds it prints what is in it, two things or more
-    function own(pid, L, stated) {
+    // says: the label that holds it prints what is in it (told, below)
+    function own(pid, L, says) {
       var p = byId[pid], hits = get("hit", pid).filter(function (r) { return ruleById[r] && rulesOf[L.id].indexOf(ruleById[r]) >= 0; }).map(function (r) { return ruleById[r]; });
       // a label word with two senses is one of them, not known which: if every sense gets the same verdict that is the
       // answer, otherwise check first and ask which one
@@ -257,7 +257,7 @@ var OntoCore = (function () {
       res.excepted = [];
       res.mayItems = mayFacts.filter(function (y) {
         if (res.mayUnknown.indexOf(y) >= 0) return false;
-        var yr = one(y, L), yv = item(pid, y, L).group ? "caution" : yr.verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
+        var yr = one(y, L), yv = item(pid, y, L, true).group ? "caution" : yr.verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
         if (e) res.excepted.push({ item: y, exception: e, was: yv, may: true });
         // a trace that is check first only because no rule applies (tsa#65) adds no reason of its own
         return yv !== "suitable" && !e && !caveat(yr);
@@ -269,8 +269,8 @@ var OntoCore = (function () {
       var allowed = (L.allowed || L.allows || []).some(function (a) { return get("under", pid).indexOf(a) >= 0; });
       // a type of product with nothing on record about what is in it: finding no rule proves nothing (benchmarks#36).
       // "Made from" does not count: a lens follows it only for a rule that says "in any form".
-      if (!stated && !allowed && pid !== "Product" && get("under", pid).indexOf("Product") >= 0 && !p.facts.some(function (f) { return f[0] === "contains"; })) { res.unknownContents = true; return res; }
-      if (L.rulings && !composite && !allowed) {
+      if (!says && !allowed && pid !== "Product" && get("under", pid).indexOf("Product") >= 0 && !p.facts.some(function (f) { return f[0] === "contains"; })) { res.unknownContents = true; return res; }
+      if (L.rulings && !composite && !allowed && !says) {
         if (!get("obtainedSome", pid).length) { res.unknownOrigin = true; return res; }
         if (get("notAllowedBy", pid).indexOf(L.id) >= 0)
           res.open = get("under", pid).filter(function (c) { return byId[c] && byId[c].kind === "process" && L.rulings[c] === undefined; });
@@ -280,11 +280,20 @@ var OntoCore = (function () {
       if (allergenLens(L)) { res.noRule = true; return res; }
       return { verdict: "suitable", rules: [] };
     }
+    // The label says what is in an item: each time it names it, the brackets behind it hold one of the group ("vegetables
+    // (tomato)") or, for a type of product, two foods or more ("biscuit (wheat flour, sugar)"). A colour or salt is neither.
+    function told(pid, c) {
+      var all = ((byId[pid] || {}).stated || {})[c], up = function (x) { return x && x !== c ? get("under", x) : []; };
+      return !!all && all.every(function (xs) {
+        return xs.some(function (x) { return up(x).indexOf(c) >= 0; }) ||
+          (get("under", c).indexOf("Product") >= 0 && xs.filter(function (x) { return !up(x).some(function (u) { return /Additive/.test(u); }); }).length > 1);
+      });
+    }
     // "vegetables" on a label does not say which: never Yes while one of them is a No ("potato", for a Jain)
-    function item(pid, c, L) {
-      var v = own(c, L, ((byId[pid] || {}).stated || {})[c] > 1);
-      if (v.verdict !== "suitable" || bareGroups(byId, pid).indexOf(c) < 0) return v;
-      var no = st.pages.filter(function (p) { return p.kind !== "class" && get("under", p.id).indexOf(c) >= 0 && own(p.id, L).verdict === "not_suitable"; });
+    function item(pid, c, L, trace) {
+      var says = !trace && told(pid, c), v = own(c, L, says);
+      if ((v.verdict !== "suitable" && !v.noRule) || says || groupsOn(byId, pid).indexOf(c) < 0) return v;
+      var no = st.pages.filter(function (p) { return p.kind !== "class" && get("under", p.id).indexOf(c) >= 0 && one(p.id, L).verdict === "not_suitable"; });
       return no.length ? { verdict: "caution", rules: [], open: [], may: [], mayItems: [], mayUnknown: [], group: no.map(function (p) { return p.id; }) } : v;
     }
     function one(pid, L) {
