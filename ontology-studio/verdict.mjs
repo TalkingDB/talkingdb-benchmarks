@@ -59,9 +59,9 @@ export function ask(st, lensName, names, said = new Map()) { // said: each step,
   const one = (id) => {
     const under = members(id), v = V.of(id, L);
     if (under.length) {
-      const all = under.map((x) => V.of(x, L)), first = all[0].verdict, same = all.every((x) => x.verdict === first), count = (k) => all.filter((x) => x.verdict === k).length;
+      const all = under.map((x) => V.of(x, L)), first = all[0].verdict, same = all.every((x) => x.verdict === first) && !(first === "suitable" && v.unknownContents), count = (k) => all.filter((x) => x.verdict === k).length;
       return { verdict: same ? first : "caution", steps: same ? [...new Set(all.flatMap(decided).map(ruled))] : [], sources: same ? all.flatMap(sources) : [],
-        why: `${nameOf(id)} is a group of ${under.length}: ${count("not_suitable")} not suitable, ${count("caution")} check first, ${count("suitable")} suitable` };
+        why: `${nameOf(id)} is a group of ${under.length}: ${count("not_suitable")} not suitable, ${count("caution")} check first, ${count("suitable")} suitable${v.unknownContents && first === "suitable" ? ". " + Core.settle(s, v, id, L)[0] : ""}` };
     }
     const walk = steps(id, v), also = (L.allowed || L.allows || []).find((a) => (F.under[id] || []).includes(a));
     const settle = v.verdict === "caution" ? Core.settle(s, v, id, L) : [], careful = (/ is careful with (.*?)(?: together with .*)?$/.exec(walk[walk.length - 1]) || [])[1];
