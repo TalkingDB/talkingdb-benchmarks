@@ -333,7 +333,7 @@ const bid = bo.changes[0][0], bf = st.pages.find((p) => p.id === bid).facts.find
 const bp = Core.provOf(st, bid, bf);
 ok(bp.by === "you, in the studio" && bp.date === "2026-12-08", "a fact written in the studio carries who wrote it and when");
 // "Zz latte is a beverage that contains milk" says of Zz latte what its two sentences would, not only which others count as one
-const told = [["beverage", "contains milk", "Vegan", "not_suitable"], ["vegetable", "grows underground", "Jain", "not_suitable"], ["candy", "is made from gelatin", "Vegetarian"], ["beverage", "contains water", "Vegan"], ["type of meat", "contains salt", "Vegan", "not_suitable"], ["meat", "contains salt", "Vegetarian", "caution"], ["fish", "contains salt", "Vegetarian", "caution"], ["vegetable", "grows in the soil", "Jain", "not_suitable"], ["beverage", "is obtained by slaughter", "Vegetarian"]];
+const told = [["beverage", "contains milk", "Vegan", "not_suitable"], ["vegetable", "grows underground", "Jain", "not_suitable"], ["candy", "is made from gelatin", "Vegetarian"], ["beverage", "contains water", "Vegan"], ["type of meat", "contains salt", "Vegan", "not_suitable"], ["meat", "contains salt", "Vegetarian", "caution"], ["fish", "contains salt", "Vegetarian", "caution"], ["minced meat", "contains salt", "Vegetarian", "caution"], ["fish paste", "contains sugar", "Vegetarian", "caution"], ["cut of meat", "contains salt", "Vegetarian", "caution"], ["vegetable", "grows in the soil", "Jain", "not_suitable"], ["beverage", "is obtained by slaughter", "Vegetarian"]];
 const toldBy = (texts) => {
   const s = clone();
   told.forEach(([kind, says], i) => texts(`Zz thing ${"abcdefghijklmnop"[i]}x`, kind, says).forEach((t) => NL.apply(NL.parseStatement(t, NL.makeContext(s)), s, { kind: "written", by: "check", date: "2026-12-24" })));
@@ -413,6 +413,8 @@ ok(groupPage(groupRes([["contains", "Milk"]], { genus: "Candy", prop: "contains"
 const visit = (saved, into) => new Function("SEED", "OntoCore", "KEY", "clone", "localStorage", html.slice(html.indexOf("function load() {"), html.indexOf("function save() {")) + "return load();")(into || st, Core, "k", copy, { getItem: () => JSON.stringify(saved) });
 // a definition saved in a browser before a definition said it of the thing itself: opened again, it does
 const oldDef = copy(seed); oldDef.pages.push({ id: "ZzOldDef", name: "Zz old def", kind: "page", alt: [], text: "", src: [], facts: [["typeOf", "Beverage"]], def: { genus: "Beverage", prop: "contains", value: "Milk" } });
+const removed = visit(oldDef, seed); pageOf(removed, "ZzOldDef").facts = [["typeOf", "Beverage"]];
+ok(pageOf(visit(removed, seed), "ZzOldDef").facts.length === 1, "a fact the visitor took off that definition does not come back when the page is opened again: " + JSON.stringify(pageOf(visit(removed, seed), "ZzOldDef").facts));
 const reopened = visit(visit(oldDef, seed), seed), oldFacts = (id) => JSON.stringify(pageOf(reopened, id).facts);
 ok(oldFacts("ZzOldDef") === '[["typeOf","Beverage"],["contains","Milk"]]' && oldFacts("Anantkay") === JSON.stringify(pageOf(seed, "Anantkay").facts), "a definition saved earlier says of the thing itself what it says of others, once, and the published one stays: " + oldFacts("ZzOldDef"));
 const herbFact = (f) => f[0] === "typeOf" && f[1] === "ZzHerb";
