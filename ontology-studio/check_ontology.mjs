@@ -337,7 +337,7 @@ const bid = bo.changes[0][0], bf = st.pages.find((p) => p.id === bid).facts.find
 const bp = Core.provOf(st, bid, bf);
 ok(bp.by === "you, in the studio" && bp.date === "2026-12-08", "a fact written in the studio carries who wrote it and when");
 // "Zz latte is a beverage that contains milk" says of Zz latte what its two sentences would, not only which others count as one
-const told = [["beverage", "contains milk", "Vegan", "not_suitable"], ["vegetable", "grows underground", "Jain", "not_suitable"], ["candy", "is made from gelatin", "Vegetarian"], ["beverage", "contains water", "Vegan"], ["type of meat", "contains salt", "Vegan", "not_suitable"], ["meat", "contains salt", "Vegetarian", "caution"], ["fish", "contains salt", "Vegetarian", "caution"], ["minced meat", "contains salt", "Vegetarian", "caution"], ["fish paste", "contains sugar", "Vegetarian", "caution"], ["cut of meat", "contains salt", "Vegetarian", "caution"], ["vegetable", "grows in the soil", "Jain", "not_suitable"], ["beverage", "is obtained by slaughter", "Vegetarian"]];
+const told = [["beverage", "contains milk", "Vegan", "not_suitable"], ["vegetable", "grows underground", "Jain", "not_suitable"], ["candy", "is made from gelatin", "Vegetarian"], ["beverage", "contains water", "Vegan"], ["type of meat", "contains salt", "Vegan", "not_suitable"], ["meat", "contains salt", "Vegetarian", "caution"], ["fish", "contains salt", "Vegetarian", "caution"], ["vegetable", "grows in the soil", "Jain", "not_suitable"], ["beverage", "is obtained by slaughter", "Vegetarian"]];
 const toldBy = (texts) => {
   const s = clone();
   told.forEach(([kind, says], i) => texts(`Zz thing ${"abcdefghijklmnop"[i]}x`, kind, says).forEach((t) => NL.apply(NL.parseStatement(t, NL.makeContext(s)), s, { kind: "written", by: "check", date: "2026-12-24" })));
@@ -346,6 +346,10 @@ const toldBy = (texts) => {
 };
 const inOne = toldBy((n, kind, says) => [`${n} is a ${kind} that ${says}`]), inTwo = toldBy((n, kind, says) => [`${n} is a ${kind}`, `${n} ${says}`]);
 ok(told.every((x, i) => inOne[i] === inTwo[i] && (!x[3] || inOne[i] === x[3])), "a definition says of the thing itself what two sentences would: " + told.map((x, i) => `a ${x[0]} that ${x[1]}, ${x[2]} ${inOne[i]}${inOne[i] === inTwo[i] ? "" : " NOT " + inTwo[i]}`).join("; "));
+// a kind the ontology does not know leaves the origin open, so what the definition says is in it never makes the Yes
+const newKind = clone(); ["Zz ka is a minced meat that contains salt", "Zz kb is a fish paste that contains sugar", "Zz kc is a cut of meat that contains salt", "Zz kd is a breakfast", "Zz kd contains rice and salt"].forEach((t) => NL.apply(NL.parseStatement(t, NL.makeContext(newKind)), newKind, { kind: "written", by: "check", date: "2026-12-24" }));
+const newV = run(newKind).V, newAre = ["Zz ka", "Zz kb", "Zz kc", "Zz kd"].map((n) => newV.of(NL.makeContext(newKind).concept(n), lens(newKind, "Vegetarian")).verdict).join();
+ok(newAre === "caution,caution,caution,suitable", "a minced meat, a fish paste and a cut of meat that contain salt are check first for a vegetarian, and a breakfast of rice and salt stays Yes: " + newAre);
 // a definition holds one difference: a sentence with more is refused, not saved without the rest or as one food called "milk and almonds"
 const single = ["vegetable that grows underground and contains milk", "vegetable that grows above ground, not underground", "vegetable that grows underwater", "beverage that contains milk and almonds", "sweet that contains milk but no egg", "beverage that contains milk which is made from soy", "beverage that is made from milk or soy", "snack and a sweet that contains milk"].map((t) => [t, NL.parseStatement("Zz thing is a " + t, NL.makeContext(seed))]);
 const joined = NL.parseStatement("Zz thing is a sweet that contains mono and diglycerides", NL.makeContext(seed));
