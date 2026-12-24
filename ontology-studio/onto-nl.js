@@ -693,19 +693,25 @@ var OntoNL = (function () {
   // a parent with sub-items too (unless it is only a function name such as "Humectant"), and anything not read.
   // "May contain" items become mayContain facts.
   function labelPages(r, id, name) {
-    var label = { id: id, name: name, kind: "product", alt: [], text: "", src: [], facts: [], stated: [] }, pages = [label], n = 0;
+    var label = { id: id, name: name, kind: "product", alt: [], text: "", src: [], facts: [], stated: Object.create(null) }, pages = [label], n = 0;
     var unknown = function (text, senses) {
       var u = { id: id + "Unknown" + n++, name: text, kind: "page", alt: [], text: "", src: [], facts: [] };
       if (senses && senses.length > 1) u.oneOf = senses.slice();
       pages.push(u); return u.id;
     };
     var add = function (rel, to) { if (!label.facts.some(function (f) { return f[0] === rel && f[1] === to; })) label.facts.push([rel, to]); };
+    // how many things to eat its bracket names; the least, when the label names it twice: "(colour: E162)" names none
+    var stated = function (x) {
+      var n = x.children.filter(function (c) { return !c.job && !c.codes.length; }).length;
+      label.stated[x.id] = Math.min(n, x.id in label.stated ? label.stated[x.id] : n);
+    };
     (function walk(ns) {
       ns.forEach(function (x) {
         (x.codeIds || []).forEach(function (k) { add("contains", k); });
         (x.codeUnknown || []).forEach(function (c) { add("contains", unknown(codeText(x.text) ? x.text : x.text + " " + c)); });
+        if (x.id) stated(x);
         if (x.job) { /* "Modified starch (corn starch)": the bracket says which */ }
-        else if (x.id) { add("contains", x.id); if (x.children.length) label.stated.push(x.id); }
+        else if (x.id) add("contains", x.id);
         else if ((x.parts || []).length) { var d = dishPages(x, id + "Unknown" + n++, x.text); pages.push.apply(pages, d); add("contains", d[0].id); }
         else add("contains", unknown(x.text, x.senses));
         walk(x.children);

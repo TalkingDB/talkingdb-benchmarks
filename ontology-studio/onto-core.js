@@ -166,11 +166,25 @@ var OntoCore = (function () {
     return out.join("\n") + "\n";
   }
 
+  // The groups a label names without saying what of them is in it ("vegetables", not "vegetables (carrot, peas)").
+  function bareGroups(byId, id) {
+    var p = byId[id] || {};
+    return !p.stated ? [] : p.facts.map(function (f) { return f[1]; }).filter(function (c) { return !p.stated[c] && byId[c] && byId[c].kind === "class"; });
+  }
+
   // The pages one answer rests on: the seeds, everything their facts lead to, and every definition (a definition
   // collects members by itself, so nothing leads to it). A question about one thing reasons over these only.
   function slice(pages, seeds) {
-    var byId = {}, keep = {}, q = seeds.slice();
-    pages.forEach(function (p) { byId[p.id] = p; if (p.def) q.push(p.id); });
+    var byId = {}, keep = {}, kinds = {}, q = seeds.slice();
+    pages.forEach(function (p) {
+      byId[p.id] = p; if (p.def) q.push(p.id);
+      p.facts.forEach(function (f) { if (f[0] === "typeOf") (kinds[f[1]] = kinds[f[1]] || []).push(p.id); });
+    });
+    // a label that names a group ("vegetables") rests on everything in the group
+    seeds.forEach(function (x) {
+      var open = bareGroups(byId, x), seen = {};
+      while (open.length) { var k = open.pop(); if (!seen[k]) { seen[k] = 1; q.push(k); open = open.concat(kinds[k] || []); } }
+    });
     while (q.length) {
       var x = q.pop(), p = byId[x];
       if (keep[x] || !p) continue;
@@ -243,7 +257,7 @@ var OntoCore = (function () {
       res.excepted = [];
       res.mayItems = mayFacts.filter(function (y) {
         if (res.mayUnknown.indexOf(y) >= 0) return false;
-        var yr = one(y, L), yv = yr.verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
+        var yr = one(y, L), yv = item(pid, y, L).group ? "caution" : yr.verdict, e = yv !== "suitable" && clearedBy(pid, y, L);
         if (e) res.excepted.push({ item: y, exception: e, was: yv, may: true });
         // a trace that is check first only because no rule applies (tsa#65) adds no reason of its own
         return yv !== "suitable" && !e && !caveat(yr);
@@ -266,6 +280,13 @@ var OntoCore = (function () {
       if (allergenLens(L)) { res.noRule = true; return res; }
       return { verdict: "suitable", rules: [] };
     }
+    // "vegetables" on a label does not say which: never Yes while one of them is a No ("potato", for a Jain)
+    function item(pid, c, L) {
+      var v = own(c, L, ((byId[pid] || {}).stated || {})[c] > 1);
+      if (v.verdict !== "suitable" || bareGroups(byId, pid).indexOf(c) < 0) return v;
+      var no = st.pages.filter(function (p) { return p.kind !== "class" && get("under", p.id).indexOf(c) >= 0 && own(p.id, L).verdict === "not_suitable"; });
+      return no.length ? { verdict: "caution", rules: [], open: [], may: [], mayItems: [], mayUnknown: [], group: no.map(function (p) { return p.id; }) } : v;
+    }
     function one(pid, L) {
       var key = pid + " " + L.id;
       if (memo[key]) return memo[key];
@@ -273,7 +294,7 @@ var OntoCore = (function () {
       v.via = [];
       v.excepted = v.excepted || [];
       get("contains", pid).forEach(function (c) {
-        var cv = own(c, L, ((byId[pid] || {}).stated || []).indexOf(c) >= 0), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
+        var cv = item(pid, c, L), e = cv.verdict !== "suitable" && clearedBy(pid, c, L);
         if (e) { v.excepted.push({ item: c, exception: e, was: cv.verdict }); return; }
         // an item that is check first only because no rule applies still sets the verdict, but is not a step of the why
         if (cv.verdict !== "suitable" && !cv.noRule) v.via.push({ item: c, v: cv });
@@ -343,6 +364,7 @@ var OntoCore = (function () {
       if (!r || r.verdict !== "caution") return;
       var n = name(pid);
       if (r.ambiguous) add("“" + n + "” can mean " + r.ambiguous.map(name).join(" or ") + ", and they get different answers. Say which one.");
+      if (r.group) add(n + " is a group, and which one is in it is not stated. " + name(r.group[0]) + ", one of them, is a No for " + L.short + ". Ask the maker.");
       if (r.unknown && byId[pid] && byId[pid].settle) add(byId[pid].settle);
       else if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
       if (r.unknownContents) add("What is in " + n + " is not on record. Read the label, or write it (“" + n + " contains …”), to settle it.");
