@@ -794,8 +794,23 @@ const fileNames = ["Whey protein concentrate", "ghee", "butter", "cheese", "curd
 const lensRows = script.lensFile(seed, 1, "Milk free", fileNames), again67 = script.lensFile(seed, 1, "Milk free", fileNames), noRows = lensRows.rows.filter((r) => r.verdict === "not_suitable");
 ok(lensRows.rows.length === fileNames.length && lensRows.rows.every((r, i) => r.name === fileNames[i] && r.why), "tsa#67: the lens file has one row per name, each with its reason: " + lensRows.rows.map((r) => r.name + " " + r.verdict).join("; "));
 ok(lensRows.rows[11].verdict === "caution" && lensRows.rows[11].why === "“zzmystery” is not in the ontology", "tsa#67: a name the ontology lacks is caution in the file, never suitable");
-ok(noRows.length >= 10 && noRows.every((r) => r.steps.length > 1 && r.steps.every((x) => x.sources.length && x.sources.every((o) => o.by)) && /^https:/.test(r.steps.at(-1).sources[0].url)), `tsa#67: each step of the ${noRows.length} not suitable rows names where it was read, and the rule links the law`);
+ok(noRows.length >= 10 && noRows.every((r) => r.steps.length > 1 && r.steps.every((x) => x.sources.length && x.sources.every((o) => o.by || o.url)) && /^https:/.test(r.steps.at(-1).sources[0].url)), `tsa#67: each step of the ${noRows.length} not suitable rows names where it was read, and the rule links the law`);
 ok(JSON.stringify(lensRows) === JSON.stringify(again67) && lensRows.fileVersion === "1" && lensRows.ontologyVersion === seed.version, "tsa#67: the same names give the same file, with its own version and the ontology's");
+// where each step was read: never the ontology for what the caller typed, never nothing when the page shows a source
+const file67 = (lens, ...names) => script.lensFile(seed, 2, lens, names).rows, by67 = (step) => step.sources.map((o) => o.by).join(", ");
+const [typed67, dish67, tart67] = file67("Milk free", "potato, milk", "chicken curry", "Tartrazine"), [may67] = file67("Milk free", "water, zzmystery. May contain milk."), [rad67] = file67("Jain", "radish"), [egg67, gel67] = file67("Vegetarian", "egg", "gelatin"), [fish67] = file67("Fish free", "fish");
+ok(by67(typed67.steps[0]) === "read from the name given" && by67(dish67.steps[0]) === "read from the name given", "tsa#67: what a name lists is said to come from the name, not from the ontology: " + typed67.steps[0].says + ", " + by67(typed67.steps[0]));
+ok(by67(tart67.steps.at(-1)) === "TalkingDB, a rule for the EU allergen lenses" || /TalkingDB/.test(by67(tart67.steps.at(-1))), "tsa#67: a rule without a link names who wrote it: " + tart67.steps.at(-1).says + ", " + by67(tart67.steps.at(-1)));
+ok(rad67.steps.some((x) => / counts as /.test(x.says)) && rad67.steps.every((x) => x.sources.length), "tsa#67: a step the reasoner worked out names the definition and the fact it used: " + rad67.steps.map((x) => x.says + " (" + x.sources.length + ")").join("; "));
+ok(egg67.steps.at(-1).why === "Eggs are non veg." && egg67.steps.every((x) => x.sources.every((o) => o.by !== x.why)), "tsa#67: the reason for a rule is its own field, not an author: " + JSON.stringify(egg67.steps.at(-1)).slice(0, 200));
+ok([gel67, fish67].every((r) => r.verdict === "not_suitable" && r.steps.length && r.steps.some((x) => x.sources.length)), "tsa#67: a group that is a No gives the rules that decided: " + fish67.steps.map((x) => x.says).join("; "));
+ok(may67.steps.some((x) => / may contain Milk$/.test(x.says)) && /[Mm]ay contain/.test(may67.why), "tsa#67: a trace on a label is one of the steps, as in the reason: " + may67.steps.map((x) => x.says).join("; ") + " / " + may67.why);
+const { writeFileSync, mkdtempSync } = await import("fs"), { tmpdir } = await import("os"), { join } = await import("path");
+const dir67 = mkdtempSync(join(tmpdir(), "lens-file-")), put67 = (n, data) => { const f = join(dir67, n); writeFileSync(f, data); return f; };
+const good67 = put67("good.txt", "\ufeffghee\rmilk\r\nconstructor\n\n"), wide67 = put67("wide.txt", Buffer.from("\ufeffghee\r\nmilk\r\n", "utf16le")), latin67 = put67("latin.txt", Buffer.from("cr\u00e8me fra\u00eeche\n", "latin1"));
+const runs67 = [["1", good67], ["1", wide67], ["1", latin67], ["", good67], ["not a version", good67], ["1", good67, good67]].map(([v, ...f]) => run89(here89, "--file", v, "Milk free", ...f));
+ok(runs67[0][0] === 0 && JSON.parse(runs67[0][1]).rows.map((r) => r.name + " " + r.verdict).join() === "ghee not_suitable,milk not_suitable,constructor caution", "tsa#67: any line ending is read, and no name stops the list: " + runs67[0][2]);
+ok(runs67.slice(1).every((r) => r[0] === 1 && !r[1] && r[2]), "tsa#67: a list that is not UTF-8, a version that is no number and a second list are errors, not rows: " + runs67.slice(1).map((r) => r[0] + " " + r[2].slice(0, 60)).join("; "));
 
 // 13) The page is one file: it must carry the same core, language layer and seed as the files checked above
 const { build } = await import("./inline.mjs");
