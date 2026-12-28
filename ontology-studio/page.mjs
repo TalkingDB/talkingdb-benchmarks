@@ -1,0 +1,18 @@
+// For the checks: runs the page's own script outside a browser, so its answers can be read. const p = openPage(); p.answer("...")
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { createRequire } from "node:module";
+
+const eyeling = createRequire(import.meta.url)("eyeling");
+
+export function openPage(saved) { // saved: the state a visitor kept in the browser
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const element = () => ({ classList: { add() {}, toggle() {} }, style: {}, dataset: {}, setAttribute() {}, removeAttribute() {}, appendChild() {}, focus() {}, innerHTML: "", textContent: "", value: "", scrollHeight: 0, addEventListener() {}, querySelectorAll: () => [], querySelector: () => null });
+  const found = {}, store = saved ? { [/const KEY = '([^']+)'/.exec(html)[1]]: JSON.stringify(saved) } : {};
+  const document = { body: element(), head: element(), documentElement: element(), querySelector: (s) => (found[s] = found[s] || element()), querySelectorAll: () => [], getElementById: () => null, createElement: element, addEventListener() {}, title: "" };
+  const w = { document, eyeling, performance, console, setTimeout, clearTimeout, URLSearchParams, location: { search: "", hash: "" }, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, CSS: { supports: () => true }, history: { replaceState() {} }, addEventListener() {}, scrollTo() {} };
+  w.window = w; w.parent = w; vm.createContext(w);
+  for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(m[1], w);
+  vm.runInContext("ready = true; R = runReasoner(); globalThis.api = { answer: (q) => { lastQ = q; return answer(q); }, write: (t) => { draft = t; addLines(); } };", w);
+  return { write: (t) => w.api.write(t), saved: () => JSON.parse(Object.values(store)[0] || "null"), answer: (q) => w.api.answer(q).replace(/<details class="others">[\s\S]*?<\/details>/g, "").replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim() };
+}
