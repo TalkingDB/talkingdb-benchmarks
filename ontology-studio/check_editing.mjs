@@ -106,6 +106,14 @@ part(28, () => {
   ok(new RegExp(`Thandai is a beverage that contains milk\\. Anything that meets this counts as Thandai\\. \\(${mine}, ${today}\\) Remove`).test(p28.show("c=Thandai")), "#28: a definition you wrote shows its source, as a fact does");
   const old28 = openPage(old("2.4")); old28.show("c=Anantkay"); old28.press("undef");
   ok(!openPage(old28.saved()).show("c=Anantkay").includes(counts28), "#28: it works in a copy saved by version 2.4 too");
+  // an answer never gets looser without a word: each change on a concept page says which answers it moved, and which names
+  const m = openPage(); m.write("A zz crop is a vegetable that grows underground.\nKeto does not eat zz crop.");
+  m.show("c=ZzCrop"); m.press("undef"); const said = m.now();
+  ok(/Removed the definition: Zz crop is .*? Undo \d+ answers moved: .*?Potato from no to yes \(Keto\)/.test(said), "#28: without its definition Keto can eat potato, and the page says so: " + said.slice(24, 260));
+  m.show("write"); m.press("undo"); m.show("c=Potato"); m.press("unfact", { index: "0" });
+  ok(/Removed: Potato is a type of Stem tuber\. Undo \d+ answers moved: Potato from no to yes \(Jain, Strict Jain\); .*and \d+ more\. /.test(m.now()), "#28: a fact taken off says it too, the ones that moved towards Yes first: " + m.now().slice(20, 330));
+  const g = openPage(); g.show("c=Ghee"); g.press("unname", at(g, "Ghee", "clarified butter"));
+  ok(/“clarified butter” now finds /.test(g.now()) && !/answers? moved/.test(g.now()), "#28: a name that now finds another concept is named, with that concept: " + g.now().slice(20, 180));
 });
 
 process.exit(failed ? 1 : 0);
