@@ -220,7 +220,8 @@ var OntoCore = (function () {
     return ex.concat((r.written && !r.fromBase ? [] : L.allows || []).filter(function (a) { return ex.indexOf(a) < 0; }));
   }
 
-  // Every lens rule as one list: written rules plus the rulings of a lens that decides by process.
+  // Every lens rule as one list: written rules plus the rulings of a lens that decides by process. A rule with a verb of its own
+  // ("does not wear") is no rule about eating: it is left out here, and forVerb gives the lenses with nothing but those.
   function lensRules(L) {
     // "allows" (for example "Jain diet allows ghee") is an exception to every rule of the lens, rulings included
     var allows = L.allowed || L.allows || [];
@@ -229,7 +230,10 @@ var OntoCore = (function () {
       var v = L.rulings[p];
       if (v !== "veg") out.push({ id: "R" + L.id + "x" + p, effect: v === "not" ? "avoid" : "caution", target: p, except: allows.slice(), why: (L.why || {})[p] || "", sources: L.sources, ruling: true });
     });
-    return out;
+    return out.filter(function (r) { return r.verb === L.verb; });
+  }
+  function forVerb(st, verb) {
+    return Object.assign({}, st, { lenses: derive(st).lenses.map(function (L) { return Object.assign({}, L, { verb: verb, base: null, rulings: null, allows: [], allowed: [] }); }) });
   }
 
   // A custom lens names a base lens ("Pescatarian" is based on Vegetarian): it takes every rule and ruling of the base,
@@ -337,6 +341,9 @@ var OntoCore = (function () {
           (r.anyForm ? "; :anyForm :yes" : "") + ".");
       });
     });
+    if (opts && opts.prov) st.lenses.forEach(function (L) { L.rules.forEach(function (r, n) {
+      if (r.verb !== L.verb) out.push(id("R" + L.id + "x" + n) + " :verb " + lit(r.verb) + "; :ofLens " + id(L.id) + "; :target " + id(r.target) + (r.except || []).map(function (e) { return "; :except " + id(e); }).join("") + (r.anyForm ? "; :anyForm :yes" : "") + ".");
+    }); });
     if (opts && opts.prov) out.push(provN3(st));
     out.push(RULES);
     return out.join("\n") + "\n";
@@ -633,7 +640,7 @@ var OntoCore = (function () {
     return out;
   }
 
-  return { REL: REL, RULES: RULES, toN3: toN3, parse: parse, slice: slice, verdicts: verdicts, chain: chain, compare: compare, lensRules: lensRules, derive: derive,
+  return { REL: REL, RULES: RULES, toN3: toN3, parse: parse, slice: slice, verdicts: verdicts, chain: chain, compare: compare, lensRules: lensRules, forVerb: forVerb, derive: derive,
            upgrade: upgrade, provOf: provOf, sensesVerdict: sensesVerdict, compose: compose, settle: settle, heldBy: heldBy };
 })();
 if (typeof module !== "undefined") module.exports = OntoCore;
@@ -656,7 +663,10 @@ var OntoNL = (function () {
       .filter(Boolean);
   }
 
+  // The verbs besides eat that a lens can have a rule for. To teach one more, add it here: "wear|carry" (benchmarks#47)
+  var VERBS = "wear";
   var LENS_VERBS = [
+    [new RegExp("^(?:does not|doesn't|do not|don't|cannot|can't|can not|should not|shouldn't|must not|never)\\s+(" + VERBS + ")s?\\s+", "i"), "avoid"],
     [/^(?:does not|doesn't|do not|don't|cannot|can't|can not|should not|shouldn't|must not|never)\s+(?:eat|eats|consume|have|drink)\s+/i, "avoid"],
     [/^(?:avoids?|denies|deny|excludes?|forbids?|rejects?)\s+/i, "avoid"],
     [/^(?:is|are|am)\s+careful\s+with\s+/i, "caution"],
@@ -770,7 +780,7 @@ var OntoNL = (function () {
   // what you eat is taken out of the rules you wrote that cover it; within: only inside those products
   function lift(rules, a, st, within) {
     var up = above(a, st), k = within ? "within" : "except", v = within || a;
-    rules.forEach(function (r) { if (r.written && !r.fromBase && up[r.target] && (r[k] || []).indexOf(v) < 0) r[k] = (r[k] || []).concat(v); });
+    rules.forEach(function (r) { if (r.written && !r.verb && !r.fromBase && up[r.target] && (r[k] || []).indexOf(v) < 0) r[k] = (r[k] || []).concat(v); });
   }
 
   // "I ..." in one shape, so every sentence about you is your own diet or is not read: { text, allergy, reason, also }, or { hint }.
@@ -864,7 +874,8 @@ var OntoNL = (function () {
     for (var i = 0; i < LENS_VERBS.length; i++) {
       var lv = LENS_VERBS[i];
       if (!lv[0].test(rest)) continue;
-      var L = lensSubject(subject, ctx);
+      var L = lensSubject(subject, ctx), verb = (lv[0].exec(rest)[1] || "").toLowerCase();
+      if (verb && me) return { ok: false, hint: "Your own diet is only about what you eat. Write this rule for a lens by its name, for example: Jain does not " + verb + " leather." };
       var isLens = !me && (!!L.id || dietSubject || lv[1] !== "allow");
       if (me && lv[1] !== "allow") L = { id: ctx.lens("my diet"), name: "My diet" };
       else if (me) break;
@@ -880,7 +891,7 @@ var OntoNL = (function () {
       if (!targets.length) return { ok: false, hint: "Say what the lens does not eat, for example: Jain does not eat root vegetables." };
       // your own lens avoids a thing in any form: "I do not eat onion" also means onion powder (read back before use)
       if (me) return { ok: true, kind: "rule", effect: lv[1], lens: L.id, lensName: "My diet", mine: true, targets: targets, except: exc, anyForm: true };
-      return { ok: true, kind: "rule", effect: lv[1], lens: L.id, lensName: L.id ? null : L.name, targets: targets, except: exc, anyForm: anyForm };
+      return Object.assign({ ok: true, kind: "rule", effect: lv[1], lens: L.id, lensName: L.id ? null : L.name, targets: targets, except: exc, anyForm: anyForm }, verb ? { verb: verb } : {});
     }
     if (me) return { ok: false, hint: "Start with a diet I know, for example \u201cI am vegetarian\u201d, or say what you do not eat, for example \u201cI do not eat onion\u201d." };
     for (var j = 0; j < FACT_VERBS.length; j++) {
@@ -907,7 +918,7 @@ var OntoNL = (function () {
     return { ok: false, hint: "Not a pattern I know. Try: is a type of, contains, is made from, grows underground, is also called, or a diet rule such as Jain does not eat onion." };
   }
 
-  // Questions -> { kind: "diet" | "isa" | "contains" | "avoids" | "notfor" | "eats" | "what", ... } or { kind: "unknown" }
+  // Questions -> { kind: "diet" | "isa" | "contains" | "avoids" | "notfor" | "eats" | "verb" | "what", ... } or { kind: "unknown" }
   function parseQuestion(q, ctx) {
     var t = clean(q).replace(/^(?:please|tell me|i want to know|do you know)\s+/i, "");
     var low = t.toLowerCase();
@@ -951,6 +962,8 @@ var OntoNL = (function () {
       return diet(ls, m[2]);
     if ((m = /^(?:why\s+)?(?:can|may|could|should|would)\s+(.+?)\s+(?:eat|have|drink|take|consume|use):?\s+(.+)$/i.exec(t)) && (ls = lensesOf(m[1])))
       return diet(ls, m[2]);
+    if ((m = new RegExp("^(?:why\\s+)?(?:can|may|could|should|would|does|do)\\s+(.+?)\\s+(" + VERBS + "):?\\s+(.+)$", "i").exec(t)) && (ls = lensesOf(m[1])) && ls.length === 1 && ls[0] !== "?phrase")
+      return { kind: "verb", verb: m[2].toLowerCase(), lens: ls[0] === "?mine" ? null : ls[0], thing: thing(m[3]) };
     if ((m = /^(?:why\s+)?(?:is|are)\s+(.+?)\s+(?:not\s+)?(?:ok|okay|fine|safe|allowed|suitable|good|alright)\s+for\s+(.+)$/i.exec(t)) && (ls = lensesOf(m[2])))
       return diet(ls, m[1]);
     if ((m = /^why\s+(?:is|are)\s+(.+?)\s+not\s+(?:for\s+)?(.+)$/i.exec(t)) && lensOf(m[2]))
@@ -1135,7 +1148,7 @@ var OntoNL = (function () {
         if (L.allows) L.allows = L.allows.filter(function (a) { return !back(a); });
         if (L.exceptions) L.exceptions = L.exceptions.filter(function (e) { return e.within || !back(e.allow); });
       }
-      var same = function (r) { return !r.fromBase && r.effect === effect && r.target === tid && !r.with; };
+      var same = function (r) { return !r.verb && !r.fromBase && r.effect === effect && r.target === tid && !r.with; };
       // every word it was written with: "beans", then "kidney beans", are one page and two sets of names
       if (more && more.words) L.rules.forEach(function (r) { if (same(r)) (r.words || []).forEach(function (w) { if (more.words.indexOf(w) < 0) more.words.push(w); }); });
       if (L.rules.some(function (r) { return same(r) && (!more || !more.words || (r.words || []).length === more.words.length) && !!r.anyForm === !!anyForm && (r.except || []).join() === exc.join() && (r.written ? !r.within : !(L.allows || []).length); })) return;
@@ -1212,6 +1225,15 @@ var OntoNL = (function () {
       if (exc.some(function (e) { return !e; })) return out;
       if (s.allergy) L.allergy = true;
       s.targets.forEach(function (t) {
+        // kept beside the eating rules, and takes nothing back from what the lens allows to eat
+        if (s.verb) {
+          var vid = kindPage(t);
+          if (!vid || L.rules.some(function (r) { return r.verb === s.verb && r.target === vid && !!r.anyForm === s.anyForm && (r.except || []).join() === exc.join(); })) return;
+          L.rules = L.rules.filter(function (r) { return !(r.written && r.verb === s.verb && r.target === vid); });
+          L.rules.push(Object.assign({ effect: s.effect, verb: s.verb, target: vid, except: exc, anyForm: s.anyForm, why: "", sources: [], written: true, words: [key(t)] }, sid ? { prov: sid } : {}));
+          out.about.push([vid, s.anyForm]); out.changes.push([L.id, s.verb, vid]);
+          return;
+        }
         if (s.effect !== "allow") { addWord(L, s.effect, t, exc, s.anyForm); return; }
         var tid = page(t);
         if (!tid) return;
@@ -1876,11 +1898,12 @@ const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 
 // ---------- reasoning ----------
 // seeds: reason over the pages the answer for them rests on (OntoCore.slice), not the whole ontology
-function runReasoner(extra, extraLenses, seeds) {
+function runReasoner(extra, extraLenses, seeds, verb) {
   const all = extra ? st.pages.concat(extra) : st.pages;
   const lenses = extraLenses ? st.lenses.concat(extraLenses) : st.lenses;
   // what a written rule avoids comes along: its other names count too ("White rice" and a diet without rice)
-  const s = {...st, pages: seeds ? OntoCore.slice(all, seeds, lenses.flatMap(L => L.rules.filter(r => r.written).map(r => r.target))) : all, lenses};
+  let s = {...st, pages: seeds ? OntoCore.slice(all, seeds, lenses.flatMap(L => L.rules.filter(r => r.written && r.verb === verb).map(r => r.target))) : all, lenses};
+  if (verb) s = OntoCore.forVerb(s, verb);
   const t = performance.now();
   const F = OntoCore.parse(window.eyeling.reasonStream(OntoCore.toN3(s), {proof: false}).closureN3);
   const out = {s, F, V: OntoCore.verdicts(s, F), ms: Math.round(performance.now() - t), byId: {}, rev: {}};
@@ -1908,7 +1931,7 @@ function status() {
 function defText(id, res) { const d = ((res || R).byId[id] || {}).def; return d ? `a ${esc(nameOf(d.genus, res).toLowerCase())} that ${esc(REL[d.prop] || d.prop)} ${esc(nameOf(d.value, res).toLowerCase())}` : ''; }
 // fired: the rule decided this item, so its exceptions did not apply to it and are left out (they read as allowances).
 function ruleSentence(L, r, res, fired) {
-  const mine = L.id === 'Mine', verb = r.effect === 'avoid' ? (mine ? 'do not eat' : L.group ? 'avoids' : 'does not eat') : mine ? 'are careful with' : 'is careful with', exc = fired ? [] : (r.except || []).filter(e => !(L.allowed || L.allows || []).includes(e));
+  const mine = L.id === 'Mine', verb = r.verb ? 'does not ' + esc(r.verb) : r.effect === 'avoid' ? (mine ? 'do not eat' : L.group ? 'avoids' : 'does not eat') : mine ? 'are careful with' : 'is careful with', exc = fired ? [] : (r.except || []).filter(e => !(L.allowed || L.allows || []).includes(e));
   return `${mine ? 'You' : esc(L.short)} ${verb} ${r.ruling ? 'anything obtained by ' : ''}${link(r.target, null, res)}` +
     (r.with && r.with.length ? ' together with ' + r.with.map(w => link(w, null, res)).join(' or ') : '') +
     (exc.length ? ', except ' + exc.map(e => link(e, null, res)).join(' and ') : '') + (r.anyForm ? ', in any form' : '');
@@ -2106,6 +2129,7 @@ function answer(q) {
   if (pq.kind === 'avoids') return answerAvoids(pq);
   if (pq.kind === 'notfor') return answerNotFor(pq);
   if (pq.kind === 'eats') return answerEats(pq);
+  if (pq.kind === 'verb') return answerVerb(pq);
   if (pq.kind === 'what') return answerWhat(pq.thing);
   const s = OntoNL.parseStatement(q, ctx);
   if (s.ok && (s.mine || s.kind === 'lensdef')) return mineReadBack(q, s);
@@ -2315,6 +2339,19 @@ function answerNotFor(pq) {
   return `<p class="readas">I read this as: which products are not for ${esc(L.person)}?</p><p class="word">${by.not_suitable.length} of ${prods.length}.</p>
     <div class="why"><p><strong class="v-not_suitable">No</strong> for ${by.not_suitable.map(x => link(x)).join(', ') || 'none'}.</p><p><strong class="v-caution">Check first</strong> for ${by.caution.map(x => link(x)).join(', ') || 'none'}.</p><p class="muted small">Ask ${qlink('Can ' + asker(L) + ' eat ' + nameOf(by.not_suitable[0] || prods[0].id).replace(/\s*\(.*\)$/, '').toLowerCase() + '?')} to see why.</p></div>`;
 }
+// a verb of its own, such as wear: No when a rule for it applies, and otherwise no answer. It never says Yes (benchmarks#47)
+function answerVerb(pq) {
+  const L = pq.lens && lensOf(pq.lens), rules = L ? L.rules.filter(r => r.verb === pq.verb) : [], th = OntoNL.resolveThing(pq.thing, st), ids = th.id ? [th.id] : th.ambiguous || [];
+  const read = `<p class="readas">I read this as: can ${L ? esc(asker(L)) : 'you'} ${esc(pq.verb)} ${esc(pq.thing.toLowerCase())}?</p>`;
+  const none = why => `${read}<p class="word long">I have no rule for that.</p><div class="why"><p>${why}</p></div>`;
+  if (!rules.length) return none(`${L ? esc(L.short) + ' has no rule' : 'I have no rule of yours'} about what to ${esc(pq.verb)}, and I never say Yes without one. You can write one in <a href="#write">Write</a>, for example “${esc(L ? L.short : 'Jain')} does not ${esc(pq.verb)} ${esc(pq.thing.toLowerCase())}.”`);
+  if (!ids.length) return unknownThing(pq.thing);
+  const res = runReasoner(null, null, ids, pq.verb), W = res.s.lenses.find(x => x.id === L.id), no = ids.map(x => [x, res.V.of(x, W)]).filter(([, v]) => v.verdict === 'not_suitable' && v.rules.concat((v.via || []).flatMap(y => y.v.rules)).length);
+  if (no.length < ids.length) return none(no.length ? `“${esc(pq.thing)}” can mean ${ids.map(x => link(x)).join(' or ')}, and only ${no.map(([x]) => link(x)).join(' and ')} is a No. Name the one you mean.`
+    : `Nothing written says ${esc(L.short)} does not ${esc(pq.verb)} ${ids.map(x => link(x)).join(' or ')}, so I do not say Yes or No.`);
+  const [pid, v] = no[0], by = [...new Set(v.rules.concat((v.via || []).flatMap(y => y.v.rules)).map(r => ((st.sources || {})[r.prov] || {}).by).filter(Boolean))];
+  return `${read}<p class="word v-not_suitable">No.</p><div class="why">${reasons(res, pid, W, v).map(x => `<p>${x}</p>`).join('')}${by.length ? `<p>Written by ${esc(by.join(' and '))}.</p>` : ''}</div>`;
+}
 function answerEats(pq) {
   const L = lensOf(pq.lens);
   const prods = st.pages.filter(p => p.facts.some(f => f[0] === 'contains')), of = v => prods.filter(p => R.V.of(p.id, L).verdict === v).map(p => link(p.id));
@@ -2401,7 +2438,7 @@ function alone(scratch, about) {
 }
 function describe(s, scratch) {
   if ((s.kind === 'rule' && s.mine) || s.kind === 'lensdef') return esc(OntoNL.describe(s, OntoNL.makeContext(scratch)));
-  if (s.kind === 'rule') return `${esc(s.lensName || (scratch.lenses.find(L => L.id === s.lens) || {}).short || s.lens)} ${s.effect === 'avoid' ? 'does not eat' : s.effect === 'caution' ? 'is careful with' : 'allows'} ${esc(s.targets.join(', '))}${s.except.length ? ', except ' + esc(s.except.join(', ')) : ''}${s.anyForm ? ', in any form' : ''}.`;
+  if (s.kind === 'rule') return `${esc(s.lensName || (scratch.lenses.find(L => L.id === s.lens) || {}).short || s.lens)} ${s.effect === 'avoid' ? 'does not ' + (s.verb || 'eat') : s.effect === 'caution' ? 'is careful with' : 'allows'} ${esc(s.targets.join(', '))}${s.except.length ? ', except ' + esc(s.except.join(', ')) : ''}${s.anyForm ? ', in any form' : ''}.`;
   if (s.kind === 'define') return `${esc(s.subject)} is a ${esc(s.genus)} that ${esc(REL[s.prop])} ${esc(s.value.toLowerCase())} (a definition).`;
   if (s.kind === 'alias') return `${esc(s.subject)} is also called ${esc(s.targets.join(', '))}.`;
   return `${esc(s.subject)} ${esc(REL[s.rel])} ${esc(s.targets.join(', '))}.`;
@@ -2428,6 +2465,7 @@ function viewWrite() {
       <tr><td>X is also called Y</td><td class="muted">Potato is also called aloo.</td></tr>
       <tr><td>An X is a Y that grows underground</td><td class="muted">An anantkay is a vegetable that grows underground.</td></tr>
       <tr><td>Lens does not eat, denies or avoids X</td><td class="muted">Jain diet denies root vegetables.</td></tr>
+      <tr><td>Lens does not wear X</td><td class="muted">Jain does not wear leather. Then ask: Can a Jain wear leather?</td></tr>
       <tr><td>Lens is careful with or limits X</td><td class="muted">Vegan limits additives of unstated origin.</td></tr>
       <tr><td>Lens allows X</td><td class="muted">Jain diet allows ghee.</td></tr>
       <tr><td>Add “except X” or “in any form” to a rule</td><td class="muted">Jain does not eat onion in any form.</td></tr>
@@ -2477,7 +2515,7 @@ function viewLenses() {
   main.innerHTML = `<h1>Lenses</h1><p class="lede">A lens is one diet's rules, each with its source. Add or change rules in <a href="#write">Write</a>, for example “Keto does not eat sugar.”</p>
     <p class="try">${st.lenses.filter(L => !L.group).map(L => `<a href="#lens-${esc(L.id)}" data-jump="lens-${esc(L.id)}">${esc(L.name)}</a>`).join(', ')}, <a href="#lens-eu" data-jump="lens-eu">EU allergens</a>, <a href="#lens-other" data-jump="lens-other">other diets</a></p>
     ${st.lenses.filter(L => !L.group).map(L => {
-      const rules = L.rules.map((r, i) => Object.assign({i}, OntoCore.lensRules(L)[i])).filter(r => !L.rules[r.i].fromBase), base = L.base && lensOf(L.base);
+      const rules = L.rules.map((r, i) => Object.assign({i}, OntoCore.lensRules(L).find(x => x.id === `R${L.id}x${i}`) || r)).filter(r => !L.rules[r.i].fromBase), base = L.base && lensOf(L.base);
       const moved = cmp.filter(m => m[1] === L.id);
       const counts = {not_suitable: 0, caution: 0, suitable: 0}; prods.forEach(p => counts[R.V.of(p.id, L).verdict]++);
       return `<section class="lensblock col" id="lens-${esc(L.id)}"><h2>${esc(L.name)}</h2>${L.about ? `<p class="why">${esc(L.about)}</p>` : ''}
@@ -2578,7 +2616,7 @@ function logLine(t) { (st.log = st.log || []).push({at: new Date().toISOString()
 function changed(msg) { if (msg) note = msg; save(); index(); reason(); }
 function addLines() {
   const before = JSON.stringify({pages: st.pages, lenses: st.lenses, log: st.log}), done = [];
-  let facts = 0, created = [], lensId = null, thing = '', made = '';
+  let facts = 0, created = [], lensId = null, thing = '', made = '', verb = 'eat';
   const source = YOU();
   draft.split('\n').forEach(line => {
     const s = OntoNL.parseStatement(line, OntoNL.makeContext(st));
@@ -2586,6 +2624,7 @@ function addLines() {
     const ch = OntoNL.apply(s, st, source);
     if (!ch.changes.length) return;
     facts += ch.changes.length; created = created.concat(ch.created); done.push(OntoNL.clean(line) + '.');
+    if (s.verb) { verb = s.verb; thing = thing || OntoNL.clean(s.targets[0]); }
     if (s.kind === 'rule') lensId = lensId || OntoNL.makeContext(st).lens(s.lens || s.lensName);
     if (s.kind === 'fact' && s.rel === 'contains') made = made || s.subject;
     else if (s.kind !== 'rule') thing = thing || s.subject;
@@ -2595,7 +2634,7 @@ function addLines() {
   undo.push(before); if (undo.length > 10) undo.shift();
   (st.log = st.log || []).push({at: new Date().toISOString(), lines: done});
   const L = lensOf(lensId) || lensOf('Jain') || st.lenses[0];
-  changed(`Added ${facts} ${facts === 1 ? 'change' : 'changes'}${created.length ? ', with new concepts ' + esc(created.join(', ')) : ''}. ${thing ? 'Now ask: ' + qlink('Can ' + asker(L) + ' eat ' + thing.toLowerCase() + '?') : ''}`);
+  changed(`Added ${facts} ${facts === 1 ? 'change' : 'changes'}${created.length ? ', with new concepts ' + esc(created.join(', ')) : ''}. ${thing ? 'Now ask: ' + qlink('Can ' + asker(L) + ' ' + verb + ' ' + thing.toLowerCase() + '?') : ''}`);
 }
 document.addEventListener('click', e => {
   const j = e.target.closest('[data-jump]');
@@ -2632,7 +2671,7 @@ document.addEventListener('click', e => {
   if (a === 'undo' && undo.length) { const s = JSON.parse(undo.pop()); st.pages = s.pages; st.lenses = s.lenses; st.log = s.log; return changed('Undone.'); }
   if (a === 'reset') { if (!confirm('Discard your changes and go back to the published ontology?')) return; st = fresh(); undo = []; return changed('Back to the published ontology.'); }
   if (a === 'unfact') { snap(); const p = byId[arg]; const [f] = p.facts.splice(+c.dataset.index, 1); logLine(`Removed: ${p.name} ${REL[f[0]]} ${nameOf(f[1])}.`); return changed(); }
-  if (a === 'unrule') { snap(); const L = lensOf(c.dataset.lens); const [r] = L.rules.splice(+c.dataset.index, 1); logLine(`Removed the rule: ${L.short} ${r.effect === 'avoid' ? 'does not eat' : 'is careful with'} ${nameOf(r.target)}.`); return changed(); }
+  if (a === 'unrule') { snap(); const L = lensOf(c.dataset.lens); const [r] = L.rules.splice(+c.dataset.index, 1); logLine(`Removed the rule: ${L.short} ${r.effect === 'avoid' ? 'does not ' + (r.verb || 'eat') : 'is careful with'} ${nameOf(r.target)}.`); return changed(); }
   if (a === 'droplens') { snap(); logLine(`Deleted the ${lensOf(c.dataset.lens).short} lens.`); st.lenses = st.lenses.filter(L => L.id !== c.dataset.lens); return changed(); }
 });
 document.addEventListener('change', e => {

@@ -52,7 +52,8 @@ var OntoCore = (function () {
     return ex.concat((r.written && !r.fromBase ? [] : L.allows || []).filter(function (a) { return ex.indexOf(a) < 0; }));
   }
 
-  // Every lens rule as one list: written rules plus the rulings of a lens that decides by process.
+  // Every lens rule as one list: written rules plus the rulings of a lens that decides by process. A rule with a verb of its own
+  // ("does not wear") is no rule about eating: it is left out here, and forVerb gives the lenses with nothing but those.
   function lensRules(L) {
     // "allows" (for example "Jain diet allows ghee") is an exception to every rule of the lens, rulings included
     var allows = L.allowed || L.allows || [];
@@ -61,7 +62,10 @@ var OntoCore = (function () {
       var v = L.rulings[p];
       if (v !== "veg") out.push({ id: "R" + L.id + "x" + p, effect: v === "not" ? "avoid" : "caution", target: p, except: allows.slice(), why: (L.why || {})[p] || "", sources: L.sources, ruling: true });
     });
-    return out;
+    return out.filter(function (r) { return r.verb === L.verb; });
+  }
+  function forVerb(st, verb) {
+    return Object.assign({}, st, { lenses: derive(st).lenses.map(function (L) { return Object.assign({}, L, { verb: verb, base: null, rulings: null, allows: [], allowed: [] }); }) });
   }
 
   // A custom lens names a base lens ("Pescatarian" is based on Vegetarian): it takes every rule and ruling of the base,
@@ -169,6 +173,9 @@ var OntoCore = (function () {
           (r.anyForm ? "; :anyForm :yes" : "") + ".");
       });
     });
+    if (opts && opts.prov) st.lenses.forEach(function (L) { L.rules.forEach(function (r, n) {
+      if (r.verb !== L.verb) out.push(id("R" + L.id + "x" + n) + " :verb " + lit(r.verb) + "; :ofLens " + id(L.id) + "; :target " + id(r.target) + (r.except || []).map(function (e) { return "; :except " + id(e); }).join("") + (r.anyForm ? "; :anyForm :yes" : "") + ".");
+    }); });
     if (opts && opts.prov) out.push(provN3(st));
     out.push(RULES);
     return out.join("\n") + "\n";
@@ -465,7 +472,7 @@ var OntoCore = (function () {
     return out;
   }
 
-  return { REL: REL, RULES: RULES, toN3: toN3, parse: parse, slice: slice, verdicts: verdicts, chain: chain, compare: compare, lensRules: lensRules, derive: derive,
+  return { REL: REL, RULES: RULES, toN3: toN3, parse: parse, slice: slice, verdicts: verdicts, chain: chain, compare: compare, lensRules: lensRules, forVerb: forVerb, derive: derive,
            upgrade: upgrade, provOf: provOf, sensesVerdict: sensesVerdict, compose: compose, settle: settle, heldBy: heldBy };
 })();
 if (typeof module !== "undefined") module.exports = OntoCore;

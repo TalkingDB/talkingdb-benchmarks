@@ -90,6 +90,8 @@ You need Node 18 or later. Step 3 runs eyeling on the published ontology and pri
 
 Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies root vegetables"), "Vegan is careful with Additive of unstated origin", "Jain diet allows ghee", with "except", "in any form" and "together with" (Strict Jain is careful with a pulse together with curd, the dwidal rule). Changing a rule shows how many published verdicts it moves. A rule with an amount ("avoids sugar above 10 g") or about something missing ("product without a unit") is refused, because the reasoner cannot check it. A diet typed as a question ("I do not eat peanuts because I am allergic") is not offered for use while it holds a word the ontology does not know, because the rule would cover nothing.
 
+A rule can have a verb of its own: "Jain does not wear leather", then "Can a Jain wear leather?" is No. Rules about wearing answer only questions about wearing, and a question with no such rule gets no answer, never Yes. To teach another verb, add it to `VERBS` in [onto-nl.js](onto-nl.js).
+
 ## Files
 
 | File | What it is |

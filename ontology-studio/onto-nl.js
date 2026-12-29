@@ -16,7 +16,10 @@ var OntoNL = (function () {
       .filter(Boolean);
   }
 
+  // The verbs besides eat that a lens can have a rule for. To teach one more, add it here: "wear|carry" (benchmarks#47)
+  var VERBS = "wear";
   var LENS_VERBS = [
+    [new RegExp("^(?:does not|doesn't|do not|don't|cannot|can't|can not|should not|shouldn't|must not|never)\\s+(" + VERBS + ")s?\\s+", "i"), "avoid"],
     [/^(?:does not|doesn't|do not|don't|cannot|can't|can not|should not|shouldn't|must not|never)\s+(?:eat|eats|consume|have|drink)\s+/i, "avoid"],
     [/^(?:avoids?|denies|deny|excludes?|forbids?|rejects?)\s+/i, "avoid"],
     [/^(?:is|are|am)\s+careful\s+with\s+/i, "caution"],
@@ -130,7 +133,7 @@ var OntoNL = (function () {
   // what you eat is taken out of the rules you wrote that cover it; within: only inside those products
   function lift(rules, a, st, within) {
     var up = above(a, st), k = within ? "within" : "except", v = within || a;
-    rules.forEach(function (r) { if (r.written && !r.fromBase && up[r.target] && (r[k] || []).indexOf(v) < 0) r[k] = (r[k] || []).concat(v); });
+    rules.forEach(function (r) { if (r.written && !r.verb && !r.fromBase && up[r.target] && (r[k] || []).indexOf(v) < 0) r[k] = (r[k] || []).concat(v); });
   }
 
   // "I ..." in one shape, so every sentence about you is your own diet or is not read: { text, allergy, reason, also }, or { hint }.
@@ -224,7 +227,8 @@ var OntoNL = (function () {
     for (var i = 0; i < LENS_VERBS.length; i++) {
       var lv = LENS_VERBS[i];
       if (!lv[0].test(rest)) continue;
-      var L = lensSubject(subject, ctx);
+      var L = lensSubject(subject, ctx), verb = (lv[0].exec(rest)[1] || "").toLowerCase();
+      if (verb && me) return { ok: false, hint: "Your own diet is only about what you eat. Write this rule for a lens by its name, for example: Jain does not " + verb + " leather." };
       var isLens = !me && (!!L.id || dietSubject || lv[1] !== "allow");
       if (me && lv[1] !== "allow") L = { id: ctx.lens("my diet"), name: "My diet" };
       else if (me) break;
@@ -240,7 +244,7 @@ var OntoNL = (function () {
       if (!targets.length) return { ok: false, hint: "Say what the lens does not eat, for example: Jain does not eat root vegetables." };
       // your own lens avoids a thing in any form: "I do not eat onion" also means onion powder (read back before use)
       if (me) return { ok: true, kind: "rule", effect: lv[1], lens: L.id, lensName: "My diet", mine: true, targets: targets, except: exc, anyForm: true };
-      return { ok: true, kind: "rule", effect: lv[1], lens: L.id, lensName: L.id ? null : L.name, targets: targets, except: exc, anyForm: anyForm };
+      return Object.assign({ ok: true, kind: "rule", effect: lv[1], lens: L.id, lensName: L.id ? null : L.name, targets: targets, except: exc, anyForm: anyForm }, verb ? { verb: verb } : {});
     }
     if (me) return { ok: false, hint: "Start with a diet I know, for example \u201cI am vegetarian\u201d, or say what you do not eat, for example \u201cI do not eat onion\u201d." };
     for (var j = 0; j < FACT_VERBS.length; j++) {
@@ -267,7 +271,7 @@ var OntoNL = (function () {
     return { ok: false, hint: "Not a pattern I know. Try: is a type of, contains, is made from, grows underground, is also called, or a diet rule such as Jain does not eat onion." };
   }
 
-  // Questions -> { kind: "diet" | "isa" | "contains" | "avoids" | "notfor" | "eats" | "what", ... } or { kind: "unknown" }
+  // Questions -> { kind: "diet" | "isa" | "contains" | "avoids" | "notfor" | "eats" | "verb" | "what", ... } or { kind: "unknown" }
   function parseQuestion(q, ctx) {
     var t = clean(q).replace(/^(?:please|tell me|i want to know|do you know)\s+/i, "");
     var low = t.toLowerCase();
@@ -311,6 +315,8 @@ var OntoNL = (function () {
       return diet(ls, m[2]);
     if ((m = /^(?:why\s+)?(?:can|may|could|should|would)\s+(.+?)\s+(?:eat|have|drink|take|consume|use):?\s+(.+)$/i.exec(t)) && (ls = lensesOf(m[1])))
       return diet(ls, m[2]);
+    if ((m = new RegExp("^(?:why\\s+)?(?:can|may|could|should|would|does|do)\\s+(.+?)\\s+(" + VERBS + "):?\\s+(.+)$", "i").exec(t)) && (ls = lensesOf(m[1])) && ls.length === 1 && ls[0] !== "?phrase")
+      return { kind: "verb", verb: m[2].toLowerCase(), lens: ls[0] === "?mine" ? null : ls[0], thing: thing(m[3]) };
     if ((m = /^(?:why\s+)?(?:is|are)\s+(.+?)\s+(?:not\s+)?(?:ok|okay|fine|safe|allowed|suitable|good|alright)\s+for\s+(.+)$/i.exec(t)) && (ls = lensesOf(m[2])))
       return diet(ls, m[1]);
     if ((m = /^why\s+(?:is|are)\s+(.+?)\s+not\s+(?:for\s+)?(.+)$/i.exec(t)) && lensOf(m[2]))
@@ -495,7 +501,7 @@ var OntoNL = (function () {
         if (L.allows) L.allows = L.allows.filter(function (a) { return !back(a); });
         if (L.exceptions) L.exceptions = L.exceptions.filter(function (e) { return e.within || !back(e.allow); });
       }
-      var same = function (r) { return !r.fromBase && r.effect === effect && r.target === tid && !r.with; };
+      var same = function (r) { return !r.verb && !r.fromBase && r.effect === effect && r.target === tid && !r.with; };
       // every word it was written with: "beans", then "kidney beans", are one page and two sets of names
       if (more && more.words) L.rules.forEach(function (r) { if (same(r)) (r.words || []).forEach(function (w) { if (more.words.indexOf(w) < 0) more.words.push(w); }); });
       if (L.rules.some(function (r) { return same(r) && (!more || !more.words || (r.words || []).length === more.words.length) && !!r.anyForm === !!anyForm && (r.except || []).join() === exc.join() && (r.written ? !r.within : !(L.allows || []).length); })) return;
@@ -572,6 +578,15 @@ var OntoNL = (function () {
       if (exc.some(function (e) { return !e; })) return out;
       if (s.allergy) L.allergy = true;
       s.targets.forEach(function (t) {
+        // kept beside the eating rules, and takes nothing back from what the lens allows to eat
+        if (s.verb) {
+          var vid = kindPage(t);
+          if (!vid || L.rules.some(function (r) { return r.verb === s.verb && r.target === vid && !!r.anyForm === s.anyForm && (r.except || []).join() === exc.join(); })) return;
+          L.rules = L.rules.filter(function (r) { return !(r.written && r.verb === s.verb && r.target === vid); });
+          L.rules.push(Object.assign({ effect: s.effect, verb: s.verb, target: vid, except: exc, anyForm: s.anyForm, why: "", sources: [], written: true, words: [key(t)] }, sid ? { prov: sid } : {}));
+          out.about.push([vid, s.anyForm]); out.changes.push([L.id, s.verb, vid]);
+          return;
+        }
         if (s.effect !== "allow") { addWord(L, s.effect, t, exc, s.anyForm); return; }
         var tid = page(t);
         if (!tid) return;

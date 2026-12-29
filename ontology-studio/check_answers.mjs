@@ -4,7 +4,7 @@ import { createRequire } from "module";
 import { readFileSync } from "fs";
 import { gunzipSync } from "zlib";
 import { openPage } from "./page.mjs";
-const require = createRequire(import.meta.url), Core = require("./onto-core.js"), { reasonStream } = require("eyeling");
+const require = createRequire(import.meta.url), Core = require("./onto-core.js"), NL = require("./onto-nl.js"), { reasonStream } = require("eyeling");
 
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok   " : "FAIL ") + msg); if (!cond) failed++; };
@@ -72,5 +72,20 @@ holds([["Can a Jain eat rapeseed?", "Yes"], ["Can a strict Jain eat rapeseed?", 
   "no root vegetable rule applies to rapeseed, and the roots keep theirs");
 const oldCopy = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/seed-2.6.json.gz", import.meta.url)))); oldCopy.log = [];
 holds([q49(openPage(oldCopy), "Can a Jain eat rapeseed?", "Yes")], "a copy a visitor saved before the correction gets it too");
+
+// benchmarks#47: a verb of its own. A wear rule answers wear questions only, a lens without one has no answer, and no eat answer moves
+const WEAR = "Jain does not wear leather.", all = (s) => { const v = Core.verdicts(s, Core.parse(reasonStream(Core.toN3(s), { proof: false }).closureN3)); return JSON.stringify(now.pages.map((p) => s.lenses.map((L) => v.of(p.id, L).verdict))); };
+const dress = openPage(); dress.write(WEAR); dress.write("Suede is a type of leather.\nJain does not wear honey.\nJain does not wear wool.\nVegetarian does not wear potato.");
+const wears = [["Can a Jain wear leather?", /^I read this as: can a Jain wear leather\? No\. Jain does not wear Leather \. Written by you, in the studio\.$/], ["Can a Jain wear suede?", /\? No\. Suede is a type of Leather \. Jain does not wear Leather \. Written by you/],
+  ["Can a vegan wear leather?", /\? I have no rule for that\. Vegan has no rule about what to wear/], ["Can a Jain wear cotton?", /I do not know “cotton” yet/], ["Can a Jain wear salt?", /\? I have no rule for that\. Nothing written says Jain does not wear Salt/],
+  ["Can I wear leather?", /\? I have no rule for that\./], ["Can a Jain eat leather?", /\? Check first\./], ["Can a Jain eat honey?", /\? No\. .*does not eat Honey/], ["Can a vegetarian eat potato?", /\? Yes\./]].map(([q, want]) => { const a = dress.answer(q); return [want.test(a) && !(/ wear /.test(q) && / Yes\. /.test(a)), q, a]; });
+ok(wears.every((x) => x[0]), "a wear question is answered from the wear rules only, and never with Yes: " + wears.map((x) => (x[0] ? "" : "WRONG ") + `"${x[1]}" ` + x[2].slice(0, 230)).join("; "));
+const dressed = dress.saved(), kept = dressed.lenses.find((L) => L.id === "Jain").rules.filter((r) => r.verb).length;
+ok(kept === 3 && all(dressed) === all(now), `with ${kept} wear rules for a Jain, all ${now.pages.length * now.lenses.length} eat answers stay as they were`);
+dress.write("Jain does not eat leather."); dress.write("Jain allows leather."); // the same thing under both verbs: neither rule replaces the other
+const both = [dress.answer("Can a Jain wear leather?"), dress.answer("Can a Jain eat leather?")];
+ok(/ No\. Jain does not wear Leather/.test(both[0]) && !/ No\. /.test(both[1]), "a rule about eating leaves the wear rule alone: " + both.map((a) => a.slice(0, 160)).join(" / "));
+ok(/:RJainx\d+ :verb "wear"; :ofLens :Jain; :target :Leather\./.test(Core.toN3(dressed, { prov: true })) && !/:verb /.test(Core.toN3(dressed)), "the download carries the wear rules, and the eat questions run without them");
+const own47 = NL.parseStatement("I do not wear leather.", NL.makeContext(now)); ok(!own47.ok && /by its name/.test(own47.hint), "a wear rule of your own is handed back, never read as eating: " + own47.hint);
 
 process.exit(failed ? 1 : 0);
