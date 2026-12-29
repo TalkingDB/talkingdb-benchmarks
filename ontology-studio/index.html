@@ -501,9 +501,9 @@ var OntoCore = (function () {
           res.open = get("under", pid).filter(function (c) { return byId[c] && byId[c].kind === "process" && L.rulings[c] === undefined; });
       }
       if (hits.length || res.open.length || res.may.length || res.mayItems.length || res.mayUnknown.length) return res;
+      if (!allowed && (res.named = namedLike(pid, L))) return res;
       var can = allowed ? [] : canBe(pid, L);
       if (can.length) { res.canBe = can; return res; }
-      if (!allowed && (res.named = namedLike(pid, L))) return res;
       // an allergen lens never says Yes: finding no rule does not prove a food is free of the allergen (tsa#65)
       if (allergenLens(L)) { res.noRule = true; return res; }
       return { verdict: "suitable", rules: [] };
