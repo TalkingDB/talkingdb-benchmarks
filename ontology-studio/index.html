@@ -1863,7 +1863,8 @@ function status() {
 }
 
 // ---------- sentences ----------
-function defText(id, res) { const d = ((res || R).byId[id] || {}).def; return d ? `a ${esc(nameOf(d.genus, res).toLowerCase())} that ${esc(REL[d.prop] || d.prop)} ${esc(nameOf(d.value, res).toLowerCase())}` : ''; }
+function defWords(id, res) { const d = ((res || R).byId[id] || {}).def; return d ? `a ${nameOf(d.genus, res).toLowerCase()} that ${REL[d.prop] || d.prop} ${nameOf(d.value, res).toLowerCase()}` : ''; }
+const defText = (id, res) => esc(defWords(id, res));
 // fired: the rule decided this item, so its exceptions did not apply to it and are left out (they read as allowances).
 function ruleSentence(L, r, res, fired) {
   const mine = L.id === 'Mine', verb = r.effect === 'avoid' ? (mine ? 'do not eat' : L.group ? 'avoids' : 'does not eat') : mine ? 'are careful with' : 'is careful with', exc = fired ? [] : (r.except || []).filter(e => !(L.allowed || L.allows || []).includes(e));
@@ -2399,8 +2400,8 @@ function viewConcept() {
     ${noteHtml()}
     ${(p.alt || []).length ? `<p class="muted">Also called ${p.alt.map(esc).join(', ')}.</p>` : ''}
     <div class="col">${p.text ? `<p class="lede">${esc(p.text)}</p>` : ''}
-    <h2>Written in the ontology</h2>${p.def ? `<p class="why">${esc(p.name)} is ${defText(p.id)}. Anything that meets this counts as ${esc(p.name)}.</p>` : ''}
-    <ul class="plain">${p.facts.map((f, i) => `<li class="row" style="justify-content:space-between"><span>${factSentence(p, f)}${f[2] ? ` <span class="muted small">(${provText(R, p.id, f[0], f[1])})</span>` : ''}</span><button class="quiet danger small" data-action="unfact" data-index="${i}">Remove</button></li>`).join('') || '<li class="muted">Nothing yet. <a href="#write">Write what it is</a>.</li>'}</ul>
+    <h2>Written in the ontology</h2>
+    <ul class="plain">${p.def ? `<li class="row" style="justify-content:space-between"><span>${esc(p.name)} is ${defText(p.id)}. Anything that meets this counts as ${esc(p.name)}.${p.def.src ? ` <span class="muted small">(${provLine(OntoCore.provOf(st, p.id, p.def))})</span>` : ''}</span><button class="quiet danger small" data-action="undef" aria-label="Remove the definition">Remove</button></li>` : ''}${p.facts.map((f, i) => `<li class="row" style="justify-content:space-between"><span>${factSentence(p, f)}${f[2] ? ` <span class="muted small">(${provText(R, p.id, f[0], f[1])})</span>` : ''}</span><button class="quiet danger small" data-action="unfact" data-index="${i}">Remove</button></li>`).join('') || (p.def ? '' : '<li class="muted">Nothing yet. <a href="#write">Write what it is</a>.</li>')}</ul>
     ${(p.alt || []).length ? `<h2>Other names</h2><ul class="plain">${p.alt.map((a, i) => `<li class="row" style="justify-content:space-between"><span>${esc(a)} <span class="muted small">(${nameFrom(p, a)})</span></span><button class="quiet danger small" data-action="unname" data-index="${i}" aria-label="Remove the name ${esc(a)}">Remove</button></li>`).join('')}</ul>` : ''}
     ${get('classifiedAs').length || above.length || inherited.length || deep.length || members.length ? `<h2>Worked out by the reasoner</h2><ul class="plain">
       ${get('classifiedAs').map(c => `<li>${esc(p.name)} counts as ${link(c)}, because it is ${defText(c)}.</li>`).join('')}
@@ -2576,6 +2577,7 @@ document.addEventListener('click', e => {
   if (a === 'undo' && undo.length) { Object.assign(st, JSON.parse(undo.pop())); return changed('Undone.'); }
   if (a === 'reset') { if (!confirm('Discard your changes and go back to the published ontology?')) return; st = fresh(); undo = []; return changed('Back to the published ontology.'); }
   if (a === 'unfact') { snap(); const p = byId[arg]; const [f] = p.facts.splice(+c.dataset.index, 1); return did(`Removed: ${p.name} ${REL[f[0]]} ${nameOf(f[1])}.`); }
+  if (a === 'undef') { snap(); const p = byId[arg], was = defWords(p.id); delete p.def; return did(`Removed the definition: ${p.name} is ${was}.`); }
   if (a === 'unname') {
     snap(); const p = byId[arg], n = p.alt[+c.dataset.index];
     OntoNL.unname(st, p.id, n);
