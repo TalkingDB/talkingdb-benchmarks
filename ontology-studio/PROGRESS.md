@@ -122,6 +122,10 @@ Asked by Aaron: about 1,000 well known ingredients and products, each with its s
 
 Left for a decision, because the fix moves a published verdict: pectin is Yes for a Jain although the EU text allows other plants than citrus and apple; whey protein concentrate is Yes for a vegetarian although whey powder is Check first for its rennet; hydrogenated vegetable oil and sugar are Yes for a vegan although Open Food Facts says maybe; glucose syrup is Yes for a Jain although dextrose is Check first, since the starch can be a root; asafoetida and stevia for a Jain; sucralose is written as obtained by plant harvest. Older and not touched: Rapeseed is filed as a root vegetable, and "Is oyster extract vegetarian?" is not read, because that pattern takes a food of one word.
 
+## Editing the ontology by hand (benchmarks#25 to #31, 29 Dec 2026)
+
+1. **A name points at one concept (#25).** Write refuses "Onion is also called aloo" and names Potato. Nothing of the line is kept, also when it holds other names or a new concept. A saved copy that already has a name on two concepts keeps it.
+
 ## Design reviews (critique, audit, finish review)
 
 Scores, before and after the redesign (same contracts, separate reviewers each time):

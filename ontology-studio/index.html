@@ -106,7 +106,7 @@ ul.plain li:last-child{border-bottom:1px solid var(--rule)}
 ol.reads{list-style:none;padding:0;margin:1.75rem 0 0}
 ol.reads li{display:grid;grid-template-columns:1.75rem 1fr;gap:var(--s1);padding:.5rem 0;border-top:1px solid var(--rule)}
 ol.reads .n{color:var(--muted);font-variant-numeric:tabular-nums}
-.tag-new{font-weight:600}.tag-known{color:var(--muted);font-weight:600}.tag-bad{color:var(--ink);font-weight:600}
+.tag-new{font-weight:600}.tag-known{color:var(--muted);font-weight:600}.tag-bad,.tag-refused{color:var(--ink);font-weight:600}
 .addrow{margin-top:var(--s3)}
 .note{margin-top:var(--s2);padding-top:var(--s1);border-top:1px solid var(--ink);max-width:var(--measure)}
 .patterns table{border-collapse:collapse;margin-top:var(--s1)}
@@ -1024,7 +1024,7 @@ var OntoNL = (function () {
   // Apply one understood statement to st (pages and lenses). Returns {changes: [...], created: [...]} in plain words.
   // source: who wrote it, {kind, by, date}; it is stored once in st.sources and each new fact points to it.
   function apply(s, st, source) {
-    var ctx = makeContext(st), taken = {}, out = { changes: [], created: [], ambiguous: [], shared: [], about: [] };
+    var ctx = makeContext(st), taken = {}, out = { changes: [], created: [], ambiguous: [], about: [] };
     var was = JSON.stringify(st.lenses);
     if (s.kind === "rule" || s.kind === "lensdef") out.refused = cannotCheck((s.effect === "allow" ? [] : s.targets || []).concat(s.avoid || []), ctx, true) ||
       cannotCheck([].concat(s.effect === "allow" ? s.targets : [], s.except || [], s.allow || [], (s.within || []).map(function (x) { return x.allow; }), (s.within || []).map(function (x) { return x.within; })), ctx);
@@ -1035,6 +1035,12 @@ var OntoNL = (function () {
       if (s.kind === "rule" && s.effect === "allow" && (s.except || []).length) out.refused = "I cannot save an exception to what a lens allows yet: “" + clean(may.join(", ")) + " except " + s.except.join(", ") + "”. Allow each thing by its name";
       else if (odd) out.refused = "I cannot check “" + clean(odd) + "” yet, and allowing only the rest could allow more than you mean. Write one thing in each sentence";
     }
+    // a name points at one concept: when another one answers to it, nothing of the sentence is kept
+    var called = s.kind === "alias" ? ctx.senses(s.subject) : [];
+    if (s.kind === "alias" && called.length < 2) out.refused = s.targets.map(function (t) {
+      var others = ctx.senses(t).filter(function (x) { return x !== called[0]; });
+      return others.length ? "\u201c" + clean(t) + "\u201d is already a name of " + others.map(ctx.name).join(" and ") : "";
+    }).filter(Boolean).join("; ");
     if (out.refused) return out;
     var sid = null;
     if (source) {
@@ -1117,9 +1123,7 @@ var OntoNL = (function () {
     else if (s.kind === "alias") {
       var aid = page(s.subject);
       if (aid) s.targets.forEach(function (t) {
-        if ((byId[aid].alt || []).indexOf(t) >= 0) return;
-        var others = ctx.senses(t).filter(function (x) { return x !== aid; });
-        if (others.length) out.shared.push({ word: clean(t), ids: others.concat([aid]) });
+        if ([byId[aid].name].concat(byId[aid].alt).some(function (n) { return key(n) === key(t); })) return;
         byId[aid].alt.push(t); out.changes.push([aid, "alias", t]);
       });
     }
@@ -2290,7 +2294,7 @@ function readLines(text) {
     if (s.empty) return null;
     if (!s.ok) return {n: i + 1, tag: 'bad', text: esc(s.hint)};
     const ch = OntoNL.apply(s, scratch);
-    if (ch.refused) return {n: i + 1, tag: 'bad', text: esc(cap(ch.refused)) + '.'};
+    if (ch.refused) return {n: i + 1, tag: 'refused', text: esc(cap(ch.refused)) + '.'};
     if (ch.ambiguous.length) return {n: i + 1, tag: 'bad', text: ch.ambiguous.map(a => `“${esc(a.word)}” can mean ${a.ids.map(id => esc(nameOf(id))).join(' or ')}`).join('; ') + '. Name one; nothing is guessed.'};
     const reading = describe(s, scratch) + esc(ch.instead || '');
     return {n: i + 1, tag: ch.changes.length ? 'new' : 'known', about: ch.about, text: reading + (ch.created.length ? ` <span class="muted">New: ${esc(ch.created.join(', '))}.</span>` : '')};
@@ -2312,8 +2316,8 @@ function describe(s, scratch) {
 }
 function readsHtml(text) {
   const rows = readLines(text);
-  const counts = {new: 0, known: 0, bad: 0}; rows.forEach(r => counts[r.tag]++);
-  const tag = {new: 'New', known: 'Already known', bad: 'Not understood'};
+  const counts = {new: 0, known: 0, refused: 0, bad: 0}; rows.forEach(r => counts[r.tag]++);
+  const tag = {new: 'New', known: 'Already known', refused: 'Refused', bad: 'Not understood'};
   return {html: rows.map(r => `<li><span class="n">${r.n}</span><span><span class="tag-${r.tag}">${tag[r.tag]}.</span> ${r.text}</span></li>`).join(''), counts};
 }
 function viewWrite() {
@@ -2340,7 +2344,7 @@ function viewWrite() {
       <p class="row addrow">${undo.length ? '<button class="quiet" data-action="undo">Undo the last change</button>' : ''}<button class="quiet danger" data-action="reset">Reset to the published ontology</button></p>` : ''}`;
   note = '';
 }
-function summaryText(c) { return [c.new ? `${c.new} new` : '', c.known ? `${c.known} already known` : '', c.bad ? `${c.bad} not understood, and left out` : ''].filter(Boolean).join(', '); }
+function summaryText(c) { return [c.new ? `${c.new} new` : '', c.known ? `${c.known} already known` : '', c.refused ? `${c.refused} refused, and left out` : '', c.bad ? `${c.bad} not understood, and left out` : ''].filter(Boolean).join(', '); }
 function viewBrowse() {
   const q = OntoNL.key(arg || '');
   const kinds = [['product', 'Products'], ['page', 'Yours'], ['ingredient', 'Ingredients'], ['class', 'Groups'], ['process', 'Ways of obtaining food']];
@@ -2495,7 +2499,7 @@ function addLines() {
     else if (s.kind !== 'rule') thing = thing || s.subject;
   });
   thing = made || thing;
-  if (!done.length) { note = 'Nothing new to add: every line is already known or not understood.'; render(); return; }
+  if (!done.length) { note = 'Nothing new to add: every line is already known, refused or not understood.'; render(); return; }
   undo.push(before); if (undo.length > 10) undo.shift();
   (st.log = st.log || []).push({at: new Date().toISOString(), lines: done});
   const L = lensOf(lensId) || lensOf('Jain') || st.lenses[0];

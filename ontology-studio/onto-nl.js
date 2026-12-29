@@ -423,7 +423,7 @@ var OntoNL = (function () {
   // Apply one understood statement to st (pages and lenses). Returns {changes: [...], created: [...]} in plain words.
   // source: who wrote it, {kind, by, date}; it is stored once in st.sources and each new fact points to it.
   function apply(s, st, source) {
-    var ctx = makeContext(st), taken = {}, out = { changes: [], created: [], ambiguous: [], shared: [], about: [] };
+    var ctx = makeContext(st), taken = {}, out = { changes: [], created: [], ambiguous: [], about: [] };
     var was = JSON.stringify(st.lenses);
     if (s.kind === "rule" || s.kind === "lensdef") out.refused = cannotCheck((s.effect === "allow" ? [] : s.targets || []).concat(s.avoid || []), ctx, true) ||
       cannotCheck([].concat(s.effect === "allow" ? s.targets : [], s.except || [], s.allow || [], (s.within || []).map(function (x) { return x.allow; }), (s.within || []).map(function (x) { return x.within; })), ctx);
@@ -434,6 +434,12 @@ var OntoNL = (function () {
       if (s.kind === "rule" && s.effect === "allow" && (s.except || []).length) out.refused = "I cannot save an exception to what a lens allows yet: “" + clean(may.join(", ")) + " except " + s.except.join(", ") + "”. Allow each thing by its name";
       else if (odd) out.refused = "I cannot check “" + clean(odd) + "” yet, and allowing only the rest could allow more than you mean. Write one thing in each sentence";
     }
+    // a name points at one concept: when another one answers to it, nothing of the sentence is kept
+    var called = s.kind === "alias" ? ctx.senses(s.subject) : [];
+    if (s.kind === "alias" && called.length < 2) out.refused = s.targets.map(function (t) {
+      var others = ctx.senses(t).filter(function (x) { return x !== called[0]; });
+      return others.length ? "\u201c" + clean(t) + "\u201d is already a name of " + others.map(ctx.name).join(" and ") : "";
+    }).filter(Boolean).join("; ");
     if (out.refused) return out;
     var sid = null;
     if (source) {
@@ -516,9 +522,7 @@ var OntoNL = (function () {
     else if (s.kind === "alias") {
       var aid = page(s.subject);
       if (aid) s.targets.forEach(function (t) {
-        if ((byId[aid].alt || []).indexOf(t) >= 0) return;
-        var others = ctx.senses(t).filter(function (x) { return x !== aid; });
-        if (others.length) out.shared.push({ word: clean(t), ids: others.concat([aid]) });
+        if ([byId[aid].name].concat(byId[aid].alt).some(function (n) { return key(n) === key(t); })) return;
         byId[aid].alt.push(t); out.changes.push([aid, "alias", t]);
       });
     }

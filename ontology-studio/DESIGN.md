@@ -271,7 +271,7 @@ A ruled table with no outer box: the lens name as a link, the verdict as a colou
 When an answer is Check first, a note under a 2px amber top rule, headed in size 3 Space Grotesk, lists what is missing and the sentence that would settle it, one ruled row per fact.
 
 ### Read Back List
-In Write, each typed line is shown as it was read: a muted number in tabular figures, a Plex Sans 600 tag (New in ink, Already known in muted, Not understood in ink), the sentence as read, and any new names in muted text. Rows are separated by hairlines.
+In Write, each typed line is shown as it was read: a muted number in tabular figures, a Plex Sans 600 tag (New in ink, Already known in muted, Refused and Not understood in ink), the sentence as read, and any new names in muted text. Rows are separated by hairlines.
 
 ### Ruled Lists and Ingredient Tree
 Lists of suggestions, rules and facts are unmarked rows with hairlines above and below. The ingredient tree is the one bulleted list: nested names with percentages and E numbers in plain text, and "(not in the ontology)" in muted text for names the page does not know.
