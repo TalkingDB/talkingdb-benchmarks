@@ -2,6 +2,7 @@
 //   node check_answers.mjs   (exit 1 on any failure; npm test runs it after check_ontology.mjs)
 import { createRequire } from "module";
 import { readFileSync } from "fs";
+import { gunzipSync } from "zlib";
 import { openPage } from "./page.mjs";
 const require = createRequire(import.meta.url), Core = require("./onto-core.js"), { reasonStream } = require("eyeling");
 
@@ -61,5 +62,15 @@ ok(can.length > 3 && eats.every((a) => a === eats[0]) && eats[0].startsWith(`I r
 ok(["What do vegans not eat?", "What can't a vegan eat?", "What do vegans avoid?"].every((q) => published.answer(q) === eatsNot) && /what does a vegan not eat\? 1 rules\. Vegan does not eat Animal ingredient/.test(eatsNot), "what vegans do not eat keeps its answer: " + eatsNot.slice(0, 160));
 const other46 = [["What does a Jain eat?", /which products can a Jain eat/], ["Which products are nut free?", /\? 0 of \d+\. Yes for none/], ["What can a vegan not eat?", /what does a vegan not eat/i], ["Which products are not for a vegan?", /which products are not for a vegan/], ["What contains garlic?", /what contains garlic/i], ["What do vegans never eat?", /^(?!.*can a vegan eat)/]].map(([q, r]) => [q, r, published.answer(q)]);
 ok(other46.every(([, r, a]) => r.test(a)), "the questions next to it are read as they say: " + other46.map(([q, r, a]) => `${q} ${r.test(a) ? "ok" : "WRONG " + a.slice(0, 160)}`).join("; "));
+
+// benchmarks#37: Open Food Facts files rapeseed under root vegetables. It is a seed, and the import says so when it runs again
+const { build } = await import("./expand.mjs"), snap = JSON.parse(readFileSync(new URL("./imports/expand-2026-12-11.json", import.meta.url), "utf8"));
+const seedOf = (s) => s.pages.find((p) => p.id === "Rapeseed").facts.map((f) => f.slice(0, 2).join(" ")).sort().join(", "), isSeed = "obtainedBy PlantHarvest, typeOf Seed";
+const before = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/seed-2.4.json.gz", import.meta.url)))), imported = [now, before].map((s) => seedOf(build(s, snap).st));
+ok(seedOf(now) === isSeed && imported.every((x) => x === isSeed), `rapeseed is a seed, and stays one when the import runs again: ${seedOf(now)} / ${imported.join(" / ")}`);
+holds([["Can a Jain eat rapeseed?", "Yes"], ["Can a strict Jain eat rapeseed?", "Yes"], ["Can a Jain eat rutabaga?", "No"], ["Can a Jain eat sugar beet?", "No"], ["Can a Jain eat turnip?", "No"], ["Can a vegan eat rapeseed?", "Yes"], ["Can a Jain eat rapeseed oil?", "Yes"], ["Can a vegetarian eat rapeseed?", "Yes"]].map(([q, w]) => q49(published, q, w)),
+  "no root vegetable rule applies to rapeseed, and the roots keep theirs");
+const oldCopy = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/seed-2.6.json.gz", import.meta.url)))); oldCopy.log = [];
+holds([q49(openPage(oldCopy), "Can a Jain eat rapeseed?", "Yes")], "a copy a visitor saved before the correction gets it too");
 
 process.exit(failed ? 1 : 0);
