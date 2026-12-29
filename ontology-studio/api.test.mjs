@@ -16,7 +16,7 @@ const ask = async (lens, ...items) => (await post({ lens, items })).json;
 const kinds = (item) => item.steps.map((s) => s.kind);
 
 test("1. it starts only when every verdict is the one HermiT gave", () => {
-  assert.equal(checked(seed), 916);
+  assert.equal(checked(seed).verdicts, 916);
   const wrong = structuredClone(seed);
   wrong.lenses.find((L) => L.id === "Jain").rules = [];
   assert.throws(() => checked(wrong), /of 916 verdicts differ from HermiT/);
