@@ -587,6 +587,21 @@ var OntoNL = (function () {
     return out;
   }
 
+  // ---------- changes made on a concept page ----------
+  // What a visitor takes out is kept in st.gone, in order, so that a newer seed can be read without it (redo).
+  function gone(st, what) { (st.gone = st.gone || []).push(what); }
+  function unname(st, id, name) {
+    st.pages.forEach(function (p) {
+      if (p.id !== id) return;
+      p.alt = p.alt.filter(function (a) { if (key(a) !== key(name)) return true; if (p.altSrc) delete p.altSrc[a]; return false; });
+    });
+    gone(st, ["name", id, name]);
+  }
+  function redo(st, list) {
+    list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); });
+    return st;
+  }
+
   // A diet saved by an older studio kept each word you wrote as one food. Read it again, so it covers what the word covers
   // now, on a published lens too. Your own diet is taken out when it rests on a word nothing is known about, so the studio asks
   // for it again: it gave a wrong Yes. A lens built on it stays, and never says Yes until you do. What you eat stays out of a
@@ -1113,7 +1128,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
+           makeContext: makeContext, apply: apply, unname: unname, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;

@@ -88,6 +88,8 @@ You need Node 18 or later. Step 3 runs eyeling on the published ontology and pri
 | is also called | another name, used to read labels; refused when another concept already has the name |
 | is a ... that ... (a definition) | a genus plus a differentia: "anantkay is a vegetable that grows underground" collects every match by itself |
 
+On a concept page you can take off a fact or another name again. The page says what changed, with Undo beside it.
+
 Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies root vegetables"), "Vegan is careful with Additive of unstated origin", "Jain diet allows ghee", with "except", "in any form" and "together with" (Strict Jain is careful with a pulse together with curd, the dwidal rule). Changing a rule shows how many published verdicts it moves. A rule with an amount ("avoids sugar above 10 g") or about something missing ("product without a unit") is refused, because the reasoner cannot check it. A diet typed as a question ("I do not eat peanuts because I am allergic") is not offered for use while it holds a word the ontology does not know, because the rule would cover nothing.
 
 ## Files

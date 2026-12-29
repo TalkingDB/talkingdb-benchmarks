@@ -126,6 +126,7 @@ Left for a decision, because the fix moves a published verdict: pectin is Yes fo
 
 1. **A name points at one concept (#25).** Write refuses "Onion is also called aloo" and names Potato. Nothing of the line is kept, also when it holds other names or a new concept. A saved copy that already has a name on two concepts keeps it.
 2. **An other name keeps its source (#26).** It gets the source a written fact gets, and a concept page lists each other name with where it came from. A name written before this, in a saved copy, says it was written by you, with no date, because the day was never kept.
+3. **Remove one other name (#27).** Each other name on a concept page has a Remove. The page says what was removed, with Undo beside it, and Undo brings the name back with its source. A plural ("potatoes") still finds its concept without being listed, and the page says so. What you remove is kept in the saved copy as `gone`, so newly accepted entries do not bring it back.
 
 ## Design reviews (critique, audit, finish review)
 

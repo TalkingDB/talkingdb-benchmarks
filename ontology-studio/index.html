@@ -109,6 +109,7 @@ ol.reads .n{color:var(--muted);font-variant-numeric:tabular-nums}
 .tag-new{font-weight:600}.tag-known{color:var(--muted);font-weight:600}.tag-bad,.tag-refused{color:var(--ink);font-weight:600}
 .addrow{margin-top:var(--s3)}
 .note{margin-top:var(--s2);padding-top:var(--s1);border-top:1px solid var(--ink);max-width:var(--measure)}
+.note[tabindex]{margin-bottom:var(--s2)}
 .patterns table{border-collapse:collapse;margin-top:var(--s1)}
 .patterns td{padding:.375rem var(--s2) .375rem 0;border-top:1px solid var(--rule);vertical-align:top}
 /* browse */
@@ -1188,6 +1189,21 @@ var OntoNL = (function () {
     return out;
   }
 
+  // ---------- changes made on a concept page ----------
+  // What a visitor takes out is kept in st.gone, in order, so that a newer seed can be read without it (redo).
+  function gone(st, what) { (st.gone = st.gone || []).push(what); }
+  function unname(st, id, name) {
+    st.pages.forEach(function (p) {
+      if (p.id !== id) return;
+      p.alt = p.alt.filter(function (a) { if (key(a) !== key(name)) return true; if (p.altSrc) delete p.altSrc[a]; return false; });
+    });
+    gone(st, ["name", id, name]);
+  }
+  function redo(st, list) {
+    list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); });
+    return st;
+  }
+
   // A diet saved by an older studio kept each word you wrote as one food. Read it again, so it covers what the word covers
   // now, on a published lens too. Your own diet is taken out when it rests on a word nothing is known about, so the studio asks
   // for it again: it gave a wrong Yes. A lens built on it stays, and never says Yes until you do. What you eat stays out of a
@@ -1714,7 +1730,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
+           makeContext: makeContext, apply: apply, unname: unname, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;
@@ -1761,10 +1777,11 @@ function load() {
 // pages, facts and other names with an import source, and the lens rules that cite them). 2.5 brought the 11 December
 // import, 2.6 the ingredient list of 23 December, whose placements have no proposal behind them.
 function addImports(s) {
+  const from = seedFor(s);
   const dec11 = !s.pages.some(p => p.from === 'off20261211'), has = {}; // not the version: a page of 2.5 marked 2.3 copies 2.5 without it
   const mine = (id, proposal) => (dec11 && /^(off|wd|tdbmap|tdbname)20261211$/.test(id || '')) || (!proposal && /^((ss|off|tdb)20261223|eu231)$/.test(id || ''));
   s.pages.forEach(p => { has[p.id] = p; });
-  SEED.pages.forEach(p => {
+  from.pages.forEach(p => {
     const q = has[p.id];
     if (!q) { if (mine(p.from, p.proposal)) s.pages.push(clone(p)); return; }
     if (p.text) q.text = p.text; // the page has no way to edit it
@@ -1775,11 +1792,13 @@ function addImports(s) {
     p.facts.filter(f => mine(f[2], f[3]) && !q.facts.some(g => g[0] === f[0] && g[1] === f[1])).forEach(f => q.facts.push(f.slice()));
     Object.keys(p.altSrc || {}).filter(a => mine(p.altSrc[a]) && !q.alt.includes(a)).forEach(a => { q.alt.push(a); q.altSrc = q.altSrc || {}; q.altSrc[a] = p.altSrc[a]; });
   });
-  SEED.lenses.forEach(L => { const q = s.lenses.find(x => x.id === L.id); if (q) L.rules.filter(r => mine(r.prov) && !q.rules.some(x => x.prov === r.prov && x.target === r.target)).forEach(r => q.rules.push(clone(r))); });
+  from.lenses.forEach(L => { const q = s.lenses.find(x => x.id === L.id); if (q) L.rules.filter(r => mine(r.prov) && !q.rules.some(x => x.prov === r.prov && x.target === r.target)).forEach(r => q.rules.push(clone(r))); });
   Object.keys(SEED.sources).forEach(k => { if (!s.sources[k]) s.sources[k] = clone(SEED.sources[k]); });
   s.version = SEED.version;
   return s;
 }
+// the seed as this visitor would have it: what they took out stays out when it brings something new
+function seedFor(s) { return (s.gone || []).length ? OntoNL.redo(clone(SEED), s.gone) : SEED; }
 // proposals accepted after this visitor saved: added once, and nothing the visitor wrote changes
 function addAccepted(s) {
   // a definition the visitor saved before 24 December 2026 did not say it of the thing itself
@@ -1793,7 +1812,7 @@ function addAccepted(s) {
   }));
   const late = Object.keys(SEED.accepted || {}).filter(k => !(s.accepted || {})[k]);
   if (!late.length) return s;
-  SEED.pages.forEach(p => {
+  seedFor(s).pages.forEach(p => {
     let q = s.pages.find(x => x.id === p.id);
     if (!q) { s.pages.push(clone(p)); return; } // the proposal's, or one from the ingredient list that waited for it
     p.facts.filter(f => late.includes(f[3]) && !q.facts.some(g => g[0] === f[0] && g[1] === f[1])).forEach(f => q.facts.push(f.slice()));
@@ -2361,6 +2380,8 @@ function viewBrowse() {
     <div class="find"><label for="find">Find a concept</label><input id="find" type="search" value="${esc(arg || '')}" placeholder="potato, ghee, root vegetable"></div>
     <div class="groups">${kinds.map(([k, label]) => { const ps = st.pages.filter(p => p.kind === k && match(p)).sort((a, b) => a.name.localeCompare(b.name)); return ps.length ? `<section><h2>${label} <span class="muted">${ps.length}</span></h2>${ps.map(p => link(p.id)).join('')}</section>` : ''; }).join('') || '<p>Nothing matches. Add it in <a href="#write">Write</a>.</p>'}</div>`;
 }
+// what was just changed, with Undo beside it. It takes the focus, because the button that was pressed is gone.
+function noteHtml() { const n = note; note = ''; return n ? `<div class="note" role="status" tabindex="-1">${n}</div>` : ''; }
 // where an other name came from; one with no source of its own came with the ontology, like a fact
 const nameFrom = (p, a) => provLine(OntoCore.provOf(st, p.id, {src: (p.altSrc || {})[a]}));
 function viewConcept() {
@@ -2375,11 +2396,12 @@ function viewConcept() {
   const members = (R.rev[p.id] || []).filter(x => byId[x] && byId[x].kind !== 'process');
   const showLens = !['class', 'process', 'value'].includes(p.kind) || p.facts.some(f => f[0] === 'contains');
   main.innerHTML = `<p class="crumb"><a href="#browse">All concepts</a></p><h1>${esc(p.name)}</h1>
+    ${noteHtml()}
     ${(p.alt || []).length ? `<p class="muted">Also called ${p.alt.map(esc).join(', ')}.</p>` : ''}
     <div class="col">${p.text ? `<p class="lede">${esc(p.text)}</p>` : ''}
     <h2>Written in the ontology</h2>${p.def ? `<p class="why">${esc(p.name)} is ${defText(p.id)}. Anything that meets this counts as ${esc(p.name)}.</p>` : ''}
     <ul class="plain">${p.facts.map((f, i) => `<li class="row" style="justify-content:space-between"><span>${factSentence(p, f)}${f[2] ? ` <span class="muted small">(${provText(R, p.id, f[0], f[1])})</span>` : ''}</span><button class="quiet danger small" data-action="unfact" data-index="${i}">Remove</button></li>`).join('') || '<li class="muted">Nothing yet. <a href="#write">Write what it is</a>.</li>'}</ul>
-    ${(p.alt || []).length ? `<h2>Other names</h2><ul class="plain">${p.alt.map(a => `<li>${esc(a)} <span class="muted small">(${nameFrom(p, a)})</span></li>`).join('')}</ul>` : ''}
+    ${(p.alt || []).length ? `<h2>Other names</h2><ul class="plain">${p.alt.map((a, i) => `<li class="row" style="justify-content:space-between"><span>${esc(a)} <span class="muted small">(${nameFrom(p, a)})</span></span><button class="quiet danger small" data-action="unname" data-index="${i}" aria-label="Remove the name ${esc(a)}">Remove</button></li>`).join('')}</ul>` : ''}
     ${get('classifiedAs').length || above.length || inherited.length || deep.length || members.length ? `<h2>Worked out by the reasoner</h2><ul class="plain">
       ${get('classifiedAs').map(c => `<li>${esc(p.name)} counts as ${link(c)}, because it is ${defText(c)}.</li>`).join('')}
       ${above.length ? `<li>${esc(p.name)} is also a type of ${above.map(c => link(c)).join(', ')}.</li>` : ''}
@@ -2492,11 +2514,14 @@ function drawGraph(focus) {
 }
 
 // ---------- actions ----------
-function snap() { undo.push(JSON.stringify({pages: st.pages, lenses: st.lenses, log: st.log})); if (undo.length > 10) undo.shift(); }
+const shot = () => JSON.stringify({pages: st.pages, lenses: st.lenses, log: st.log || [], gone: st.gone || []});
+function snap() { undo.push(shot()); if (undo.length > 10) undo.shift(); }
 function logLine(t) { (st.log = st.log || []).push({at: new Date().toISOString(), lines: [t]}); }
-function changed(msg) { if (msg) note = msg; save(); index(); reason(); }
+function changed(msg) { if (msg) note = msg; save(); index(); reason(); const n = main.querySelector('.note[tabindex]'); if (n) n.focus(); }
+// a change made on a concept page: written in the log, and said on the page with Undo beside it
+function did(t, more) { logLine(t); changed(`${esc(t)}${more ? ' ' + esc(more) : ''} <button class="quiet" data-action="undo">Undo</button>`); }
 function addLines() {
-  const before = JSON.stringify({pages: st.pages, lenses: st.lenses, log: st.log}), done = [];
+  const before = shot(), done = [];
   let facts = 0, created = [], lensId = null, thing = '', made = '';
   const source = YOU();
   draft.split('\n').forEach(line => {
@@ -2548,9 +2573,14 @@ document.addEventListener('click', e => {
   }
   if (a === 'download') { const u = URL.createObjectURL(new Blob(['# TalkingDB ontology studio export. Run with eyeling (npx eyeling file.n3) or EYE.\n' + OntoCore.toN3(st, {prov: true})], {type: 'text/n3'})), l = document.createElement('a'); l.href = u; l.download = 'talkingdb-ontology.n3'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); return; }
   if (a === 'teach') { draft = `${c.dataset.name} is a type of `; localStorage.setItem(KEY + '.draft', draft); location.hash = 'write'; setTimeout(() => { const w = $('#w'); if (w) { w.focus(); w.setSelectionRange(w.value.length, w.value.length); } }, 0); return; }
-  if (a === 'undo' && undo.length) { const s = JSON.parse(undo.pop()); st.pages = s.pages; st.lenses = s.lenses; st.log = s.log; return changed('Undone.'); }
+  if (a === 'undo' && undo.length) { Object.assign(st, JSON.parse(undo.pop())); return changed('Undone.'); }
   if (a === 'reset') { if (!confirm('Discard your changes and go back to the published ontology?')) return; st = fresh(); undo = []; return changed('Back to the published ontology.'); }
-  if (a === 'unfact') { snap(); const p = byId[arg]; const [f] = p.facts.splice(+c.dataset.index, 1); logLine(`Removed: ${p.name} ${REL[f[0]]} ${nameOf(f[1])}.`); return changed(); }
+  if (a === 'unfact') { snap(); const p = byId[arg]; const [f] = p.facts.splice(+c.dataset.index, 1); return did(`Removed: ${p.name} ${REL[f[0]]} ${nameOf(f[1])}.`); }
+  if (a === 'unname') {
+    snap(); const p = byId[arg], n = p.alt[+c.dataset.index];
+    OntoNL.unname(st, p.id, n);
+    return did(`Removed the name “${n}” from ${p.name}.`, OntoNL.makeContext(st).senses(n).includes(p.id) ? `“${n}” still finds ${p.name}: a plural, or a name without its bracket, counts as the name itself.` : '');
+  }
   if (a === 'unrule') { snap(); const L = lensOf(c.dataset.lens); const [r] = L.rules.splice(+c.dataset.index, 1); logLine(`Removed the rule: ${L.short} ${r.effect === 'avoid' ? 'does not eat' : 'is careful with'} ${nameOf(r.target)}.`); return changed(); }
   if (a === 'droplens') { snap(); logLine(`Deleted the ${lensOf(c.dataset.lens).short} lens.`); st.lenses = st.lenses.filter(L => L.id !== c.dataset.lens); return changed(); }
 });
