@@ -116,4 +116,39 @@ part(28, () => {
   ok(/“clarified butter” now finds /.test(g.now()) && !/answers? moved/.test(g.now()), "#28: a name that now finds another concept is named, with that concept: " + g.now().slice(20, 180));
 });
 
+// benchmarks#29: rename a concept
+part(29, () => {
+  const p = openPage(), typo = "Dandelian is a type of root vegetable.\nDandelian is also called pissenlit.\nZz tea contains dandelian.";
+  p.write(typo); p.show("c=Dandelian");
+  const was = JSON.stringify(p.saved().pages);
+  p.submit("rename-form", { newname: "Dandelion" });
+  ok(/^Not renamed\. “Dandelion” is already a name of Dandelion leaf/.test(p.line("#rename-why")) && JSON.stringify(p.saved().pages) === was, "#29: a name another concept has is refused, and that concept is named: " + p.line("#rename-why"));
+  const empty = ["", "  ", "Dandelian"].map((n) => { p.submit("rename-form", { newname: n }); return p.line("#rename-why"); });
+  ok(empty.every((x) => /^Not renamed\./.test(x)) && JSON.stringify(p.saved().pages) === was, "#29: no name, or the one it has, changes nothing: " + empty.join(" / "));
+  p.submit("rename-form", { newname: "dandelion plant" });
+  const now = pageOf(p.saved(), "Dandelian"), then = JSON.parse(was).find((x) => x.id === "Dandelian");
+  ok(/Dandelion plant Renamed Dandelian to Dandelion plant\. Undo/.test(p.now()) && now.name === "Dandelion plant" && p.saved().pages.length === JSON.parse(was).length && JSON.stringify(now.facts) === JSON.stringify(then.facts) && now.facts[0][2] && now.altSrc.pissenlit === then.altSrc.pissenlit,
+    "#29: it has the new name, with its fact, its other name and their sources as they were");
+  ok(new RegExp(`Dandelian \\(${mine}, ${today}\\)`).test(namesOf(p, "Dandelian")) && p.now().includes(`Name ${mine}, ${today}.`), "#29: the old name stays as an other name, and each name shows its source: " + namesOf(p, "Dandelian"));
+  const answers = ["dandelian", "dandelion plant", "pissenlit"].map((n) => p.answer(`Can a Jain eat ${n}?`).replace(/^I read this as.*?\? /, "").slice(0, 60));
+  ok(/^No\./.test(answers[0]) && answers.every((x) => x === answers[0]) && /Zz tea/.test(p.answer("What contains dandelion plant?")), "#29: old and new name get the same answer, and what contained it still does: " + answers[0]);
+  const re = openPage(p.saved()).show("c=Dandelian"), re2 = later(p.saved()).show("c=Dandelian");
+  ok([re, re2].every((x) => /^All concepts Dandelion plant /.test(x) && /Also called pissenlit, Dandelian/.test(x)), "#29: it keeps the new name after a reload, and when newly accepted entries arrive");
+  p.show("write"); p.press("undo");
+  ok(JSON.stringify(p.saved().pages) === was, "#29: Undo gives the old name back, and all else as it was");
+  // the name the issue asks for: free once it is taken off the leaf
+  p.show("c=DandelionLeaf"); p.press("unname", at(p, "DandelionLeaf", "dandelion")); p.show("c=Dandelian"); p.submit("rename-form", { newname: "Dandelion" });
+  ok(finds(p.saved(), "dandelion") === "Dandelian" && finds(p.saved(), "dandelian") === "Dandelian", "#29: with “dandelion” taken off Dandelion leaf, Dandelian becomes Dandelion");
+  // a published concept: the reasoner reads the same, a name without its bracket is still found, and its own other name can take over
+  const q = openPage(), Core = createRequire(import.meta.url)("./onto-core.js"), n3 = Core.toN3(JSON.parse(JSON.stringify(seed)));
+  q.show("c=SoyLecithin"); q.submit("rename-form", { newname: "Lecithin from soy" });
+  q.show("c=Potato"); q.submit("rename-form", { newname: "Aloo" });
+  const st = q.saved(), aloo = pageOf(st, "Potato");
+  ok(Core.toN3(JSON.parse(JSON.stringify(st))) === n3 && finds(st, "soy lecithin") === "SoyLecithin" && finds(st, "Soy lecithin (INS 322, soy)") === "SoyLecithin", "#29: the facts the reasoner reads do not change, and “soy lecithin” still finds Lecithin from soy");
+  ok(aloo.name === "Aloo" && aloo.alt.join() === "potatoes,Potato" && /Name written by Sustainable Shopping/.test(q.now()) && /Potato \(written by Sustainable Shopping/.test(namesOf(q, "Potato")), "#29: Potato can take its other name aloo, and each keeps its source: " + aloo.alt.join(", "));
+  const before = openPage((() => { const s = old("2.5"); s.pages.push({ id: "Dandelian", name: "Dandelian", kind: "page", alt: [], text: "", facts: [["typeOf", "RootVegetableWikipedia"]], src: [], history: [] }); return s; })());
+  before.show("c=Dandelian"); before.submit("rename-form", { newname: "Dandelion plant" });
+  ok(namesOf(openPage(before.saved()), "Dandelian").includes(`Dandelian (${mine})`), "#29: in a copy saved before this, the old name is yours, with no date: " + namesOf(before, "Dandelian"));
+});
+
 process.exit(failed ? 1 : 0);
