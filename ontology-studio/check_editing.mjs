@@ -49,4 +49,32 @@ const copies = [["2.3", old("2.3")], ["2.4", old("2.4")], ["2.5", old("2.5")], [
 const kept = copies.map(([v, s]) => { pageOf(s, "Potato").alt.push("squash"); return [v, names26(openPage(s), "Potato")]; });
 ok(kept.every((x) => x[1].includes(`squash (${mine})`) && /aloo \(written by Sustainable/.test(x[1])), "#26: a name in a copy saved before this is yours, with no date, and never the ontology's: " + kept.map((x) => x[0] + (x[1].includes(`squash (${mine})`) ? " ok" : " " + x[1])).join("; "));
 
+// benchmarks#27: remove one other name. at: which Remove button of the page, by the name beside it
+const p27 = openPage(), at = (p, id, name) => ({ index: String(((pageOf(p.saved() || seed, id) || {}).alt || []).indexOf(name)) });
+p27.write("Potato is also called squash.");
+p27.show("c=Potato");
+ok((p27.html().match(/data-action="unname"/g) || []).length === 3 && /aria-label="Remove the name squash"[^>]*>Remove</.test(p27.html()), "#27: there is a Remove beside each of the 3 other names of Potato, and it says of which name");
+p27.press("unname", at(p27, "Potato", "aloo"));
+ok(/Removed the name “aloo” from Potato/.test(p27.now()) && !/aloo/.test(names26(p27, "Potato")) && /squash/.test(names26(p27, "Potato")) && finds(p27.saved(), "aloo") === "" && /I do not know “aloo” yet/.test(p27.answer("Can a Jain eat aloo?")),
+  "#27: the name is gone from the page, and a question with it finds nothing: " + p27.answer("Can a Jain eat aloo?").slice(0, 60));
+const again27 = openPage(p27.saved());
+ok(!/aloo/.test(names26(again27, "Potato")) && finds(again27.saved() || p27.saved(), "aloo") === "", "#27: it stays gone after a reload");
+p27.press("unname", at(p27, "Potato", "squash"));
+ok(/^All concepts Potato Removed the name “squash” from Potato\. Undo /.test(p27.now()), "#27: the page says what was removed, with Undo beside it: " + p27.now().slice(0, 70));
+p27.press("undo");
+ok(names26(p27, "Potato").includes(`squash (${mine}, ${today})`) && !/aloo/.test(names26(p27, "Potato")), "#27: Undo on the page brings the name back with its source: " + names26(p27, "Potato").slice(-60));
+p27.show("write"); p27.press("undo");
+ok(/aloo \(written by Sustainable Shopping/.test(names26(p27, "Potato")) && !(p27.saved().gone || []).length && /^No/.test(p27.answer("Can a Jain eat aloo?").replace(/^I read this as.*?\? /, "")), "#27: and Undo on Write, as before, brings aloo back with its own source, and it is found again");
+p27.show("c=Potato");
+p27.press("unname", at(p27, "Potato", "potatoes"));
+ok(/still finds Potato/.test(p27.now()) && finds(p27.saved(), "potatoes") === "Potato", "#27: a plural still finds its concept without being listed, and the page says so");
+// a seed that brings something new, as each batch of accepted proposals does, does not bring the name back
+const later = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.accepted[Object.keys(c.accepted)[0]]; return openPage(c); };
+ok(!/potatoes/.test(names26(later(p27.saved()), "Potato")) && /potatoes/.test(names26(later({ ...seed, log: [] }), "Potato")), "#27: a removed name stays removed when newly accepted entries arrive");
+const two = JSON.parse(JSON.stringify({ ...seed, log: [] })); pageOf(two, "Potato").alt.push("Aloo"); pageOf(two, "Onion").alt.push("aloo");
+const fix27 = openPage(two); fix27.show("c=Onion"); fix27.press("unname", { index: String(pageOf(two, "Onion").alt.indexOf("aloo")) });
+ok(finds(two, "aloo") === "Potato,Onion" && finds(fix27.saved(), "aloo") === "Potato", "#27: a saved copy with aloo on Potato and Onion is put right by one Remove");
+fix27.show("c=Potato"); fix27.press("unname", at(fix27, "Potato", "aloo"));
+ok(finds(fix27.saved(), "aloo") === "", "#27: a name listed twice in other capitals goes in one Remove");
+
 process.exit(failed ? 1 : 0);
