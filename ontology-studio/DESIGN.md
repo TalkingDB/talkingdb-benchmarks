@@ -248,6 +248,7 @@ Few and plain: one filled kind for committing, one text kind for everything else
 
 ### Inputs / Fields
 - **Question line:** no box, just a 2px ink underline, typed in Space Grotesk 500 at size 2. It grows with its content up to 16rem, then scrolls. On focus the underline turns blue. The Ask button sits beside it, aligned to its foot.
+- **One line edits:** on a concept page, a field with its text button beside it, as in the graph bar; the button wraps under the field on a phone. They sit in a disclosure at the end of the page.
 - **Fields:** white, 1px muted slate border, 4px corner, at least 2.75rem tall. Labels sit above in Plex Sans 600. The statements field in Write is at least 19rem tall.
 - **Checkboxes:** 1.125rem, tinted blue, inside a 2.75rem tall label row.
 - **Error:** a line in ink, its first word in Plex Sans 600; fields themselves do not change colour.

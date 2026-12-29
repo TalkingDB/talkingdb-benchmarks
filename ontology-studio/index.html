@@ -109,6 +109,8 @@ ol.reads .n{color:var(--muted);font-variant-numeric:tabular-nums}
 .tag-new{font-weight:600}.tag-known{color:var(--muted);font-weight:600}.tag-bad,.tag-refused{color:var(--ink);font-weight:600}
 .addrow{margin-top:var(--s3)}
 .note{margin-top:var(--s2);padding-top:var(--s1);border-top:1px solid var(--ink);max-width:var(--measure)}
+.editline{display:flex;flex-wrap:wrap;gap:0 var(--s2);margin-top:var(--s1)}
+.editline input{flex:1 1 14rem;width:auto}
 .note[tabindex]{margin-bottom:var(--s2)}
 .patterns table{border-collapse:collapse;margin-top:var(--s1)}
 .patterns td{padding:.375rem var(--s2) .375rem 0;border-top:1px solid var(--rule);vertical-align:top}
@@ -1022,6 +1024,14 @@ var OntoNL = (function () {
     return "";
   }
 
+  // the id of a source in st.sources, which is stored the first time
+  function cite(st, source) {
+    var sid = "studio" + String(source.date || "").replace(/\D/g, "") + String(source.by || "").replace(/[^A-Za-z]/g, "").slice(0, 12);
+    st.sources = st.sources || {};
+    if (!st.sources[sid]) st.sources[sid] = source;
+    return sid;
+  }
+
   // Apply one understood statement to st (pages and lenses). Returns {changes: [...], created: [...]} in plain words.
   // source: who wrote it, {kind, by, date}; it is stored once in st.sources and each new fact points to it.
   function apply(s, st, source) {
@@ -1047,9 +1057,7 @@ var OntoNL = (function () {
     var sid = null;
     if (source) {
       if (typeof source === "string") source = { kind: "written", by: source };
-      st.sources = st.sources || {};
-      sid = "studio" + String(source.date || "").replace(/\D/g, "") + String(source.by || "").replace(/[^A-Za-z]/g, "").slice(0, 12);
-      if (!st.sources[sid]) st.sources[sid] = source;
+      sid = cite(st, source);
     }
     st.pages.forEach(function (p) { taken[p.id] = 1; });
     st.lenses.forEach(function (L) { taken[L.id] = 1; });
@@ -1082,6 +1090,7 @@ var OntoNL = (function () {
       var nm = clean(name); nm = nm.charAt(0).toUpperCase() + nm.slice(1);
       id = idFor(nm, taken); taken[id] = 1;
       var p = { id: id, name: nm, kind: "page", alt: [], text: "", facts: [], src: [], history: [] };
+      if (sid) p.nameSrc = sid;
       st.pages.push(p); byId[id] = p; ctx = makeContext(st); out.created.push(nm);
       return id;
     }
@@ -1198,6 +1207,34 @@ var OntoNL = (function () {
       p.alt = p.alt.filter(function (a) { if (key(a) !== key(name)) return true; if (p.altSrc) delete p.altSrc[a]; return false; });
     });
     gone(st, ["name", id, name]);
+  }
+  function pageOf(st, id) { return st.pages.filter(function (p) { return p.id === id; })[0]; }
+  // where the main name of a concept came from: who wrote or renamed it, the import that brought it, or the ontology itself
+  function nameSource(st, p) { return p.nameSrc || p.from || (p.kind === "page" ? "" : st.defaultSource); }
+  // a name p goes on being found by, with its source; also without its bracket, unless that finds another concept
+  function keepName(st, p, name, src) {
+    [name, clean(name.replace(/\s*\([^)]*\)\s*/g, " "))].forEach(function (n, i) {
+      if (!key(n) || [p.name].concat(p.alt).some(function (a) { return key(a) === key(n); })) return;
+      if (i && makeContext(st).senses(n).some(function (x) { return x !== p.id; })) return;
+      p.alt.push(n);
+      if (src) (p.altSrc = p.altSrc || {})[n] = src;
+    });
+  }
+  // The new name goes on the same concept, so its facts, other names and sources stay. The old name stays as an other name:
+  // an app may still send it. Returns { refused } when nothing was changed.
+  function rename(st, id, name, source) {
+    var p = pageOf(st, id), nm = clean(name), was = p.name, src = nameSource(st, p), ctx = makeContext(st);
+    nm = nm.charAt(0).toUpperCase() + nm.slice(1);
+    if (!key(nm)) return { refused: "Write the new name first" };
+    if (nm === was) return { refused: "That is its name now" };
+    var others = ctx.senses(nm).filter(function (x) { return x !== id; });
+    if (others.length) return { refused: "\u201c" + nm + "\u201d is already a name of " + others.map(ctx.name).join(" and "), ids: others };
+    var own = p.alt.filter(function (a) { return key(a) === key(nm); })[0];
+    p.nameSrc = own ? (p.altSrc || {})[own] || st.defaultSource : cite(st, source);
+    if (own) { p.alt.splice(p.alt.indexOf(own), 1); if (p.altSrc) delete p.altSrc[own]; }
+    p.name = nm;
+    keepName(st, p, was, src);
+    return {};
   }
   function redo(st, list) {
     list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); });
@@ -1730,7 +1767,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, unname: unname, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
+           makeContext: makeContext, apply: apply, unname: unname, rename: rename, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;
@@ -1806,10 +1843,11 @@ function addAccepted(s) {
   s.defs = 1; // once, so that a fact the visitor takes off again stays off
   // before 29 December 2026 a name written here kept no source. Every other name without one is the seed's, so it is the visitor's, on a day not known
   const seedAlt = {}; SEED.pages.forEach(p => { seedAlt[p.id] = p.alt; });
-  s.pages.forEach(p => p.alt.filter(a => !(p.altSrc || {})[a] && !(seedAlt[p.id] || []).includes(a)).forEach(a => {
-    (p.altSrc = p.altSrc || {})[a] = 'studio';
-    s.sources.studio = {kind: 'written', by: 'you, in the studio', date: '', note: 'Written before names kept a source, so the day is not known.'};
-  }));
+  const studio = () => { s.sources.studio = {kind: 'written', by: 'you, in the studio', date: '', note: 'Written before names kept a source, so the day is not known.'}; return 'studio'; };
+  s.pages.forEach(p => {
+    if (!seedAlt[p.id] && !p.from && !p.nameSrc) p.nameSrc = studio();
+    p.alt.filter(a => !(p.altSrc || {})[a] && !(seedAlt[p.id] || []).includes(a)).forEach(a => { (p.altSrc = p.altSrc || {})[a] = studio(); });
+  });
   const late = Object.keys(SEED.accepted || {}).filter(k => !(s.accepted || {})[k]);
   if (!late.length) return s;
   seedFor(s).pages.forEach(p => {
@@ -2287,6 +2325,8 @@ const EXAMPLES = ['Can a Jain eat aloo bhujia?', 'Can a Jain and nut free person
 function render() {
   index();
   document.querySelectorAll('.nav a').forEach(a => { if (a.dataset.view === (view === 'concept' ? 'browse' : view)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const names = {ask: '', write: 'Write', browse: 'Browse', concept: (byId[arg] || {}).name || 'Browse', lenses: 'Lenses', graph: 'Graph'};
+  document.title = (names[view] ? names[view] + ': ' : '') + 'Ontology studio, TalkingDB';
   if (!R && view !== 'ask') { main.innerHTML = '<p class="muted">Loading the reasoner.</p>'; return; }
   if (cy && view !== 'graph') { cy.destroy(); cy = null; }
   ({ask: viewAsk, write: viewWrite, browse: viewBrowse, concept: viewConcept, lenses: viewLenses, graph: viewGraph}[view] || viewAsk)();
@@ -2398,7 +2438,7 @@ function viewConcept() {
   const showLens = !['class', 'process', 'value'].includes(p.kind) || p.facts.some(f => f[0] === 'contains');
   main.innerHTML = `<p class="crumb"><a href="#browse">All concepts</a></p><h1>${esc(p.name)}</h1>
     ${noteHtml()}
-    ${(p.alt || []).length ? `<p class="muted">Also called ${p.alt.map(esc).join(', ')}.</p>` : ''}
+    ${(p.alt || []).length ? `<p class="muted">Also called ${p.alt.map(esc).join(', ')}.</p>` : ''}${p.nameSrc ? `<p class="muted small">Name ${provLine(OntoCore.provOf(st, p.id, {src: p.nameSrc}))}.</p>` : ''}
     <div class="col">${p.text ? `<p class="lede">${esc(p.text)}</p>` : ''}
     <h2>Written in the ontology</h2>
     <ul class="plain">${p.def ? `<li class="row" style="justify-content:space-between"><span>${esc(p.name)} is ${defText(p.id)}. Anything that meets this counts as ${esc(p.name)}.${p.def.src ? ` <span class="muted small">(${provLine(OntoCore.provOf(st, p.id, p.def))})</span>` : ''}</span><button class="quiet danger small" data-action="undef" aria-label="Remove the definition">Remove</button></li>` : ''}${p.facts.map((f, i) => `<li class="row" style="justify-content:space-between"><span>${factSentence(p, f)}${f[2] ? ` <span class="muted small">(${provText(R, p.id, f[0], f[1])})</span>` : ''}</span><button class="quiet danger small" data-action="unfact" data-index="${i}">Remove</button></li>`).join('') || (p.def ? '' : '<li class="muted">Nothing yet. <a href="#write">Write what it is</a>.</li>')}</ul>
@@ -2411,7 +2451,10 @@ function viewConcept() {
       ${members.length && p.kind !== 'product' ? `<li>${members.length} ${members.length === 1 ? 'thing is' : 'things are'} a type of ${esc(p.name)}: ${members.slice(0, 30).map(x => link(x)).join(', ')}${members.length > 30 ? ', and more' : ''}.</li>` : ''}</ul>` : ''}
     ${showLens ? `<table class="lenses"><caption>What each lens says</caption>${lensRows(R, p.id, [], p.name)}</table>` : ''}
     ${(p.src || []).length ? `<h2>Sources</h2><ul class="plain">${p.src.map(u => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, '').slice(0, 90))}</a></li>`).join('')}</ul>` : ''}
-    <p class="addrow"><a href="#graph=${esc(p.id)}">See ${esc(p.name)} in the graph</a></p></div>`;
+    <p class="addrow"><a href="#graph=${esc(p.id)}">See ${esc(p.name)} in the graph</a></p>
+    <details><summary>Rename this concept</summary>
+      <form id="rename-form"><label for="newname">New name for ${esc(p.name)}</label><div class="editline"><input id="newname" type="text" autocomplete="off" value="${esc(p.name)}"><button class="quiet">Rename</button></div>
+      <p class="muted">What is written about it stays, with its sources. The old name stays as an other name, because an app may still send it.</p><p id="rename-why" role="alert"></p></form></details></div>`;
 }
 function viewLenses() {
   const cmp = OntoCore.compare(R.s, R.V, SEED.hermit).misses;
@@ -2516,22 +2559,25 @@ function drawGraph(focus) {
 
 // ---------- actions ----------
 const shot = () => JSON.stringify({pages: st.pages, lenses: st.lenses, log: st.log || [], gone: st.gone || []});
-function snap() { undo.push(shot()); if (undo.length > 10) undo.shift(); }
+function snap(before) { undo.push(before || shot()); if (undo.length > 10) undo.shift(); }
 function logLine(t) { (st.log = st.log || []).push({at: new Date().toISOString(), lines: [t]}); }
 function changed(msg, done) { if (msg) note = msg; save(); index(); reason(done); const n = main.querySelector('.note[tabindex]'); if (n) n.focus(); }
 // A change made on a concept page. It is made on a copy, so what was answered before is still there to compare with. The page says
 // what was done, which answers that moved and which names now find something else, with Undo beside it, and the log keeps it.
-// make() changes st and returns { say, more }.
+// make() changes st and returns { say, more }, or { refused, at, what }: then nothing is changed, and why is said beside the button.
 function edit(make) {
   const before = shot(), old = st, was = R, had = ctx;
   st = {...old, ...JSON.parse(before)}; index();
   const r = make();
+  if (r.refused) { st = old; index(); return refused(r); }
   index();
   const now = runReasoner(), told = [r.more, movedText(movedAnswers(was, now)), foundText(old, had)].filter(Boolean);
   undo.push(before); if (undo.length > 10) undo.shift();
   logLine(r.say);
   changed(`${esc(r.say)} <button class="quiet" data-action="undo">Undo</button>${told.map(t => `<p>${esc(t)}</p>`).join('')}`, now);
 }
+// why a change was not made, beside its button, with a link to each concept it names
+function refused(r) { $(r.at).innerHTML = `<strong>${r.what}</strong> ${esc(r.refused)}.${(r.ids || []).map(id => ` ${link(id, 'Open ' + nameOf(id))}`).join('')}`; }
 // every answer that differs between two runs of the reasoner, those that moved towards Yes first
 const LOOSE = ['suitable', 'caution', 'not_suitable'], looser = m => LOOSE.indexOf(m.from) - LOOSE.indexOf(m.to);
 function movedAnswers(a, b) {
@@ -2567,7 +2613,7 @@ function addLines() {
   });
   thing = made || thing;
   if (!done.length) { note = 'Nothing new to add: every line is already known, refused or not understood.'; render(); return; }
-  undo.push(before); if (undo.length > 10) undo.shift();
+  snap(before);
   (st.log = st.log || []).push({at: new Date().toISOString(), lines: done});
   const L = lensOf(lensId) || lensOf('Jain') || st.lenses[0];
   changed(`Added ${facts} ${facts === 1 ? 'change' : 'changes'}${created.length ? ', with new concepts ' + esc(created.join(', ')) : ''}. ${thing ? 'Now ask: ' + qlink('Can ' + asker(L) + ' eat ' + thing.toLowerCase() + '?') : ''}`);
@@ -2629,6 +2675,10 @@ document.addEventListener('submit', e => {
     if (!v && s) { s.innerHTML = '<p class="why">Type a question or paste a label first. More to try is just below.</p>'; if (m) m.open = true; }
     if (s) s.scrollIntoView({block: 'nearest'});
   }
+  if (e.target.id === 'rename-form') return edit(() => {
+    const was = byId[arg].name, r = OntoNL.rename(st, arg, e.target.newname.value, YOU());
+    return r.refused ? {...r, at: '#rename-why', what: 'Not renamed.'} : {say: `Renamed ${was} to ${byId[arg].name}.`};
+  });
   if (e.target.id === 'graph-form') { const id = ctx.concept(e.target.gf.value); if (id) location.hash = 'graph=' + id; }
 });
 document.addEventListener('keydown', e => {
@@ -2652,8 +2702,6 @@ function readHash(e) {
   else if (['ask', 'write', 'browse', 'lenses', 'graph'].includes(v)) { view = v; arg = x || ''; }
   else { view = 'ask'; arg = ''; }
   render();
-  const names = {ask: '', write: 'Write', browse: 'Browse', concept: (byId[arg] || {}).name || 'Browse', lenses: 'Lenses', graph: 'Graph'};
-  document.title = (names[view] ? names[view] + ': ' : '') + 'Ontology studio, TalkingDB';
   if (!embed) window.scrollTo(0, 0);
   if (moved && !embed) { const t = view === 'ask' ? $('#q') : main.querySelector('h1'); if (t) { if (t.tagName === 'H1') t.tabIndex = -1; t.focus({preventScroll: true}); } }
 }

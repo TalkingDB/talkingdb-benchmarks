@@ -420,6 +420,14 @@ var OntoNL = (function () {
     return "";
   }
 
+  // the id of a source in st.sources, which is stored the first time
+  function cite(st, source) {
+    var sid = "studio" + String(source.date || "").replace(/\D/g, "") + String(source.by || "").replace(/[^A-Za-z]/g, "").slice(0, 12);
+    st.sources = st.sources || {};
+    if (!st.sources[sid]) st.sources[sid] = source;
+    return sid;
+  }
+
   // Apply one understood statement to st (pages and lenses). Returns {changes: [...], created: [...]} in plain words.
   // source: who wrote it, {kind, by, date}; it is stored once in st.sources and each new fact points to it.
   function apply(s, st, source) {
@@ -445,9 +453,7 @@ var OntoNL = (function () {
     var sid = null;
     if (source) {
       if (typeof source === "string") source = { kind: "written", by: source };
-      st.sources = st.sources || {};
-      sid = "studio" + String(source.date || "").replace(/\D/g, "") + String(source.by || "").replace(/[^A-Za-z]/g, "").slice(0, 12);
-      if (!st.sources[sid]) st.sources[sid] = source;
+      sid = cite(st, source);
     }
     st.pages.forEach(function (p) { taken[p.id] = 1; });
     st.lenses.forEach(function (L) { taken[L.id] = 1; });
@@ -480,6 +486,7 @@ var OntoNL = (function () {
       var nm = clean(name); nm = nm.charAt(0).toUpperCase() + nm.slice(1);
       id = idFor(nm, taken); taken[id] = 1;
       var p = { id: id, name: nm, kind: "page", alt: [], text: "", facts: [], src: [], history: [] };
+      if (sid) p.nameSrc = sid;
       st.pages.push(p); byId[id] = p; ctx = makeContext(st); out.created.push(nm);
       return id;
     }
@@ -596,6 +603,34 @@ var OntoNL = (function () {
       p.alt = p.alt.filter(function (a) { if (key(a) !== key(name)) return true; if (p.altSrc) delete p.altSrc[a]; return false; });
     });
     gone(st, ["name", id, name]);
+  }
+  function pageOf(st, id) { return st.pages.filter(function (p) { return p.id === id; })[0]; }
+  // where the main name of a concept came from: who wrote or renamed it, the import that brought it, or the ontology itself
+  function nameSource(st, p) { return p.nameSrc || p.from || (p.kind === "page" ? "" : st.defaultSource); }
+  // a name p goes on being found by, with its source; also without its bracket, unless that finds another concept
+  function keepName(st, p, name, src) {
+    [name, clean(name.replace(/\s*\([^)]*\)\s*/g, " "))].forEach(function (n, i) {
+      if (!key(n) || [p.name].concat(p.alt).some(function (a) { return key(a) === key(n); })) return;
+      if (i && makeContext(st).senses(n).some(function (x) { return x !== p.id; })) return;
+      p.alt.push(n);
+      if (src) (p.altSrc = p.altSrc || {})[n] = src;
+    });
+  }
+  // The new name goes on the same concept, so its facts, other names and sources stay. The old name stays as an other name:
+  // an app may still send it. Returns { refused } when nothing was changed.
+  function rename(st, id, name, source) {
+    var p = pageOf(st, id), nm = clean(name), was = p.name, src = nameSource(st, p), ctx = makeContext(st);
+    nm = nm.charAt(0).toUpperCase() + nm.slice(1);
+    if (!key(nm)) return { refused: "Write the new name first" };
+    if (nm === was) return { refused: "That is its name now" };
+    var others = ctx.senses(nm).filter(function (x) { return x !== id; });
+    if (others.length) return { refused: "\u201c" + nm + "\u201d is already a name of " + others.map(ctx.name).join(" and "), ids: others };
+    var own = p.alt.filter(function (a) { return key(a) === key(nm); })[0];
+    p.nameSrc = own ? (p.altSrc || {})[own] || st.defaultSource : cite(st, source);
+    if (own) { p.alt.splice(p.alt.indexOf(own), 1); if (p.altSrc) delete p.altSrc[own]; }
+    p.name = nm;
+    keepName(st, p, was, src);
+    return {};
   }
   function redo(st, list) {
     list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); });
@@ -1128,7 +1163,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, unname: unname, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
+           makeContext: makeContext, apply: apply, unname: unname, rename: rename, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;
