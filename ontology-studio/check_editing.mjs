@@ -77,4 +77,20 @@ ok(finds(two, "aloo") === "Potato,Onion" && finds(fix27.saved(), "aloo") === "Po
 fix27.show("c=Potato"); fix27.press("unname", at(fix27, "Potato", "aloo"));
 ok(finds(fix27.saved(), "aloo") === "", "#27: a name listed twice in other capitals goes in one Remove");
 
+// benchmarks#28: remove a definition
+const p28 = openPage(), counts28 = "Anything that meets this counts as Anantkay", isIt = (p) => p.answer("Is potato an anantkay?").replace(/^I read this as.*?\? /, "").slice(0, 40);
+const before28 = [p28.show("c=Anantkay").includes(counts28 + ". Remove"), isIt(p28), p28.show("c=Potato").includes("Potato counts as Anantkay")];
+ok(before28[0] && /^Yes/.test(before28[1]) && before28[2], "#28: Anantkay shows its definition with Remove beside it, and Potato counts as one: " + before28.join(", "));
+p28.show("c=Anantkay"); p28.press("undef");
+ok(/Removed the definition: Anantkay is a vegetable that grows underground\. Undo/.test(p28.now()) && !p28.show("c=Anantkay").includes(counts28) && /is a type of Vegetable/.test(p28.now()), "#28: Remove takes it off the page, and what is written about Anantkay stays");
+ok(!/^Yes/.test(isIt(p28)) && !p28.show("c=Potato").includes("counts as Anantkay") && !p28.answer("What is anantkay?").includes(counts28), "#28: it no longer decides what counts as one: " + isIt(p28));
+const again28 = openPage(p28.saved()), next28 = later(p28.saved());
+ok([again28, next28].every((p) => !p.show("c=Anantkay").includes(counts28) && !/^Yes/.test(isIt(p))), "#28: it stays off after a reload, and when newly accepted entries arrive");
+p28.show("write"); p28.press("undo");
+ok(p28.show("c=Anantkay").includes(counts28) && /^Yes/.test(isIt(p28)), "#28: Undo brings it back, and Potato counts as one again");
+p28.write("A thandai is a beverage that contains milk.");
+ok(new RegExp(`Thandai is a beverage that contains milk\\. Anything that meets this counts as Thandai\\. \\(${mine}, ${today}\\) Remove`).test(p28.show("c=Thandai")), "#28: a definition you wrote shows its source, as a fact does");
+const old28 = openPage(old("2.4")); old28.show("c=Anantkay"); old28.press("undef");
+ok(!openPage(old28.saved()).show("c=Anantkay").includes(counts28), "#28: it works in a copy saved by version 2.4 too");
+
 process.exit(failed ? 1 : 0);
