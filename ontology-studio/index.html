@@ -200,6 +200,9 @@ var OntoCore = (function () {
     "{ ?x :under ?y } => { ?x :underAny ?y }.",
     "{ ?x :viaMade ?y } => { ?x :underAny ?y }.",
     "{ ?x :contains ?y. ?y :contains ?z } => { ?x :contains ?z }.",
+    // a type of thandai holds what thandai holds
+    "{ ?x :typeOf ?g. ?g :contains ?y } => { ?x :contains ?y }.",
+    "{ ?x :typeOf ?g. ?g :mayContain ?y } => { ?x :mayContain ?y }.",
     "{ ?r :except ?e. ?x :under ?e } => { ?x :exempt ?r }.",
     "{ ?r :target ?c. ?x :under ?c. ?SCOPE log:notIncludes { ?x :exempt ?r } } => { ?x :hit ?r }.",
     "{ ?r :target ?c; :anyForm :yes. ?x :underAny ?c. ?SCOPE log:notIncludes { ?x :exempt ?r } } => { ?x :hit ?r }.",
@@ -430,6 +433,14 @@ var OntoCore = (function () {
       });
       return found;
     }
+    function contents(id) { return byId[id].facts.some(function (f) { return f[0] === "contains" || f[0] === "mayContain"; }); }
+    // The groups a page is under when nothing is written about any of them, neither what they are nor what is in them:
+    // "Keema is a type of minced meat" says nothing about keema while minced meat is only a name (benchmarks#49)
+    function blankGroups(pid) {
+      var groups = get("under", pid).filter(function (c) { return c !== pid && byId[c] && byId[c].kind !== "process"; });
+      if (groups.some(function (c) { return byId[c].kind === "class" || contents(c); })) return [];
+      return groups.sort(function (a, b) { return get("under", a).length - get("under", b).length; }); // the topmost first
+    }
     var memo = {};
     // says: the label that holds it prints what is in it (told, below)
     function own(pid, L, says) {
@@ -445,7 +456,7 @@ var OntoCore = (function () {
       var av = hits.filter(function (r) { return r.effect === "avoid"; });
       if (av.length) return { verdict: "not_suitable", rules: av };
       var res = { verdict: "caution", rules: hits, open: [], unknown: false, unknownOrigin: false };
-      var mayFacts = p ? p.facts.filter(function (f) { return f[0] === "mayContain"; }).map(function (f) { return f[1]; }) : [];
+      var mayFacts = get("mayContain", pid);
       res.may = get("mayHit", pid).filter(function (r) { return ruleById[r] && rulesOf[L.id].indexOf(ruleById[r]) >= 0; }).map(function (r) { return ruleById[r]; });
       res.mayUnknown = mayFacts.filter(function (y) { return !get("under", y).some(function (c) { return c !== y; }); });
       // a trace the lens does not clear is check first: one a rule of the lens hits, or one that is not Yes on its own
@@ -458,11 +469,13 @@ var OntoCore = (function () {
         // a trace that is check first only because no rule applies (tsa#65) adds no reason of its own
         return yv !== "suitable" && !e && !caveat(yr);
       });
-      var composite = p && p.facts.some(function (f) { return f[0] === "contains" || f[0] === "mayContain"; });
+      var composite = p && contents(pid);
       var known = get("under", pid).some(function (c) { return c !== pid; }) || composite;
       if (!known) { res.unknown = true; return res; }
       // what the lens allows ("vegetarian with egg") is cleared whatever way it is obtained
       var allowed = (L.allowed || L.allows || []).some(function (a) { return get("under", pid).indexOf(a) >= 0; });
+      var blank = allowed ? [] : blankGroups(pid);
+      if (blank.length) { res.unknownGroup = blank; return res; }
       // a type of product with nothing on record about what is in it: finding no rule proves nothing (benchmarks#36).
       // "Made from" does not count: a lens follows it only for a rule that says "in any form".
       if (!says && !allowed && pid !== "Product" && get("under", pid).indexOf("Product") >= 0 && !p.facts.some(function (f) { return f[0] === "contains"; })) { res.unknownContents = true; return res; }
@@ -510,6 +523,14 @@ var OntoCore = (function () {
       return (memo[key] = v);
     }
     return { of: one, rulesOf: rulesOf, ruleById: ruleById };
+  }
+
+  // The group a page has something in it from ("Kesar thandai is a type of thandai", and thandai contains milk), or null
+  // when that is written of the page itself or of something in it.
+  function heldBy(st, F, pid, x) {
+    var byId = {}, has = function (id) { return byId[id] && byId[id].facts.some(function (f) { return f[0] === "contains" && (f[1] === x || ((F.contains || {})[f[1]] || []).indexOf(x) >= 0); }); };
+    st.pages.forEach(function (p) { byId[p.id] = p; });
+    return has(pid) ? null : ((F.under || {})[pid] || []).filter(has)[0] || null;
   }
 
   // Shortest chain of stated or inferred facts from page x to class c, for the "why" line.
@@ -574,6 +595,7 @@ var OntoCore = (function () {
       if (r.group) add(n + " is a group, and which one is in it is not stated. " + name(r.group[0]) + ", one of them, is a No for " + L.short + ". Ask the maker.");
       if (r.unknown && byId[pid] && byId[pid].settle) add(byId[pid].settle);
       else if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
+      if (r.unknownGroup) add("Nothing is known about " + name(r.unknownGroup[0]) + ", and " + n + " is a type of it. Writing what " + name(r.unknownGroup[0]) + " is (“" + name(r.unknownGroup[0]) + " is a type of …”) or what is in it would settle it.");
       if (r.unknownContents) add("What is in " + n + " is not on record. Read the label, or write it (“" + n + " contains …”), to settle it.");
       if (r.named) add((r.named.as ? n + " is also called “" + r.named.as + "”, which has “" : "The name of " + n + " has “") + r.named.said + "” in it, and nothing on record says whether it is a kind of " + name(r.named.target) + ". If it is, write “" + n + " is a type of " + name(r.named.target) + "”. If " + L.short + " allows it, write the rule again with “except " + n + "”.");
       if (r.unknownOrigin) add("How " + n + " is obtained is not stated, and " + L.short + " decides by how food is obtained. Writing it (“" + n + " is obtained by …”) would settle it.");
@@ -595,7 +617,7 @@ var OntoCore = (function () {
   }
 
   return { REL: REL, RULES: RULES, toN3: toN3, parse: parse, slice: slice, verdicts: verdicts, chain: chain, compare: compare, lensRules: lensRules, derive: derive,
-           upgrade: upgrade, provOf: provOf, sensesVerdict: sensesVerdict, compose: compose, settle: settle };
+           upgrade: upgrade, provOf: provOf, sensesVerdict: sensesVerdict, compose: compose, settle: settle, heldBy: heldBy };
 })();
 if (typeof module !== "undefined") module.exports = OntoCore;
 </script>
@@ -1891,6 +1913,7 @@ function reasons(res, pid, L, v, depth) {
   if (v.ambiguous) out.push(`“${esc(nameOf(pid, res))}” can mean ${v.ambiguous.map(x => link(x, null, res)).join(' or ')}, and they get different answers for ${esc(L.short)}.`);
   if (v.unknown) out.push(`Nothing is written about what ${link(pid, null, res)} is, so it cannot be called suitable.`);
   if (v.named) out.push(`${namedAs(v.named, link(pid, null, res), 'The')}, and nothing says whether it is a kind of ${link(v.named.target, null, res)}.`);
+  if (v.unknownGroup) out.push(`Nothing is known about ${link(v.unknownGroup[0], null, res)}, and ${link(pid, null, res)} is a type of it, so it cannot be called suitable.`);
   if (v.unknownContents) out.push(`We have no ingredients on record for ${link(pid, null, res)}. Read the label.`);
   if (v.group) out.push(`${link(pid, null, res)} is a group, and which one is in it is not stated. ${link(v.group[0], null, res)}, one of them, is a No for ${esc(L.short)}.`);
   if (v.unknownOrigin) out.push(`How ${link(pid, null, res)} is obtained is not known, and ${esc(L.short)} decides by how food is obtained.`);
@@ -1899,8 +1922,9 @@ function reasons(res, pid, L, v, depth) {
   (v.mayUnknown || []).forEach(y => out.push(`${mayWord} ${link(y, null, res)}, which the ontology does not know.`));
   (v.open || []).forEach(p => out.push(`${link(pid, null, res)} is obtained by ${link(p, null, res)}, which ${esc(L.short)} does not rule on.`));
   if (!depth) {
+    const holds = x => { const g = OntoCore.heldBy(res.s, res.F, pid, x); return g ? `It is a type of ${link(g, null, res)}, which contains ${link(x, null, res)}` : `It contains ${link(x, null, res)}`; };
     const via = v.via || [], top = via.filter(x => x.v.verdict === v.verdict), rest = via.filter(x => x.v.verdict !== v.verdict);
-    top.slice(0, 2).forEach(x => out.push((res.byId[x.item] || {}).notRead ? `${res.byId[x.item].says ? esc(res.byId[x.item].says) : `I did not read “${esc(nameOf(x.item, res))}”`}, so I cannot call it suitable.` : `It contains ${link(x.item, null, res)}. ` + reasons(res, x.item, L, x.v, 1).join(' ')));
+    top.slice(0, 2).forEach(x => out.push((res.byId[x.item] || {}).notRead ? `${res.byId[x.item].says ? esc(res.byId[x.item].says) : `I did not read “${esc(nameOf(x.item, res))}”`}, so I cannot call it suitable.` : `${holds(x.item)}. ` + reasons(res, x.item, L, x.v, 1).join(' ')));
     const called = x => (res.byId[x.item] || {}).notRead ? `“${esc(nameOf(x.item, res))}”${res.byId[x.item].says ? '' : ' (not read)'}` : link(x.item, null, res);
     if (top.length > 2) out.push(`The same answer comes from ${top.slice(2).map(called).join(', ')}.`);
     if (rest.length) out.push(`Also worth checking: ${rest.map(called).join(', ')}.`);
@@ -1944,6 +1968,10 @@ function stepsFor(res, pid, L, v) {
     });
     if (iv.unknown) add('Closed world', `nothing is written about what ${link(x, null, res)} is, so it cannot be proved suitable`, '');
     if (iv.named) add('Closed world', `${namedAs(iv.named, link(x, null, res), 'the')}, and nothing says whether it is a kind of ${link(iv.named.target, null, res)}, so it cannot be proved suitable`, '');
+    if (iv.unknownGroup) {
+      OntoCore.chain(res.s, F, x, iv.unknownGroup[0]).forEach(([a, rel, b]) => written(a, rel, b));
+      add('Closed world', `nothing is written about what ${link(iv.unknownGroup[0], null, res)} is or what is in it, so ${link(x, null, res)} cannot be proved suitable`, '');
+    }
     if (iv.unknownContents) add('Closed world', `${link(x, null, res)} is a type of product, and nothing is written about what is in it, so it cannot be proved suitable`, '');
     if (iv.group) add('Closed world', `which ${link(x, null, res)} it is, is not stated, and ${link(iv.group[0], null, res)}, one of them, is a No for ${esc(L.short)}, so it cannot be proved suitable`, '');
     if (iv.unknownOrigin) add('Closed world', `no way of obtaining ${link(x, null, res)} is known, and ${esc(L.short)} decides by how food is obtained`, '');
@@ -1957,7 +1985,7 @@ function stepsFor(res, pid, L, v) {
     add('Written in the lens', ruleSentence(L, r, res), `:${r.id} :lens :${L.id}; :pairTarget :${r.target} .`);
     if (has('hit', pid, r.id)) add('Worked out by the reasoner', `so the rule applies to ${link(pid, null, res)}`, `:${pid} :hit :${r.id} .`);
   });
-  item(pid, {rules: v.rules.filter(r => !r.with), unknown: v.unknown, named: v.named, unknownContents: v.unknownContents, unknownOrigin: v.unknownOrigin, open: v.open});
+  item(pid, {rules: v.rules.filter(r => !r.with), unknown: v.unknown, named: v.named, unknownGroup: v.unknownGroup, unknownContents: v.unknownContents, unknownOrigin: v.unknownOrigin, open: v.open});
   if (v.verdict === 'suitable') [pid].concat((F.contains || {})[pid] || []).map(x => [x, allowedOf(res, x, L)]).filter(([, a]) => a).slice(0, 2).forEach(([x, a]) => {
     if (x !== pid && res.byId[pid] && res.byId[pid].facts.some(f => f[0] === 'contains' && f[1] === x)) written(pid, 'contains', x);
     path(x, a, false);
@@ -1977,7 +2005,8 @@ function stepsFor(res, pid, L, v) {
     add('Your exception', `so ${link(x.item, null, res)} does not count against ${link(pid, null, res)}, though on its own it is ${WORD_SHORT[x.was]}`, '');
   });
   (v.via || []).filter(x => x.v.verdict === v.verdict).slice(0, 2).forEach(x => {
-    const direct = res.byId[pid] && res.byId[pid].facts.some(f => f[0] === 'contains' && f[1] === x.item);
+    const direct = res.byId[pid] && res.byId[pid].facts.some(f => f[0] === 'contains' && f[1] === x.item), g = OntoCore.heldBy(res.s, F, pid, x.item);
+    if (g) { OntoCore.chain(res.s, F, pid, g).forEach(([a, rel, b]) => written(a, rel, b)); if (res.byId[g].facts.some(f => f[0] === 'contains' && f[1] === x.item)) written(g, 'contains', x.item); }
     add(direct ? fromOf(pid) : 'Worked out by the reasoner', `${link(pid, null, res)} contains ${link(x.item, null, res)}`, `:${pid} :contains :${x.item} .`, direct && !/^Zz/.test(pid) ? provText(res, pid, 'contains', x.item) : '');
     item(x.item, x.v);
   });
