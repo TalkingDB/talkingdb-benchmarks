@@ -176,7 +176,7 @@ part(30, () => {
   ok(/I do not know “dandelian” yet/.test(q.answer("Can a Jain eat dandelian?")) && !finds(q.saved(), "pissenlit") && /That concept is not in the ontology/.test(q.show("c=Dandelian")) && !/Dandelian/.test(q.show("graph")), "#30: no lookup finds it, by either name");
   ok(!pageOf(openPage(q.saved()).show("browse") && q.saved(), "Dandelian"), "#30: it stays gone after a reload");
   q.show("write"); q.press("undo");
-  ok(/Dandelian is a type of Root vegetable .*Also|Dandelian/.test(q.show("c=Dandelian")) && finds(q.saved(), "pissenlit") === "Dandelian", "#30: Undo brings it back, with its fact and names");
+  ok(/Dandelian is a type of Root vegetable/.test(q.show("c=Dandelian")) && finds(q.saved(), "pissenlit") === "Dandelian", "#30: Undo brings it back, with its fact and names");
   // a published concept, in a copy saved by an earlier version, and newly accepted entries after it
   const r = openPage(old("2.5")); r.show("c=GuavaDrink"); r.press("drop");
   ok(!pageOf(r.saved(), "GuavaDrink") && /was not found|I do not know/.test(later(r.saved()).answer("Is guava drink vegan?")) && r.show("graph").length > 100, "#30: a published product can go too, stays gone when newly accepted entries arrive, and the graph opens on another concept");

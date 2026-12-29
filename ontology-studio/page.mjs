@@ -14,9 +14,9 @@ export function openPage(saved) { // saved: the state a visitor kept in the brow
   w.window = w; w.parent = w; vm.createContext(w);
   for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(m[1], w);
   vm.runInContext("ready = true; R = runReasoner(); globalThis.api = { answer: (q) => { lastQ = q; return answer(q); }, write: (t) => { draft = t; addLines(); }, reads: (t) => { const r = readsHtml(t); return r.html + ' ' + summaryText(r.counts); }, show: (h) => { location.hash = h; readHash(); } };", w);
-  const text = (h) => h.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ").replace(/ ([.,)])/g, "$1").replace(/\( /g, "(").trim();
+  const text = (h) => h.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ").replace(/ ([.,:)])/g, "$1").replace(/\( /g, "(").trim();
   // press: a button of the page, by its data-action ("undo") and what it carries; submit: a form, by its id and its fields.
-  const fire = (type, e) => { const at = w.location.hash; on[type].forEach((f) => f({ preventDefault() {}, ...e })); if (w.location.hash !== at) w.api.show(w.location.hash); };
+  const fire = (type, e) => { const at = w.location.hash; on[type].forEach((f) => f({ preventDefault() {}, ...e })); if (w.location.hash !== at) w.api.show("#" + w.location.hash.replace(/^#/, "")); };
   const press = (action, data) => { if (!found["#main"].innerHTML.includes(`data-action="${action}"`)) throw new Error("no " + action + " button on this page"); fire("click", { target: { closest: (s) => (s === "[data-action]" ? { dataset: { action, ...data } } : null) } }); };
   const submit = (id, fields) => { if (!found["#main"].innerHTML.includes(`id="${id}"`)) throw new Error("no " + id + " on this page"); fire("submit", { target: { id, ...Object.fromEntries(Object.entries(fields).map(([k, value]) => [k, { value }])) } }); };
   // line: what one element says, by its selector. reads: what the Write preview says of these lines. show: the text of a view, by its address ("c=Potato").
