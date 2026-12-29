@@ -1126,6 +1126,7 @@ var OntoNL = (function () {
       if (aid) s.targets.forEach(function (t) {
         if ([byId[aid].name].concat(byId[aid].alt).some(function (n) { return key(n) === key(t); })) return;
         byId[aid].alt.push(t); out.changes.push([aid, "alias", t]);
+        if (sid) (byId[aid].altSrc = byId[aid].altSrc || {})[t] = sid;
       });
     }
     else if (s.kind === "define") {
@@ -1784,6 +1785,12 @@ function addAccepted(s) {
   // a definition the visitor saved before 24 December 2026 did not say it of the thing itself
   if (!s.defs) s.pages.filter(p => p.def && !SEED.pages.some(q => q.id === p.id && q.def) && !p.facts.some(f => f[0] === p.def.prop && f[1] === p.def.value)).forEach(p => p.facts.push([p.def.prop, p.def.value].concat(p.def.src || [])));
   s.defs = 1; // once, so that a fact the visitor takes off again stays off
+  // before 29 December 2026 a name written here kept no source. Every other name without one is the seed's, so it is the visitor's, on a day not known
+  const seedAlt = {}; SEED.pages.forEach(p => { seedAlt[p.id] = p.alt; });
+  s.pages.forEach(p => p.alt.filter(a => !(p.altSrc || {})[a] && !(seedAlt[p.id] || []).includes(a)).forEach(a => {
+    (p.altSrc = p.altSrc || {})[a] = 'studio';
+    s.sources.studio = {kind: 'written', by: 'you, in the studio', date: '', note: 'Written before names kept a source, so the day is not known.'};
+  }));
   const late = Object.keys(SEED.accepted || {}).filter(k => !(s.accepted || {})[k]);
   if (!late.length) return s;
   SEED.pages.forEach(p => {
@@ -2354,6 +2361,8 @@ function viewBrowse() {
     <div class="find"><label for="find">Find a concept</label><input id="find" type="search" value="${esc(arg || '')}" placeholder="potato, ghee, root vegetable"></div>
     <div class="groups">${kinds.map(([k, label]) => { const ps = st.pages.filter(p => p.kind === k && match(p)).sort((a, b) => a.name.localeCompare(b.name)); return ps.length ? `<section><h2>${label} <span class="muted">${ps.length}</span></h2>${ps.map(p => link(p.id)).join('')}</section>` : ''; }).join('') || '<p>Nothing matches. Add it in <a href="#write">Write</a>.</p>'}</div>`;
 }
+// where an other name came from; one with no source of its own came with the ontology, like a fact
+const nameFrom = (p, a) => provLine(OntoCore.provOf(st, p.id, {src: (p.altSrc || {})[a]}));
 function viewConcept() {
   const p = byId[arg];
   if (!p) { main.innerHTML = '<p>That concept is not in the ontology. <a href="#browse">Browse all concepts</a>.</p>'; return; }
@@ -2370,6 +2379,7 @@ function viewConcept() {
     <div class="col">${p.text ? `<p class="lede">${esc(p.text)}</p>` : ''}
     <h2>Written in the ontology</h2>${p.def ? `<p class="why">${esc(p.name)} is ${defText(p.id)}. Anything that meets this counts as ${esc(p.name)}.</p>` : ''}
     <ul class="plain">${p.facts.map((f, i) => `<li class="row" style="justify-content:space-between"><span>${factSentence(p, f)}${f[2] ? ` <span class="muted small">(${provText(R, p.id, f[0], f[1])})</span>` : ''}</span><button class="quiet danger small" data-action="unfact" data-index="${i}">Remove</button></li>`).join('') || '<li class="muted">Nothing yet. <a href="#write">Write what it is</a>.</li>'}</ul>
+    ${(p.alt || []).length ? `<h2>Other names</h2><ul class="plain">${p.alt.map(a => `<li>${esc(a)} <span class="muted small">(${nameFrom(p, a)})</span></li>`).join('')}</ul>` : ''}
     ${get('classifiedAs').length || above.length || inherited.length || deep.length || members.length ? `<h2>Worked out by the reasoner</h2><ul class="plain">
       ${get('classifiedAs').map(c => `<li>${esc(p.name)} counts as ${link(c)}, because it is ${defText(c)}.</li>`).join('')}
       ${above.length ? `<li>${esc(p.name)} is also a type of ${above.map(c => link(c)).join(', ')}.</li>` : ''}

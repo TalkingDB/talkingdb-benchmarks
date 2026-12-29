@@ -525,6 +525,7 @@ var OntoNL = (function () {
       if (aid) s.targets.forEach(function (t) {
         if ([byId[aid].name].concat(byId[aid].alt).some(function (n) { return key(n) === key(t); })) return;
         byId[aid].alt.push(t); out.changes.push([aid, "alias", t]);
+        if (sid) (byId[aid].altSrc = byId[aid].altSrc || {})[t] = sid;
       });
     }
     else if (s.kind === "define") {

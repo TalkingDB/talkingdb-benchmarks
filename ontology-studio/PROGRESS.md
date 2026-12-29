@@ -125,6 +125,7 @@ Left for a decision, because the fix moves a published verdict: pectin is Yes fo
 ## Editing the ontology by hand (benchmarks#25 to #31, 29 Dec 2026)
 
 1. **A name points at one concept (#25).** Write refuses "Onion is also called aloo" and names Potato. Nothing of the line is kept, also when it holds other names or a new concept. A saved copy that already has a name on two concepts keeps it.
+2. **An other name keeps its source (#26).** It gets the source a written fact gets, and a concept page lists each other name with where it came from. A name written before this, in a saved copy, says it was written by you, with no date, because the day was never kept.
 
 ## Design reviews (critique, audit, finish review)
 
