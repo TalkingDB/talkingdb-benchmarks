@@ -13,6 +13,8 @@ export function openPage(saved) { // saved: the state a visitor kept in the brow
   const w = { document, eyeling, performance, console, setTimeout, clearTimeout, URLSearchParams, location: { search: "", hash: "" }, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, CSS: { supports: () => true }, history: { replaceState() {} }, addEventListener() {}, scrollTo() {} };
   w.window = w; w.parent = w; vm.createContext(w);
   for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(m[1], w);
-  vm.runInContext("ready = true; R = runReasoner(); globalThis.api = { answer: (q) => { lastQ = q; return answer(q); }, write: (t) => { draft = t; addLines(); } };", w);
-  return { write: (t) => w.api.write(t), saved: () => JSON.parse(Object.values(store)[0] || "null"), answer: (q) => w.api.answer(q).replace(/<details class="others">[\s\S]*?<\/details>/g, "").replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim() };
+  vm.runInContext("ready = true; R = runReasoner(); globalThis.api = { answer: (q) => { lastQ = q; return answer(q); }, write: (t) => { draft = t; addLines(); }, reads: (t) => { const r = readsHtml(t); return r.html + ' ' + summaryText(r.counts); }, show: (h) => { location.hash = h; readHash(); } };", w);
+  const text = (h) => h.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ").replace(/ ([.,)])/g, "$1").replace(/\( /g, "(").trim();
+  // reads: what the Write preview says of these lines. show: the text of a view, by its address ("c=Potato").
+  return { reads: (t) => text(w.api.reads(t)), show: (h) => { w.api.show("#" + h); return text(found["#main"].innerHTML); }, write: (t) => w.api.write(t), saved: () => JSON.parse(Object.values(store)[0] || "null"), answer: (q) => w.api.answer(q).replace(/<details class="others">[\s\S]*?<\/details>/g, "").replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim() };
 }
