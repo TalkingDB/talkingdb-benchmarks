@@ -193,4 +193,41 @@ part(30, () => {
   ok(/^Not deleted\. The studio's own rules use Ingredient whose source is not stated/.test(u.line("#delete-why")), "#30: a class the studio's own rules use is not deleted: " + (u.line("#delete-why") || u.now().slice(0, 60)));
 });
 
+// benchmarks#31: merge two concepts, both sources kept
+part(31, () => {
+  const Core = createRequire(import.meta.url)("./onto-core.js"), p = openPage(), why = (q) => q.line("#merge-why");
+  const merge = (q, into, name) => { q.show("c=" + into); q.submit("merge-form", { other: name }); };
+  p.write("Zz tea contains burdock.\nZz diet is vegan.\nZz diet does not eat burdock.");
+  const was = JSON.stringify([p.saved().pages, p.saved().lenses]), n = p.saved().pages.length;
+  merge(p, "Burdock", "Burdock");
+  const st = p.saved(), a = pageOf(st, "Burdock"), page = p.now();
+  ok(/^All concepts Burdock root Merged Burdock into Burdock root\. Undo/.test(page) && !pageOf(st, "Burdock2") && st.pages.length === n - 1, "#31: two entries for one thing become one, and the page says so with Undo beside it");
+  const ss = "written by Sustainable Shopping food ontology, version 2.3, 2026-11-29", off = "imported from Open Food Facts ingredients and additives taxonomies", map = Core.provOf(st, "Burdock", ["", "", "tdbmap20261211"]).by;
+  const rows = ["is a type of Taproot vegetable", "grows Underground", "is obtained by Plant harvest", "is a type of " + st.pages.find((x) => x.id === "JainUnreviewed").name].map((r) => (page.split("Burdock root " + r + " (")[1] || "").split(") Remove")[0]);
+  ok(a.facts.length === 4 && [0, 1, 2].every((i) => rows[i].includes(ss)) && rows[3].includes(map) && !rows[3].includes(ss) && rows[2].includes("; also ") && rows[2].includes(map), "#31: it has the facts of both, each with its source, and a fact both had names both: " + rows[2]);
+  const names = namesOf(p, "Burdock");
+  ok(["gobō", "arctium", "Burdock"].every((x) => names.includes(`${x} (${off}`)) && a.src.length === 3, "#31: it has the other names of both, each with its source: " + a.alt.join(", "));
+  ok(JSON.stringify(pageOf(st, "ZzTea") || st.pages.find((x) => x.name === "Zz tea")).includes('["contains","Burdock",') && /Zz tea contains Burdock root/i.test(p.show("c=" + st.pages.find((x) => x.name === "Zz tea").id)) && !JSON.stringify([st.pages, st.lenses]).includes('"Burdock2"'), "#31: what pointed at Burdock points at Burdock root");
+  ok(st.lenses.find((L) => L.name === "Zz diet").rules.some((r) => r.target === "Burdock" && !r.fromBase) && /^No\./.test(p.answer("Can someone on zz diet eat burdock root?").replace(/^I read this as.*?\? /, "")), "#31: so does a lens rule");
+  ok(["burdock", "Burdock root", "arctium", "gobō"].every((x) => finds(st, x) === "Burdock") && /Burdock root is not for a Jain/.test(p.answer("Can a Jain eat burdock?")), "#31: looking up either name finds the one concept");
+  ok((Core.toN3(JSON.parse(JSON.stringify(st)), { prov: true }).match(/\{ :Burdock :obtainedBy :PlantHarvest \} prov:wasDerivedFrom :src_\w+/g) || []).length === 2, "#31: the N3 download has both sources of the fact both had");
+  const again = openPage(st), next = later(st);
+  ok([again, next].every((q) => /Burdock root/.test(q.show("c=Burdock")) && namesOf(q, "Burdock") === names && /not in the ontology/.test(q.show("c=Burdock2"))), "#31: they stay one after a reload, and when newly accepted entries arrive");
+  p.show("write"); p.press("undo");
+  ok(JSON.stringify([p.saved().pages, p.saved().lenses]) === was && !p.saved().gone.length, "#31: Undo gives both back, as they were");
+  // a newly accepted fact about the entry that was merged away goes to the one that is left
+  const q = openPage(); merge(q, "Potato", "Almond");
+  const s = q.saved(); delete s.accepted.p30; pageOf(s, "Potato").facts = pageOf(s, "Potato").facts.filter((f) => f[1] !== "TreeNut");
+  const t = openPage(s); t.write("Zz soup contains potato.");
+  ok(pageOf(t.saved(), "Potato").facts.some((f) => f[1] === "TreeNut" && f[3] === "p30") && !pageOf(t.saved(), "Almond"), "#31: a newly accepted fact about the entry that is gone lands on the one it was merged into");
+  // what is refused, and leaves everything as it was
+  const r = openPage(), no = (into, name) => { merge(r, into, name); return why(r); };
+  const said = [no("Burdock", ""), no("Burdock", "zz nothing"), no("Burdock", "burdock root"), no("Potato", "poha"), no("Potato", "Plant harvest"), no("Dairy", "Honey")];
+  ok(said.every((x) => /^Not merged\./.test(x)) && !r.saved(), "#31: nothing, an unknown name, itself, a name two concepts share, a process and a thing, and two that a lens treats differently are refused: " + said.join(" / "));
+  r.write("A thandai is a beverage that contains milk."); 
+  ok(/^Not merged\..*definition/.test(no("Anantkay", "Thandai")) && /^Not merged\..*definition/.test(no("Anantkay", "Vegetable")), "#31: so are two that both have a definition, and one that the other is defined by: " + why(r));
+  const o = openPage(old("2.4")); merge(o, "Burdock", "Burdock");
+  ok(finds(openPage(o.saved()) && o.saved(), "burdock") === "Burdock", "#31: it works in a copy saved by version 2.4 too");
+});
+
 process.exit(failed ? 1 : 0);
