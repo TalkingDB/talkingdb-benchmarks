@@ -191,15 +191,18 @@ var OntoCore = (function () {
     });
     // a label that names a group ("vegetables") rests on everything in the group
     seeds.forEach(function (x) {
-      var open = groupsOn(byId, x), seen = {};
-      while (open.length) { var k = open.pop(); if (!seen[k]) { seen[k] = 1; q.push(k); open = open.concat(kinds[k] || []); } }
+      everyOne(groupsOn(byId, x));
     });
+    function everyOne(open) {
+      for (var seen = {}, k; open.length;) if (!seen[k = open.pop()]) { seen[k] = 1; q.push(k); open = open.concat(kinds[k] || []); }
+    }
     while (q.length) {
       var x = q.pop(), p = byId[x];
       if (keep[x] || !p) continue;
       keep[x] = 1;
       p.facts.forEach(function (f) { q.push(f[1]); });
       if (p.def) q.push(p.def.genus, p.def.value);
+      if (p.canBe) everyOne([p.canBe]);
       (p.oneOf || []).forEach(function (o) { q.push(o); });
     }
     return pages.filter(function (p) { return keep[p.id]; });
@@ -273,6 +276,17 @@ var OntoCore = (function () {
       if (groups.some(function (c) { return byId[c].kind === "class" || contents(c); })) return [];
       return groups.sort(function (a, b) { return get("under", a).length - get("under", b).length; }); // the topmost first
     }
+    // "Vegetable fat" does not say which plant it is from: the oils it can be that this lens avoids. A group whose members
+    // leave that open names what they can be (canBe). One that says what it is made from is that (benchmarks#50)
+    function canBe(pid, L) {
+      var up = get("under", pid), open = up.filter(function (c) { return byId[c] && byId[c].canBe; })[0];
+      if (!open || get("viaMade", pid).length) return [];
+      return st.pages.filter(function (p) {
+        var u = get("under", p.id);
+        return p.kind !== "class" && u.indexOf(byId[open].canBe) >= 0 && u.indexOf(open) < 0 && own(p.id, L).verdict === "not_suitable" &&
+          own(p.id, L).rules.some(function (r) { return !(r.except || []).some(function (e) { return up.indexOf(e) >= 0; }); });
+      }).map(function (p) { return p.id; });
+    }
     var memo = {};
     // says: the label that holds it prints what is in it (told, below)
     function own(pid, L, says) {
@@ -319,6 +333,8 @@ var OntoCore = (function () {
           res.open = get("under", pid).filter(function (c) { return byId[c] && byId[c].kind === "process" && L.rulings[c] === undefined; });
       }
       if (hits.length || res.open.length || res.may.length || res.mayItems.length || res.mayUnknown.length) return res;
+      var can = allowed ? [] : canBe(pid, L);
+      if (can.length) { res.canBe = can; return res; }
       if (!allowed && (res.named = namedLike(pid, L))) return res;
       // an allergen lens never says Yes: finding no rule does not prove a food is free of the allergen (tsa#65)
       if (allergenLens(L)) { res.noRule = true; return res; }
@@ -428,6 +444,7 @@ var OntoCore = (function () {
       if (r.unknown && byId[pid] && byId[pid].settle) add(byId[pid].settle);
       else if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
       if (r.unknownGroup) add("Nothing is known about " + name(r.unknownGroup[0]) + ", and " + n + " is a type of it. Writing what " + name(r.unknownGroup[0]) + " is (“" + name(r.unknownGroup[0]) + " is a type of …”) or what is in it would settle it.");
+      if (r.canBe) add("The label does not say which plant " + n + " is from. " + name(r.canBe[0]) + ", one it can be, is a No for " + L.short + ". Ask the maker.");
       if (r.unknownContents) add("What is in " + n + " is not on record. Read the label, or write it (“" + n + " contains …”), to settle it.");
       if (r.named) add((r.named.as ? n + " is also called “" + r.named.as + "”, which has “" : "The name of " + n + " has “") + r.named.said + "” in it, and nothing on record says whether it is a kind of " + name(r.named.target) + ". If it is, write “" + n + " is a type of " + name(r.named.target) + "”. If " + L.short + " allows it, write the rule again with “except " + n + "”.");
       if (r.unknownOrigin) add("How " + n + " is obtained is not stated, and " + L.short + " decides by how food is obtained. Writing it (“" + n + " is obtained by …”) would settle it.");

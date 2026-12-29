@@ -4,7 +4,7 @@ import { openPage } from "./page.mjs";
 
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok   " : "FAIL ") + msg); if (!cond) failed++; };
-const word = (a) => (/\b(No|Yes|Check first|It depends)\. /.exec(a) || [])[1] || "none";
+const word = (a) => (/\b(No|Yes|Check first|It depends)\. /.exec(a.split("I read this as").pop()) || [])[1] || "none";
 const rows = (xs) => xs.map(([q, , , a]) => `${JSON.stringify(q)} ${word(a)}`).join("; ");
 const holds = (xs, msg) => { const bad = xs.filter(([, want, says, a]) => word(a) !== want || (says && !says.test(a))); ok(!bad.length, msg + ": " + (bad.map(([q, want, , a]) => `WRONG ${JSON.stringify(q)}, want ${want}, got ${a.slice(0, 260)}`).join("; ") || rows(xs))); };
 const published = openPage();
@@ -27,5 +27,13 @@ holds([q49(drink, "Can a vegan eat thandai?", "No"), q49(drink, "Can a vegan eat
   q49(meat, "Can a vegan eat keema?", "Check first", blankMeat), q49(salted, "Can a vegetarian eat keema?", "Check first", blankMeat), ...["a Jain", "a strict Jain", "a pescatarian", "a milk free person", "a vegan with honey"].map((w) => q49(salted, `Can ${w} eat keema?`, "Check first", blankMeat)),
   q49(told, "Can a vegetarian eat keema?", "Check first", /How Keema is obtained/i), q49(tagged, "Can a vegan eat potato?", "Yes")],
   "a food answers from what its group contains, and one under a group with no facts is Check first with the name of the group");
+
+// benchmarks#50: a fat whose plant is not stated can be any plant's, so it is never Yes for who avoids one of them
+const noPalm = wrote("I do not eat palm oil."), noSesame = wrote("I do not eat sesame."), noRice = wrote("I do not eat rice."), palmBut = wrote("I do not eat palm oil except vegetable fat."), whichPlant = /does not say which plant/i;
+const q50 = (p, food, want, says) => q49(p, `Can I eat ${food}?`, want, says);
+holds(["rice, salt, vegetable fat", "rice, salt, hydrogenated vegetable oil", "partially hydrogenated vegetable oil", "fully hydrogenated vegetable oil", "vegetable shortening", "shortening", "margarine", "fat", "cocoa butter substitute", "industrial trans fat"].map((f) => q50(noPalm, f, "Check first", whichPlant)).concat([
+  q50(noPalm, "rice, salt, vegetable oil", "Check first"), ...["sunflower oil", "coconut oil", "cocoa butter", "rice"].map((f) => q50(noPalm, f, "Yes")), q50(noPalm, "fish oil", "Check first", /has “oil” in it/), q50(noPalm, "palm oil", "No"), q50(noPalm, "vanaspati", "Check first"),
+  q50(noSesame, "vegetable fat", "Check first", /Sesame oil/), q50(noRice, "vegetable fat", "Check first", /Rice bran oil/), q50(palmBut, "vegetable fat", "Yes"), q49(published, "Can a Jain eat vegetable fat?", "Yes")]),
+  "a fat with no plant stated is Check first for who avoids an oil it can be, and an oil that names its plant is not");
 
 process.exit(failed ? 1 : 0);
