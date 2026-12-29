@@ -2746,7 +2746,7 @@ function readHash(e) {
   else { view = 'ask'; arg = ''; }
   render();
   if (!embed) window.scrollTo(0, 0);
-  if (moved && !embed) { const t = view === 'ask' ? $('#q') : main.querySelector('h1'); if (t) { if (t.tagName === 'H1') t.tabIndex = -1; t.focus({preventScroll: true}); } }
+  if (moved && !embed) { const t = view === 'ask' ? $('#q') : main.querySelector('.note[tabindex]') || main.querySelector('h1'); if (t) { if (t.tagName === 'H1') t.tabIndex = -1; t.focus({preventScroll: true}); } }
 }
 window.addEventListener('hashchange', readHash);
 window.addEventListener('resize', () => grow($('#q')));
