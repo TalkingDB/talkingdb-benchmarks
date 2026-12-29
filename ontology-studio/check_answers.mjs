@@ -1,6 +1,8 @@
 // The answers the page gives, one group of checks for each issue. A minute, where check_ontology.mjs takes several.
 //   node check_answers.mjs   (exit 1 on any failure; npm test runs it after check_ontology.mjs)
+import { createRequire } from "module";
 import { openPage } from "./page.mjs";
+const require = createRequire(import.meta.url), Core = require("./onto-core.js"), { reasonStream } = require("eyeling");
 
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? "ok   " : "FAIL ") + msg); if (!cond) failed++; };
@@ -21,9 +23,9 @@ holds([["Vegan ❌ Vegetarian ✅", "Check first", notVegan], ["Dairy free ❌",
 // benchmarks#49: a food holds what its group holds, and a group nobody wrote anything about proves nothing
 const wrote = (lines) => { const p = openPage(); p.write(lines); return p; };
 const thandai = "Thandai contains milk.\nKesar thandai is a type of thandai.", keema = "Keema is a type of minced meat.", blankMeat = /nothing is known about Minced meat/i;
-const drink = wrote(thandai), meat = wrote(keema), salted = wrote(keema + "\nKeema contains salt."), mild = wrote(thandai + "\nMild kesar thandai is a type of kesar thandai."), told = wrote(keema + "\nKeema contains salt.\nMinced meat is a type of meat."), tagged = wrote("Potato is a type of my shopping list.");
+const drink = wrote(thandai), meat = wrote(keema), salted = wrote(keema + "\nKeema contains salt."), milky = wrote("Zorbo is a beverage that contains milk."), mild = wrote(thandai + "\nMild kesar thandai is a type of kesar thandai."), told = wrote(keema + "\nKeema contains salt.\nMinced meat is a type of meat."), tagged = wrote("Potato is a type of my shopping list.");
 const q49 = (p, q, want, says) => [q, want, says, p.answer(q)];
-holds([q49(drink, "Can a vegan eat thandai?", "No"), q49(drink, "Can a vegan eat kesar thandai?", "No", /is a type of Thandai\s*, which contains Milk/i), q49(mild, "Can a vegan eat mild kesar thandai?", "No", /is a type of Thandai\s*, which contains Milk/i),
+holds([q49(drink, "Can a vegan eat thandai?", "No"), q49(drink, "Can a vegan eat kesar thandai?", "No", /is a type of Thandai\s*, which contains Milk/i), q49(milky, "Can a vegan eat zorbo?", "No", /not for a vegan\. It contains Milk/), q49(mild, "Can a vegan eat mild kesar thandai?", "No", /is a type of Thandai\s*, which contains Milk/i),
   q49(meat, "Can a vegan eat keema?", "Check first", blankMeat), q49(salted, "Can a vegetarian eat keema?", "Check first", blankMeat), ...["a Jain", "a strict Jain", "a pescatarian", "a milk free person", "a vegan with honey"].map((w) => q49(salted, `Can ${w} eat keema?`, "Check first", blankMeat)),
   q49(told, "Can a vegetarian eat keema?", "Check first", /How Keema is obtained/i), q49(tagged, "Can a vegan eat potato?", "Yes")],
   "a food answers from what its group contains, and one under a group with no facts is Check first with the name of the group");
@@ -35,5 +37,18 @@ holds(["rice, salt, vegetable fat", "rice, salt, hydrogenated vegetable oil", "p
   q50(noPalm, "rice, salt, vegetable oil", "Check first"), ...["sunflower oil", "coconut oil", "cocoa butter", "rice"].map((f) => q50(noPalm, f, "Yes")), q50(noPalm, "fish oil", "Check first", /has “oil” in it/), q50(noPalm, "palm oil", "No"), q50(noPalm, "vanaspati", "Check first"),
   q50(noSesame, "vegetable fat", "Check first", /Sesame oil/), q50(noRice, "vegetable fat", "Check first", /Rice bran oil/), q50(palmBut, "vegetable fat", "Yes"), q49(published, "Can a Jain eat vegetable fat?", "Yes")]),
   "a fat with no plant stated is Check first for who avoids an oil it can be, and an oil that names its plant is not");
+
+// benchmarks#45: a definition in one sentence gets, for every lens, the answer of its two sentences, and for the same reason
+const defined = [["beverage", "contains milk", "Check first", /nothing is known about Beverage/i], ["vegetable", "contains salt", "Check first", /How Zorbo\w+ is obtained/], ["dish", "contains milk", "Yes"], ["dish", "contains chicken", "No"], ["thandai", "contains sugar", "Yes"],
+  ["vegetable", "grows underground", "Check first"], ["candy", "is made from gelatin", "Check first"], ["beverage", "is obtained by slaughter", "No"], ["candy", "contains milk", "Yes"]].map((x, i) => [`Zorbo${"abcdefghi"[i]}`, ...x]);
+const [inOne, inTwo] = [(n, g, part) => `${n} is a ${g} that ${part}.`, (n, g, part) => `${n} is a ${g}.\n${n} ${part}.`].map((say) => {
+  const p = wrote("Thandai contains milk.\n" + defined.map(([n, g, part]) => say(n, g, part)).join("\n")), s = p.saved(), V = Core.verdicts(s, Core.parse(reasonStream(Core.toN3(s), { proof: false }).closureN3));
+  return { asked: defined.map(([n, , , want, says], i) => q49(p, `Can a vegetarian eat ${n}?`, want, says)), jain: word(p.answer("Can a Jain eat zorboi?")), by: defined.map(([n]) => s.lenses.map((L) => { const id = s.pages.find((x) => x.name === n).id, v = V.of(id, L); return [n, L.short, v.verdict, ...Core.settle(s, v, id, L)].join(" "); })) };
+});
+const unlike = inOne.by.flatMap((xs, i) => xs.filter((x, k) => x !== inTwo.by[i][k]).map((x) => `${x} BUT ${inTwo.by[i][inOne.by[i].indexOf(x)]}`));
+ok(!unlike.length, `a definition gets the answer and the reason of its two sentences, ${defined.length} foods under ${inOne.by[0].length} lenses: ${unlike.length} differ. ${unlike.slice(0, 6).join("; ")}`);
+// the one difference left: the definition also collects candy coated chocolates, a No for a Jain, and the page never says Yes over a No in its group
+ok(inOne.jain === "No" && inTwo.jain === "Yes", `a definition that collects a food with a No keeps that No on the page, and its two sentences collect nothing: ${inOne.jain}, ${inTwo.jain}`);
+holds([...inOne.asked, ...inTwo.asked], "the page answers a definition and its two sentences alike: " + defined.map((x) => `${x[0]} is a ${x[1]} that ${x[2]}`).join(", "));
 
 process.exit(failed ? 1 : 0);

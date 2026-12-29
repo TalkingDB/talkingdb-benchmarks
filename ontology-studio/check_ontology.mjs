@@ -372,7 +372,7 @@ const toldBy = (texts) => {
 };
 const inOne = toldBy((n, kind, says) => [`${n} is a ${kind} that ${says}`]), inTwo = toldBy((n, kind, says) => [`${n} is a ${kind}`, `${n} ${says}`]);
 ok(told.every((x, i) => inOne[i] === inTwo[i] && (!x[3] || inOne[i] === x[3])), "a definition says of the thing itself what two sentences would: " + told.map((x, i) => `a ${x[0]} that ${x[1]}, ${x[2]} ${inOne[i]}${inOne[i] === inTwo[i] ? "" : " NOT " + inTwo[i]}`).join("; "));
-// a kind the ontology does not know leaves the origin open, so what the definition says is in it never makes the Yes
+// a kind the ontology does not know settles nothing, so what is written to be in the food never makes the Yes
 const newKind = clone(); ["Zz ka is a minced meat that contains salt", "Zz kb is a fish paste that contains sugar", "Zz kc is a cut of meat that contains salt", "Zz kd is a breakfast", "Zz kd contains rice and salt"].forEach((t) => NL.apply(NL.parseStatement(t, NL.makeContext(newKind)), newKind, { kind: "written", by: "check", date: "2026-12-24" }));
 const newV = run(newKind).V, newAre = ["Zz ka", "Zz kb", "Zz kc", "Zz kd"].map((n) => newV.of(NL.makeContext(newKind).concept(n), lens(newKind, "Vegetarian")).verdict).join();
 ok(newAre === "caution,caution,caution,caution", "a minced meat, a fish paste, a cut of meat and a breakfast are check first for a vegetarian while nothing is written about those groups (benchmarks#49): " + newAre);

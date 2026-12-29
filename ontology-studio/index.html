@@ -494,7 +494,7 @@ var OntoCore = (function () {
       // "Made from" does not count: a lens follows it only for a rule that says "in any form".
       if (!says && !allowed && pid !== "Product" && get("under", pid).indexOf("Product") >= 0 && !p.facts.some(function (f) { return f[0] === "contains"; })) { res.unknownContents = true; return res; }
       // the contents of a dish decide; meat or a vegetable with salt in it still comes from somewhere itself
-      var raw = (p.def || get("under", pid).indexOf("Ingredient") >= 0) && get("under", pid).indexOf("Product") < 0;
+      var raw = get("under", pid).indexOf("Ingredient") >= 0 && get("under", pid).indexOf("Product") < 0;
       if (L.rulings && (raw || !composite) && !allowed && !says) {
         if (!get("obtainedSome", pid).length) { res.unknownOrigin = true; return res; }
         if (get("notAllowedBy", pid).indexOf(L.id) >= 0)
@@ -1930,7 +1930,7 @@ function reasons(res, pid, L, v, depth) {
   if (v.ambiguous) out.push(`“${esc(nameOf(pid, res))}” can mean ${v.ambiguous.map(x => link(x, null, res)).join(' or ')}, and they get different answers for ${esc(L.short)}.`);
   if (v.unknown) out.push(`Nothing is written about what ${link(pid, null, res)} is, so it cannot be called suitable.`);
   if (v.named) out.push(`${namedAs(v.named, link(pid, null, res), 'The')}, and nothing says whether it is a kind of ${link(v.named.target, null, res)}.`);
-  if (v.unknownGroup) out.push(`Nothing is known about ${link(v.unknownGroup[0], null, res)}, and ${link(pid, null, res)} is a type of it, so it cannot be called suitable.`);
+  if (v.unknownGroup && v.verdict === 'caution') out.push(`Nothing is known about ${link(v.unknownGroup[0], null, res)}, and ${link(pid, null, res)} is a type of it, so it cannot be called suitable.`);
   if (v.canBe) out.push(`The label does not say which plant ${link(pid, null, res)} is from, and ${link(v.canBe[0], null, res)}, one it can be, is a No for ${esc(L.short)}.`);
   if (v.unknownContents) out.push(`We have no ingredients on record for ${link(pid, null, res)}. Read the label.`);
   if (v.group) out.push(`${link(pid, null, res)} is a group, and which one is in it is not stated. ${link(v.group[0], null, res)}, one of them, is a No for ${esc(L.short)}.`);
@@ -2007,7 +2007,7 @@ function stepsFor(res, pid, L, v) {
     add('Written in the lens', ruleSentence(L, r, res), `:${r.id} :lens :${L.id}; :pairTarget :${r.target} .`);
     if (has('hit', pid, r.id)) add('Worked out by the reasoner', `so the rule applies to ${link(pid, null, res)}`, `:${pid} :hit :${r.id} .`);
   });
-  item(pid, {rules: v.rules.filter(r => !r.with), unknown: v.unknown, named: v.named, unknownGroup: v.unknownGroup, canBe: v.canBe, unknownContents: v.unknownContents, unknownOrigin: v.unknownOrigin, open: v.open});
+  item(pid, {rules: v.rules.filter(r => !r.with), unknown: v.unknown, named: v.named, unknownGroup: v.verdict === 'caution' && v.unknownGroup, canBe: v.canBe, unknownContents: v.unknownContents, unknownOrigin: v.unknownOrigin, open: v.open});
   if (v.verdict === 'suitable') [pid].concat((F.contains || {})[pid] || []).map(x => [x, allowedOf(res, x, L)]).filter(([, a]) => a).slice(0, 2).forEach(([x, a]) => {
     if (x !== pid && res.byId[pid] && res.byId[pid].facts.some(f => f[0] === 'contains' && f[1] === x)) written(pid, 'contains', x);
     path(x, a, false);
