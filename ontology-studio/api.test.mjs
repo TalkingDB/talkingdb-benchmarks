@@ -11,7 +11,8 @@ const seed = loadSeed();
 let server, url;
 before(async () => { server = await serve(seed, 0); url = `http://127.0.0.1:${server.address().port}/v1/lens/check`; });
 after(() => server.close());
-const post = async (body) => { const r = await fetch(url, { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }), text = await r.text(); return { status: r.status, text, json: JSON.parse(text) }; };
+// the page answers in this same process and can take seconds, so no connection is kept open meanwhile
+const post = async (body) => { const r = await fetch(url, { method: "POST", headers: { connection: "close" }, body: typeof body === "string" ? body : JSON.stringify(body) }), text = await r.text(); return { status: r.status, text, json: JSON.parse(text) }; };
 const ask = async (lens, ...items) => (await post({ lens, items })).json;
 const kinds = (item) => item.steps.map((s) => s.kind);
 
