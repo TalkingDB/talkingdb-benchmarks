@@ -658,8 +658,93 @@ var OntoNL = (function () {
     st.pages = st.pages.filter(function (p) { return p.id !== id; });
     gone(st, ["page", id]);
   }
+  // Two entries for one thing become one, a. It keeps the facts and the names of both, each with its source; what pointed at b
+  // points at a. A fact both had keeps the second source in f[4], a name both had keeps both in a list.
+  function join(st, a, b) {
+    var B = pageOf(st, b), A = pageOf(st, a), D = st.defaultSource;
+    var to = function (x) { return x === b ? a : x; }, once = function (xs) { return xs.filter(function (x, i) { return x && xs.indexOf(x) === i; }); };
+    var turn = function (o, k) { if (o && o[k]) o[k] = Array.isArray(o[k]) ? once(o[k].map(to)) : to(o[k]); };
+    var both = function (x, y) { var all = once([].concat(x || D, y || D)); return all.length > 1 ? all : all[0]; };
+    var put = function (p, f) {
+      var g = p.facts.filter(function (x) { return x[0] === f[0] && x[1] === f[1]; })[0];
+      if (!g) { p.facts.push(f); return; }
+      if (!g[2]) g[2] = D;
+      [[f[2] || D, f[3]]].concat(f[4] || []).forEach(function (s) {
+        if (s[0] === g[2] || (g[4] || []).some(function (x) { return x[0] === s[0]; })) return;
+        g[3] = g[3] || null; g[4] = (g[4] || []).concat([s]);
+      });
+    };
+    gone(st, ["merge", a, b]);
+    if (!B) return;
+    if (!A) st.pages.push(A = { id: a, name: B.name, kind: "page", alt: [], text: "", facts: [], src: [], history: [] }); // redo: a concept the visitor made
+    // one without a source of its own came with its page: say which source that is, before the links of both pages are put together
+    [A, B].forEach(function (p) {
+      p.facts.forEach(function (f) { if (!f[2]) f[2] = D; });
+      p.alt.forEach(function (n) { p.altSrc = p.altSrc || {}; if (!p.altSrc[n]) p.altSrc[n] = D; });
+      if (p.def && !p.def.src) p.def.src = D;
+    });
+    var names = [[B.name, nameSource(st, B)]].concat(B.alt.map(function (n) { return [n, B.altSrc[n]]; }));
+    A.src = once((A.src || []).concat(B.src || []));
+    A.facts = A.facts.concat(B.facts);
+    if (B.senses) A.senses = (A.senses || []).concat(B.senses);
+    ["def", "text", "wikidata", "ref", "dish", "settle"].forEach(function (k) { if (!A[k] && B[k]) A[k] = B[k]; });
+    st.pages = st.pages.filter(function (p) { return p !== B; });
+    st.pages.forEach(function (p) {
+      turn(p.def, "genus"); turn(p.def, "value");
+      if (p !== A && !p.facts.some(function (f) { return f[1] === b; })) return;
+      var facts = p.facts; p.facts = [];
+      facts.forEach(function (f) { f[1] = to(f[1]); if (f[1] !== p.id) put(p, f); });
+    });
+    st.lenses.forEach(function (L) {
+      L.rules.concat(L.exceptions || []).forEach(function (r) { ["target", "except", "with", "within", "allow"].forEach(function (k) { turn(r, k); }); });
+      turn(L, "allows");
+      [L.rulings, L.why].forEach(function (m) { if (m && m[b] !== undefined) { m[a] = m[b]; delete m[b]; } });
+    });
+    names.forEach(function (n) {
+      var same = [A.name].concat(A.alt).filter(function (x) { return key(x) === key(n[0]); })[0];
+      if (!same) keepName(st, A, n[0], n[1]);
+      else if (same === A.name) A.nameSrc = both(nameSource(st, A), n[1]);
+      else A.altSrc[same] = both(A.altSrc[same], n[1]);
+    });
+  }
+  // How a lens names a concept, with the lens it is based on: "avoid" for a rule on it, "except" for an exception to one
+  function rolesIn(st, L, id, seen) {
+    if (!L || seen[L.id]) return [];
+    seen[L.id] = 1;
+    var out = [], has = function (v) { return [].concat(v || []).indexOf(id) >= 0; };
+    L.rules.forEach(function (r) {
+      if (r.target === id) out.push(r.with ? "with" : r.effect + !!r.anyForm);
+      ["except", "with", "within"].forEach(function (k) { if (has(r[k])) out.push(k); });
+    });
+    (L.exceptions || []).forEach(function (e) { if (e.allow === id || e.within === id) out.push("allow"); });
+    if (has(L.allows)) out.push("allow");
+    if ((L.rulings || {})[id]) out.push("ruling");
+    return out.concat(rolesIn(st, st.lenses.filter(function (x) { return x.id === L.base; })[0], id, seen));
+  }
+  // The concept called name goes into the concept id. Returns { refused } when nothing was changed.
+  function merge(st, id, name) {
+    var ctx = makeContext(st), exact = st.pages.filter(function (p) { return key(p.name) === key(name); });
+    var ids = exact.length === 1 ? [exact[0].id] : ctx.senses(name), A = pageOf(st, id), B = pageOf(st, ids[0]);
+    if (!key(name)) return { refused: "Write the name of the other concept first" };
+    if (!ids.length) return { refused: "I do not know \u201c" + clean(name) + "\u201d" };
+    if (ids.length > 1) return { refused: "\u201c" + clean(name) + "\u201d is a name of " + ids.map(ctx.name).join(" and ") + ", so write the main name of the one you mean", ids: ids };
+    if (A === B) return { refused: "\u201c" + clean(name) + "\u201d is a name of " + A.name + " already" };
+    var sort = function (p) { return p.kind === "process" || p.kind === "value" ? p.kind : "thing"; };
+    if (sort(A) !== sort(B)) return { refused: A.name + " and " + B.name + " are not the same sort of entry: " + [A, B].map(function (p) { return p.name + " is " + { process: "a way to obtain something", value: "a property", thing: "a thing" }[sort(p)]; }).join(", "), ids: [B.id] };
+    var uses = function (p, q) { return p.def && (p.def.genus === q.id || p.def.value === q.id); };
+    if ((A.def && B.def) || uses(A, B) || uses(B, A)) return { refused: (A.def && B.def ? "Both have a definition" : "The definition of " + (uses(A, B) ? A : B).name + " names the other") + ", so remove a definition first", ids: [B.id] };
+    // one a lens avoids and one it allows would turn a No into a Yes, or the other way, without a word
+    var split = st.lenses.filter(function (L) {
+      var x = rolesIn(st, L, A.id, {}), y = rolesIn(st, L, B.id, {}), all = x.concat(y);
+      return x.length && y.length && (all.some(function (r) { return r !== all[0]; }) || !/^(avoid|caution)/.test(all[0]));
+    });
+    if (split.length) return { refused: split.map(function (L) { return L.name; }).join(", ") + (split.length > 1 ? " have" : " has") + " different rules for " + A.name + " and " + B.name + ", so change those rules first", ids: [B.id] };
+    var was = B.name;
+    join(st, A.id, B.id);
+    return { merged: was };
+  }
   function redo(st, list) {
-    list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); else drop(st, g[1]); });
+    list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); else if (g[0] === "merge") join(st, g[1], g[2]); else drop(st, g[1]); });
     return st;
   }
 
@@ -1189,7 +1274,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, unname: unname, rename: rename, pointsTo: pointsTo, builtIn: builtIn, drop: drop, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
+           makeContext: makeContext, apply: apply, unname: unname, rename: rename, pointsTo: pointsTo, builtIn: builtIn, drop: drop, merge: merge, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;

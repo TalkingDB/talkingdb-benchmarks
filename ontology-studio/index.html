@@ -309,7 +309,9 @@ var OntoCore = (function () {
       if (iris(p.src).length) out.push(id(p.id) + " prov:wasDerivedFrom " + iris(p.src).join(", ") + ".");
       p.facts.forEach(function (f) {
         var k = f[2] || st.defaultSource;
-        if (k && srcs[k] && SAFE.test(k)) out.push("{ " + id(p.id) + " :" + f[0] + " " + id(f[1]) + " } prov:wasDerivedFrom :src_" + k + ".");
+        [k].concat((f[4] || []).map(function (x) { return x[0]; })).forEach(function (k) { // f[4]: the sources of the same fact on a concept merged into this one
+          if (k && srcs[k] && SAFE.test(k)) out.push("{ " + id(p.id) + " :" + f[0] + " " + id(f[1]) + " } prov:wasDerivedFrom :src_" + k + ".");
+        });
       });
     });
     st.lenses.forEach(function (L) { if (iris(L.sources).length) out.push(id(L.id) + " prov:wasDerivedFrom " + iris(L.sources).join(", ") + "."); });
@@ -1262,8 +1264,93 @@ var OntoNL = (function () {
     st.pages = st.pages.filter(function (p) { return p.id !== id; });
     gone(st, ["page", id]);
   }
+  // Two entries for one thing become one, a. It keeps the facts and the names of both, each with its source; what pointed at b
+  // points at a. A fact both had keeps the second source in f[4], a name both had keeps both in a list.
+  function join(st, a, b) {
+    var B = pageOf(st, b), A = pageOf(st, a), D = st.defaultSource;
+    var to = function (x) { return x === b ? a : x; }, once = function (xs) { return xs.filter(function (x, i) { return x && xs.indexOf(x) === i; }); };
+    var turn = function (o, k) { if (o && o[k]) o[k] = Array.isArray(o[k]) ? once(o[k].map(to)) : to(o[k]); };
+    var both = function (x, y) { var all = once([].concat(x || D, y || D)); return all.length > 1 ? all : all[0]; };
+    var put = function (p, f) {
+      var g = p.facts.filter(function (x) { return x[0] === f[0] && x[1] === f[1]; })[0];
+      if (!g) { p.facts.push(f); return; }
+      if (!g[2]) g[2] = D;
+      [[f[2] || D, f[3]]].concat(f[4] || []).forEach(function (s) {
+        if (s[0] === g[2] || (g[4] || []).some(function (x) { return x[0] === s[0]; })) return;
+        g[3] = g[3] || null; g[4] = (g[4] || []).concat([s]);
+      });
+    };
+    gone(st, ["merge", a, b]);
+    if (!B) return;
+    if (!A) st.pages.push(A = { id: a, name: B.name, kind: "page", alt: [], text: "", facts: [], src: [], history: [] }); // redo: a concept the visitor made
+    // one without a source of its own came with its page: say which source that is, before the links of both pages are put together
+    [A, B].forEach(function (p) {
+      p.facts.forEach(function (f) { if (!f[2]) f[2] = D; });
+      p.alt.forEach(function (n) { p.altSrc = p.altSrc || {}; if (!p.altSrc[n]) p.altSrc[n] = D; });
+      if (p.def && !p.def.src) p.def.src = D;
+    });
+    var names = [[B.name, nameSource(st, B)]].concat(B.alt.map(function (n) { return [n, B.altSrc[n]]; }));
+    A.src = once((A.src || []).concat(B.src || []));
+    A.facts = A.facts.concat(B.facts);
+    if (B.senses) A.senses = (A.senses || []).concat(B.senses);
+    ["def", "text", "wikidata", "ref", "dish", "settle"].forEach(function (k) { if (!A[k] && B[k]) A[k] = B[k]; });
+    st.pages = st.pages.filter(function (p) { return p !== B; });
+    st.pages.forEach(function (p) {
+      turn(p.def, "genus"); turn(p.def, "value");
+      if (p !== A && !p.facts.some(function (f) { return f[1] === b; })) return;
+      var facts = p.facts; p.facts = [];
+      facts.forEach(function (f) { f[1] = to(f[1]); if (f[1] !== p.id) put(p, f); });
+    });
+    st.lenses.forEach(function (L) {
+      L.rules.concat(L.exceptions || []).forEach(function (r) { ["target", "except", "with", "within", "allow"].forEach(function (k) { turn(r, k); }); });
+      turn(L, "allows");
+      [L.rulings, L.why].forEach(function (m) { if (m && m[b] !== undefined) { m[a] = m[b]; delete m[b]; } });
+    });
+    names.forEach(function (n) {
+      var same = [A.name].concat(A.alt).filter(function (x) { return key(x) === key(n[0]); })[0];
+      if (!same) keepName(st, A, n[0], n[1]);
+      else if (same === A.name) A.nameSrc = both(nameSource(st, A), n[1]);
+      else A.altSrc[same] = both(A.altSrc[same], n[1]);
+    });
+  }
+  // How a lens names a concept, with the lens it is based on: "avoid" for a rule on it, "except" for an exception to one
+  function rolesIn(st, L, id, seen) {
+    if (!L || seen[L.id]) return [];
+    seen[L.id] = 1;
+    var out = [], has = function (v) { return [].concat(v || []).indexOf(id) >= 0; };
+    L.rules.forEach(function (r) {
+      if (r.target === id) out.push(r.with ? "with" : r.effect + !!r.anyForm);
+      ["except", "with", "within"].forEach(function (k) { if (has(r[k])) out.push(k); });
+    });
+    (L.exceptions || []).forEach(function (e) { if (e.allow === id || e.within === id) out.push("allow"); });
+    if (has(L.allows)) out.push("allow");
+    if ((L.rulings || {})[id]) out.push("ruling");
+    return out.concat(rolesIn(st, st.lenses.filter(function (x) { return x.id === L.base; })[0], id, seen));
+  }
+  // The concept called name goes into the concept id. Returns { refused } when nothing was changed.
+  function merge(st, id, name) {
+    var ctx = makeContext(st), exact = st.pages.filter(function (p) { return key(p.name) === key(name); });
+    var ids = exact.length === 1 ? [exact[0].id] : ctx.senses(name), A = pageOf(st, id), B = pageOf(st, ids[0]);
+    if (!key(name)) return { refused: "Write the name of the other concept first" };
+    if (!ids.length) return { refused: "I do not know \u201c" + clean(name) + "\u201d" };
+    if (ids.length > 1) return { refused: "\u201c" + clean(name) + "\u201d is a name of " + ids.map(ctx.name).join(" and ") + ", so write the main name of the one you mean", ids: ids };
+    if (A === B) return { refused: "\u201c" + clean(name) + "\u201d is a name of " + A.name + " already" };
+    var sort = function (p) { return p.kind === "process" || p.kind === "value" ? p.kind : "thing"; };
+    if (sort(A) !== sort(B)) return { refused: A.name + " and " + B.name + " are not the same sort of entry: " + [A, B].map(function (p) { return p.name + " is " + { process: "a way to obtain something", value: "a property", thing: "a thing" }[sort(p)]; }).join(", "), ids: [B.id] };
+    var uses = function (p, q) { return p.def && (p.def.genus === q.id || p.def.value === q.id); };
+    if ((A.def && B.def) || uses(A, B) || uses(B, A)) return { refused: (A.def && B.def ? "Both have a definition" : "The definition of " + (uses(A, B) ? A : B).name + " names the other") + ", so remove a definition first", ids: [B.id] };
+    // one a lens avoids and one it allows would turn a No into a Yes, or the other way, without a word
+    var split = st.lenses.filter(function (L) {
+      var x = rolesIn(st, L, A.id, {}), y = rolesIn(st, L, B.id, {}), all = x.concat(y);
+      return x.length && y.length && (all.some(function (r) { return r !== all[0]; }) || !/^(avoid|caution)/.test(all[0]));
+    });
+    if (split.length) return { refused: split.map(function (L) { return L.name; }).join(", ") + (split.length > 1 ? " have" : " has") + " different rules for " + A.name + " and " + B.name + ", so change those rules first", ids: [B.id] };
+    var was = B.name;
+    join(st, A.id, B.id);
+    return { merged: was };
+  }
   function redo(st, list) {
-    list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); else drop(st, g[1]); });
+    list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); else if (g[0] === "merge") join(st, g[1], g[2]); else drop(st, g[1]); });
     return st;
   }
 
@@ -1793,7 +1880,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, unname: unname, rename: rename, pointsTo: pointsTo, builtIn: builtIn, drop: drop, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
+           makeContext: makeContext, apply: apply, unname: unname, rename: rename, pointsTo: pointsTo, builtIn: builtIn, drop: drop, merge: merge, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;
@@ -2087,7 +2174,8 @@ const aLink = u => `<a href="${esc(u)}" title="${esc(u)}" target="_blank" rel="n
 function provText(res, a, rel, b) {
   const p = res.byId[a], f = p && p.facts.find(x => x[0] === rel && x[1] === b);
   if (!f) return '';
-  return provLine(OntoCore.provOf(res.s, a, f));
+  // a fact that two merged concepts both had has the source of each
+  return [f].concat((f[4] || []).map(s => [rel, b].concat(s))).map(x => provLine(OntoCore.provOf(res.s, a, x))).join('; also ');
 }
 const provLine = v => v.by ? `${v.kind === 'written' ? 'written by' : esc(v.kind) + ' from'} ${esc(v.by)}${v.date ? ', ' + esc(v.date) : ''}${v.links.length ? '. ' + v.links.slice(0, 2).map(aLink).join(' ') : ''}${v.accepted ? `. Accepted by ${esc(v.accepted.by)}, ${esc(v.accepted.on)}` : ''}` : 'no source recorded';
 function ruleProv(r) {
@@ -2457,7 +2545,8 @@ function viewBrowse() {
 // what was just changed, with Undo beside it. It takes the focus, because the button that was pressed is gone.
 function noteHtml() { const n = note; note = ''; return n ? `<div class="note" role="status" tabindex="-1">${n}</div>` : ''; }
 // where an other name came from; one with no source of its own came with the ontology, like a fact
-const nameFrom = (p, a) => provLine(OntoCore.provOf(st, p.id, {src: (p.altSrc || {})[a]}));
+const srcOf = (p, src) => [].concat(src || '').map(s => provLine(OntoCore.provOf(st, p.id, {src: s}))).join('; also ');
+const nameFrom = (p, a) => srcOf(p, (p.altSrc || {})[a]);
 function viewConcept() {
   const p = byId[arg];
   if (!p) { main.innerHTML = '<p>That concept is not in the ontology. <a href="#browse">Browse all concepts</a>.</p>'; return; }
@@ -2471,7 +2560,7 @@ function viewConcept() {
   const showLens = !['class', 'process', 'value'].includes(p.kind) || p.facts.some(f => f[0] === 'contains');
   main.innerHTML = `<p class="crumb"><a href="#browse">All concepts</a></p><h1>${esc(p.name)}</h1>
     ${noteHtml()}
-    ${(p.alt || []).length ? `<p class="muted">Also called ${p.alt.map(esc).join(', ')}.</p>` : ''}${p.nameSrc ? `<p class="muted small">Name ${provLine(OntoCore.provOf(st, p.id, {src: p.nameSrc}))}.</p>` : ''}
+    ${(p.alt || []).length ? `<p class="muted">Also called ${p.alt.map(esc).join(', ')}.</p>` : ''}${p.nameSrc ? `<p class="muted small">Name ${srcOf(p, p.nameSrc)}.</p>` : ''}
     <div class="col">${p.text ? `<p class="lede">${esc(p.text)}</p>` : ''}
     <h2>Written in the ontology</h2>
     <ul class="plain">${p.def ? `<li class="row" style="justify-content:space-between"><span>${esc(p.name)} is ${defText(p.id)}. Anything that meets this counts as ${esc(p.name)}.${p.def.src ? ` <span class="muted small">(${provLine(OntoCore.provOf(st, p.id, p.def))})</span>` : ''}</span><button class="quiet danger small" data-action="undef" aria-label="Remove the definition">Remove</button></li>` : ''}${p.facts.map((f, i) => `<li class="row" style="justify-content:space-between"><span>${factSentence(p, f)}${f[2] ? ` <span class="muted small">(${provText(R, p.id, f[0], f[1])})</span>` : ''}</span><button class="quiet danger small" data-action="unfact" data-index="${i}">Remove</button></li>`).join('') || (p.def ? '' : '<li class="muted">Nothing yet. <a href="#write">Write what it is</a>.</li>')}</ul>
@@ -2485,9 +2574,11 @@ function viewConcept() {
     ${showLens ? `<table class="lenses"><caption>What each lens says</caption>${lensRows(R, p.id, [], p.name)}</table>` : ''}
     ${(p.src || []).length ? `<h2>Sources</h2><ul class="plain">${p.src.map(u => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, '').slice(0, 90))}</a></li>`).join('')}</ul>` : ''}
     <p class="addrow"><a href="#graph=${esc(p.id)}">See ${esc(p.name)} in the graph</a></p>
-    <details><summary>Rename or delete this concept</summary>
+    <details><summary>Rename, merge or delete this concept</summary>
       <form id="rename-form"><label for="newname">New name for ${esc(p.name)}</label><div class="editline"><input id="newname" type="text" autocomplete="off" value="${esc(p.name)}"><button class="quiet">Rename</button></div>
       <p class="muted">What is written about it stays, with its sources. The old name stays as an other name, because an app may still send it.</p><p id="rename-why" role="alert"></p></form>
+      <form id="merge-form"><label for="other">Another concept that is the same thing as ${esc(p.name)}</label><div class="editline"><input id="other" type="text" autocomplete="off"><button class="quiet">Merge into ${esc(p.name)}</button></div>
+      <p class="muted">${esc(p.name)} gets its facts and names, each with its source, and what pointed at it points here.</p><p id="merge-why" role="alert"></p></form>
       <p class="editline"><button class="quiet danger" data-action="drop">Delete ${esc(p.name)}</button></p>
       <p class="muted">Only a concept nothing points to can be deleted.</p><div id="delete-why" role="alert"></div></details></div>`;
 }
@@ -2724,6 +2815,10 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'rename-form') return edit(() => {
     const was = byId[arg].name, r = OntoNL.rename(st, arg, e.target.newname.value, YOU());
     return r.refused ? {...r, at: '#rename-why', what: 'Not renamed.'} : {say: `Renamed ${was} to ${byId[arg].name}.`};
+  });
+  if (e.target.id === 'merge-form') return edit(() => {
+    const r = OntoNL.merge(st, arg, e.target.other.value);
+    return r.refused ? {...r, at: '#merge-why', what: 'Not merged.'} : {say: `Merged ${r.merged} into ${byId[arg].name}.`};
   });
   if (e.target.id === 'graph-form') { const id = ctx.concept(e.target.gf.value); if (id) location.hash = 'graph=' + id; }
 });
