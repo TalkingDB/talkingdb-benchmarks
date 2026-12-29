@@ -146,6 +146,9 @@ part(29, () => {
   const st = q.saved(), aloo = pageOf(st, "Potato");
   ok(Core.toN3(JSON.parse(JSON.stringify(st))) === n3 && finds(st, "soy lecithin") === "SoyLecithin" && finds(st, "Soy lecithin (INS 322, soy)") === "SoyLecithin", "#29: the facts the reasoner reads do not change, and “soy lecithin” still finds Lecithin from soy");
   ok(aloo.name === "Aloo" && aloo.alt.join() === "potatoes,Potato" && /Name written by Sustainable Shopping/.test(q.now()) && /Potato \(written by Sustainable Shopping/.test(namesOf(q, "Potato")), "#29: Potato can take its other name aloo, and each keeps its source: " + aloo.alt.join(", "));
+  const own = openPage(); own.show("c=Potato"); own.submit("rename-form", { newname: "Potatoes" });
+  const add = later(own.saved()); add.write("Zz soup contains potato."); // a write saves what the page loaded
+  ok(pageOf(add.saved(), "Potato").alt.join() === "aloo,Potato", "#29: a name that became the main name does not come back beside it when newly accepted entries arrive: " + pageOf(add.saved(), "Potato").alt.join(", "));
   const before = openPage((() => { const s = old("2.5"); s.pages.push({ id: "Dandelian", name: "Dandelian", kind: "page", alt: [], text: "", facts: [["typeOf", "RootVegetableWikipedia"]], src: [], history: [] }); return s; })());
   before.show("c=Dandelian"); before.submit("rename-form", { newname: "Dandelion plant" });
   ok(namesOf(openPage(before.saved()), "Dandelian").includes(`Dandelian (${mine})`), "#29: in a copy saved before this, the old name is yours, with no date: " + namesOf(before, "Dandelian"));

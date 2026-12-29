@@ -1231,7 +1231,7 @@ var OntoNL = (function () {
     if (others.length) return { refused: "\u201c" + nm + "\u201d is already a name of " + others.map(ctx.name).join(" and "), ids: others };
     var own = p.alt.filter(function (a) { return key(a) === key(nm); })[0];
     p.nameSrc = own ? (p.altSrc || {})[own] || st.defaultSource : cite(st, source);
-    if (own) { p.alt.splice(p.alt.indexOf(own), 1); if (p.altSrc) delete p.altSrc[own]; }
+    if (own) unname(st, id, own); // also taken out of a newer seed, so it does not come back beside the new name
     p.name = nm;
     keepName(st, p, was, src);
     return {};
