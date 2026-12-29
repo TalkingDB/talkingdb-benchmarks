@@ -28,4 +28,9 @@ p25.write("Potato is also called squash.");
 ok(finds(p25.saved(), "squash") === "Potato" && finds(openPage(p25.saved()).saved() || p25.saved(), "squash") === "Potato", "#25: and it is added as before");
 ok(/Already known/.test(p25.reads("Potato is also called Squash")), "#25: a name the concept has, in other capitals, is already known");
 
+// a new concept that is only "also called" itself says nothing, so no concept comes from it
+const self25 = openPage(), itself = self25.reads("Foobar is also called foobar");
+self25.write("Foobar is also called foobar."); self25.write("Potato is also called squash.");
+ok(/^1 Refused\. .foobar. is the name itself/.test(itself) && !self25.saved().pages.some((p) => p.name === "Foobar") && finds(self25.saved(), "squash") === "Potato", "#25: a new concept also called itself is refused, and no concept is left behind: " + itself);
+
 process.exit(failed ? 1 : 0);
