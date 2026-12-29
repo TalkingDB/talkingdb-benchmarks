@@ -636,8 +636,28 @@ var OntoNL = (function () {
     keepName(st, p, was, src);
     return {};
   }
+  // Everything that names a concept: a fact or a definition of another one, or a lens with a rule, an allowance or a ruling on it
+  function pointsTo(st, id) {
+    var out = [];
+    st.pages.forEach(function (p) {
+      if (p.id === id) return;
+      p.facts.forEach(function (f) { if (f[1] === id) out.push({ page: p.id, fact: f }); });
+      if (p.def && (p.def.genus === id || p.def.value === id)) out.push({ page: p.id, def: true });
+    });
+    st.lenses.forEach(function (L) {
+      var ids = (L.allows || []).concat(L.base ? [] : Object.keys(L.rulings || {}));
+      L.rules.forEach(function (r) { if (!r.fromBase) ids = ids.concat(r.target, r.except || [], r.with || [], r.within || []); });
+      (L.exceptions || []).forEach(function (e) { ids.push(e.allow, e.within); });
+      if (ids.indexOf(id) >= 0) out.push({ lens: L.id });
+    });
+    return out;
+  }
+  function drop(st, id) {
+    st.pages = st.pages.filter(function (p) { return p.id !== id; });
+    gone(st, ["page", id]);
+  }
   function redo(st, list) {
-    list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); });
+    list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); else drop(st, g[1]); });
     return st;
   }
 
@@ -1167,7 +1187,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, unname: unname, rename: rename, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
+           makeContext: makeContext, apply: apply, unname: unname, rename: rename, pointsTo: pointsTo, drop: drop, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;

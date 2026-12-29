@@ -1240,8 +1240,28 @@ var OntoNL = (function () {
     keepName(st, p, was, src);
     return {};
   }
+  // Everything that names a concept: a fact or a definition of another one, or a lens with a rule, an allowance or a ruling on it
+  function pointsTo(st, id) {
+    var out = [];
+    st.pages.forEach(function (p) {
+      if (p.id === id) return;
+      p.facts.forEach(function (f) { if (f[1] === id) out.push({ page: p.id, fact: f }); });
+      if (p.def && (p.def.genus === id || p.def.value === id)) out.push({ page: p.id, def: true });
+    });
+    st.lenses.forEach(function (L) {
+      var ids = (L.allows || []).concat(L.base ? [] : Object.keys(L.rulings || {}));
+      L.rules.forEach(function (r) { if (!r.fromBase) ids = ids.concat(r.target, r.except || [], r.with || [], r.within || []); });
+      (L.exceptions || []).forEach(function (e) { ids.push(e.allow, e.within); });
+      if (ids.indexOf(id) >= 0) out.push({ lens: L.id });
+    });
+    return out;
+  }
+  function drop(st, id) {
+    st.pages = st.pages.filter(function (p) { return p.id !== id; });
+    gone(st, ["page", id]);
+  }
   function redo(st, list) {
-    list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); });
+    list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); else drop(st, g[1]); });
     return st;
   }
 
@@ -1771,7 +1791,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, unname: unname, rename: rename, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
+           makeContext: makeContext, apply: apply, unname: unname, rename: rename, pointsTo: pointsTo, drop: drop, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;
@@ -1836,10 +1856,16 @@ function addImports(s) {
   from.lenses.forEach(L => { const q = s.lenses.find(x => x.id === L.id); if (q) L.rules.filter(r => mine(r.prov) && !q.rules.some(x => x.prov === r.prov && x.target === r.target)).forEach(r => q.rules.push(clone(r))); });
   Object.keys(SEED.sources).forEach(k => { if (!s.sources[k]) s.sources[k] = clone(SEED.sources[k]); });
   s.version = SEED.version;
+  bringBack(s);
   return s;
 }
 // the seed as this visitor would have it: what they took out stays out when it brings something new
 function seedFor(s) { return (s.gone || []).length ? OntoNL.redo(clone(SEED), s.gone) : SEED; }
+// a concept the visitor deleted comes back when something new points to it, so that no fact is left without its concept
+function bringBack(s) {
+  const lost = () => { const has = new Set(s.pages.map(p => p.id)), named = new Set(s.pages.flatMap(p => p.facts.map(f => f[1]))); return SEED.pages.filter(p => named.has(p.id) && !has.has(p.id)); };
+  for (let l; (s.gone || []).length && (l = lost()).length;) l.forEach(p => s.pages.push(clone(p)));
+}
 // proposals accepted after this visitor saved: added once, and nothing the visitor wrote changes
 function addAccepted(s) {
   // a definition the visitor saved before 24 December 2026 did not say it of the thing itself
@@ -1862,6 +1888,7 @@ function addAccepted(s) {
   });
   Object.keys(SEED.sources).forEach(k => { if (!s.sources[k]) s.sources[k] = clone(SEED.sources[k]); });
   s.accepted = clone(SEED.accepted);
+  bringBack(s);
   return s;
 }
 function fresh() { return {version: SEED.version, defs: 1, sources: clone(SEED.sources), accepted: clone(SEED.accepted || {}), defaultSource: SEED.defaultSource, pages: clone(SEED.pages), lenses: clone(SEED.lenses), log: []}; }
@@ -2421,7 +2448,7 @@ function viewBrowse() {
   const q = OntoNL.key(arg || '');
   const kinds = [['product', 'Products'], ['page', 'Yours'], ['ingredient', 'Ingredients'], ['class', 'Groups'], ['process', 'Ways of obtaining food']];
   const match = p => !q || OntoNL.key(p.name).includes(q) || (p.alt || []).some(a => OntoNL.key(a).includes(q));
-  main.innerHTML = `<h1>Browse</h1><p class="lede">${st.pages.length} concepts. Each one shows what is written about it, what the reasoner worked out, and what each lens says.</p>
+  main.innerHTML = `<h1>Browse</h1>${noteHtml()}<p class="lede">${st.pages.length} concepts. Each one shows what is written about it, what the reasoner worked out, and what each lens says.</p>
     <div class="find"><label for="find">Find a concept</label><input id="find" type="search" value="${esc(arg || '')}" placeholder="potato, ghee, root vegetable"></div>
     <div class="groups">${kinds.map(([k, label]) => { const ps = st.pages.filter(p => p.kind === k && match(p)).sort((a, b) => a.name.localeCompare(b.name)); return ps.length ? `<section><h2>${label} <span class="muted">${ps.length}</span></h2>${ps.map(p => link(p.id)).join('')}</section>` : ''; }).join('') || '<p>Nothing matches. Add it in <a href="#write">Write</a>.</p>'}</div>`;
 }
@@ -2456,9 +2483,11 @@ function viewConcept() {
     ${showLens ? `<table class="lenses"><caption>What each lens says</caption>${lensRows(R, p.id, [], p.name)}</table>` : ''}
     ${(p.src || []).length ? `<h2>Sources</h2><ul class="plain">${p.src.map(u => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, '').slice(0, 90))}</a></li>`).join('')}</ul>` : ''}
     <p class="addrow"><a href="#graph=${esc(p.id)}">See ${esc(p.name)} in the graph</a></p>
-    <details><summary>Rename this concept</summary>
+    <details><summary>Rename or delete this concept</summary>
       <form id="rename-form"><label for="newname">New name for ${esc(p.name)}</label><div class="editline"><input id="newname" type="text" autocomplete="off" value="${esc(p.name)}"><button class="quiet">Rename</button></div>
-      <p class="muted">What is written about it stays, with its sources. The old name stays as an other name, because an app may still send it.</p><p id="rename-why" role="alert"></p></form></details></div>`;
+      <p class="muted">What is written about it stays, with its sources. The old name stays as an other name, because an app may still send it.</p><p id="rename-why" role="alert"></p></form>
+      <p class="editline"><button class="quiet danger" data-action="drop">Delete ${esc(p.name)}</button></p>
+      <p class="muted">Only a concept nothing points to can be deleted.</p><div id="delete-why" role="alert"></div></details></div>`;
 }
 function viewLenses() {
   const cmp = OntoCore.compare(R.s, R.V, SEED.hermit).misses;
@@ -2502,8 +2531,9 @@ function euLenses(prods) {
       return `<tr id="lens-${esc(L.id)}"><th scope="row">${esc(L.short)}</th><td>${L.rules.filter(r => r.effect === 'avoid').map(r => byId[r.target] ? link(r.target) : `${esc(r.target)} <span class="muted">(not in the ontology yet)</span>`).join(', ')}${(L.rules[0].except || []).length ? ', except ' + L.rules[0].except.map(e => byId[e] ? link(e) : esc(e)).join(', ') : ''}</td><td class="small">${c.not_suitable} No, ${c.caution} check first, of ${prods.length} products</td></tr>`;
     }).join('')}</table>${srcLinks(eu[0].sources)}</section>`;
 }
+const graphFocus = () => [arg, lastFocus && lastFocus.id, 'GuavaDrink', (st.pages[0] || {}).id].find(x => byId[x]);
 function viewGraph() {
-  const focus = (arg && byId[arg]) ? arg : (lastFocus && lastFocus.id) || 'GuavaDrink';
+  const focus = graphFocus();
   main.innerHTML = `<h1>Knowledge graph</h1><p class="lede">Every concept is a node and every fact a line. Dashed lines are facts the reasoner worked out. Blue marks the path behind the last answer.</p>
     <form class="row graphbar" id="graph-form"><label for="gf" class="small">Around</label><input id="gf" type="text" list="names" value="${esc(nameOf(focus))}"><button class="quiet">Show</button>
     <label class="n3switch"><input type="checkbox" data-action="gall"${graphAll ? ' checked' : ''}> everything (${st.pages.length} nodes)</label></form>
@@ -2638,7 +2668,7 @@ document.addEventListener('click', e => {
   if (!c) return;
   const a = c.dataset.action;
   if (a === 'n3') { showN3 = c.checked; document.querySelectorAll('details.steps').forEach(d => d.classList.toggle('hide-n3', !showN3)); return; }
-  if (a === 'gall') { graphAll = c.checked; drawGraph(arg && byId[arg] ? arg : (lastFocus && lastFocus.id) || 'GuavaDrink'); return; }
+  if (a === 'gall') { graphAll = c.checked; drawGraph(graphFocus()); return; }
   e.preventDefault();
   if (a === 'add') return addLines();
   if (a === 'usemine') {
@@ -2657,6 +2687,15 @@ document.addEventListener('click', e => {
   if (a === 'undo' && undo.length) { Object.assign(st, JSON.parse(undo.pop())); return changed('Undone.'); }
   if (a === 'reset') { if (!confirm('Discard your changes and go back to the published ontology?')) return; st = fresh(); undo = []; return changed('Back to the published ontology.'); }
   if (a === 'unfact') return edit(() => { const p = byId[arg], [f] = p.facts.splice(+c.dataset.index, 1); return {say: `Removed: ${p.name} ${REL[f[0]]} ${nameOf(f[1])}.`}; });
+  if (a === 'drop') {
+    const p = byId[arg], by = OntoNL.pointsTo(st, p.id);
+    if (by.length) {
+      $('#delete-why').innerHTML = `<p><strong>Not deleted.</strong> ${by.length} ${by.length === 1 ? 'thing points' : 'things point'} to ${esc(p.name)}:</p><ul class="plain">${by.slice(0, 30).map(x => `<li>${x.lens ? `<a href="#lenses">${esc(lensOf(x.lens).name)}</a>: a rule, an allowance or a ruling on it` : x.def ? `${link(x.page)} is ${defText(x.page)}` : `${link(x.page)} ${esc(REL[x.fact[0]])} ${esc(p.name)}`}</li>`).join('')}</ul>${by.length > 30 ? `<p>and ${by.length - 30} more</p>` : ''}`;
+      return;
+    }
+    lastFocus = null; location.hash = 'browse';
+    return edit(() => { OntoNL.drop(st, p.id); return {say: `Deleted ${p.name}.`}; });
+  }
   if (a === 'undef') return edit(() => { const p = byId[arg], was = defWords(p.id); delete p.def; return {say: `Removed the definition: ${p.name} is ${was}.`}; });
   if (a === 'unname') return edit(() => {
     const p = byId[arg], n = p.alt[+c.dataset.index];
