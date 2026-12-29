@@ -907,7 +907,7 @@ var OntoNL = (function () {
     return { ok: false, hint: "Not a pattern I know. Try: is a type of, contains, is made from, grows underground, is also called, or a diet rule such as Jain does not eat onion." };
   }
 
-  // Questions -> { kind: "diet" | "isa" | "contains" | "avoids" | "notfor" | "what", ... } or { kind: "unknown" }
+  // Questions -> { kind: "diet" | "isa" | "contains" | "avoids" | "notfor" | "eats" | "what", ... } or { kind: "unknown" }
   function parseQuestion(q, ctx) {
     var t = clean(q).replace(/^(?:please|tell me|i want to know|do you know)\s+/i, "");
     var low = t.toLowerCase();
@@ -939,8 +939,11 @@ var OntoNL = (function () {
     // lists and lookups first, so "Which products are not for a Jain?" is not read as a single item
     if ((m = /^(?:which|what)\s+(?:products?|foods?|items?)\s+(?:are|is)\s+not\s+(?:ok\s+|okay\s+|suitable\s+|fine\s+|allowed\s+)?for\s+(.+)$/i.exec(t)) && lensOf(m[1]))
       return { kind: "notfor", lens: lensOf(m[1]) };
-    if ((m = /^(?:what|which\s+\w+)\s+(?:does|do|can't|cannot|can\s+not)\s+(.+?)\s+(?:not\s+eat|avoid|deny|eat)$/i.exec(t)) && lensOf(m[1]))
-      return { kind: "avoids", lens: lensOf(m[1]) };
+    if ((m = /^(?:what|which\s+\w+)\s+(?:(?:does|do|can|can't|cannot|can\s+not)\s+(.+?)\s+(?:not\s+eat|avoid|deny)|(?:can't|cannot|can\s+not)\s+(.+?)\s+eat)$/i.exec(t)) && lensOf(m[1] || m[2]))
+      return { kind: "avoids", lens: lensOf(m[1] || m[2]) };
+    // "What do vegans eat?" asks for the other list (benchmarks#46)
+    if ((m = /^(?:what|which\s+\w+)\s+(?:does|do|can|may)\s+(.+?)\s+eat$/i.exec(t) || /^(?:which|what)\s+(?:products?|foods?|items?)\s+(?:are|is)\s+(?:(?:ok|okay|suitable|fine|allowed)\s+)?(?:for\s+)?(.+)$/i.exec(t)) && lensOf(m[1]))
+      return { kind: "eats", lens: lensOf(m[1]) };
     if ((m = /^(?:what|which)\s+(?:products?\s+|foods?\s+|things?\s+)?(?:contains?|has|have|include|includes|uses?)\s+(.+)$/i.exec(t)))
       return { kind: "contains", thing: thing(m[1]) };
     // diet questions; key() drops a leading a, an or the from the lens words
@@ -2100,6 +2103,7 @@ function answer(q) {
   if (pq.kind === 'contains') return answerContains(pq);
   if (pq.kind === 'avoids') return answerAvoids(pq);
   if (pq.kind === 'notfor') return answerNotFor(pq);
+  if (pq.kind === 'eats') return answerEats(pq);
   if (pq.kind === 'what') return answerWhat(pq.thing);
   const s = OntoNL.parseStatement(q, ctx);
   if (s.ok && (s.mine || s.kind === 'lensdef')) return mineReadBack(q, s);
@@ -2308,6 +2312,15 @@ function answerNotFor(pq) {
   prods.forEach(p => { const v = R.V.of(p.id, L).verdict; if (by[v]) by[v].push(p.id); });
   return `<p class="readas">I read this as: which products are not for ${esc(L.person)}?</p><p class="word">${by.not_suitable.length} of ${prods.length}.</p>
     <div class="why"><p><strong class="v-not_suitable">No</strong> for ${by.not_suitable.map(x => link(x)).join(', ') || 'none'}.</p><p><strong class="v-caution">Check first</strong> for ${by.caution.map(x => link(x)).join(', ') || 'none'}.</p><p class="muted small">Ask ${qlink('Can ' + asker(L) + ' eat ' + nameOf(by.not_suitable[0] || prods[0].id).replace(/\s*\(.*\)$/, '').toLowerCase() + '?')} to see why.</p></div>`;
+}
+function answerEats(pq) {
+  const L = lensOf(pq.lens);
+  const prods = st.pages.filter(p => p.facts.some(f => f[0] === 'contains')), of = v => prods.filter(p => R.V.of(p.id, L).verdict === v).map(p => link(p.id));
+  const yes = of('suitable'), check = of('caution').length;
+  return `<p class="readas">I read this as: which products can ${esc(L.person)} eat?</p><p class="word">${yes.length} of ${prods.length}.</p>
+    <div class="why"><p><strong class="v-suitable">Yes</strong> for ${yes.slice(0, 3).join(', ') || 'none'}${yes.length > 3 ? `, and ${yes.length - 3} more` : ''}.</p>${yes.length > 3 ? `<p>The ${yes.length - 3} more: ${yes.slice(3).join(', ')}.</p>` : ''}
+    <p>${check} ${check === 1 ? 'is' : 'are'} <strong class="v-caution">Check first</strong>: the label or the maker settles ${check === 1 ? 'it' : 'them'}.</p>
+    <p class="muted small">${qlink('Which products are not for ' + asker(L) + '?')}</p></div>`;
 }
 function answerWhat(text) {
   const x = ctx.concept(text);

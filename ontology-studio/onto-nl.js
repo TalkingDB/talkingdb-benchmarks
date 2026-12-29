@@ -267,7 +267,7 @@ var OntoNL = (function () {
     return { ok: false, hint: "Not a pattern I know. Try: is a type of, contains, is made from, grows underground, is also called, or a diet rule such as Jain does not eat onion." };
   }
 
-  // Questions -> { kind: "diet" | "isa" | "contains" | "avoids" | "notfor" | "what", ... } or { kind: "unknown" }
+  // Questions -> { kind: "diet" | "isa" | "contains" | "avoids" | "notfor" | "eats" | "what", ... } or { kind: "unknown" }
   function parseQuestion(q, ctx) {
     var t = clean(q).replace(/^(?:please|tell me|i want to know|do you know)\s+/i, "");
     var low = t.toLowerCase();
@@ -299,8 +299,11 @@ var OntoNL = (function () {
     // lists and lookups first, so "Which products are not for a Jain?" is not read as a single item
     if ((m = /^(?:which|what)\s+(?:products?|foods?|items?)\s+(?:are|is)\s+not\s+(?:ok\s+|okay\s+|suitable\s+|fine\s+|allowed\s+)?for\s+(.+)$/i.exec(t)) && lensOf(m[1]))
       return { kind: "notfor", lens: lensOf(m[1]) };
-    if ((m = /^(?:what|which\s+\w+)\s+(?:does|do|can't|cannot|can\s+not)\s+(.+?)\s+(?:not\s+eat|avoid|deny|eat)$/i.exec(t)) && lensOf(m[1]))
-      return { kind: "avoids", lens: lensOf(m[1]) };
+    if ((m = /^(?:what|which\s+\w+)\s+(?:(?:does|do|can|can't|cannot|can\s+not)\s+(.+?)\s+(?:not\s+eat|avoid|deny)|(?:can't|cannot|can\s+not)\s+(.+?)\s+eat)$/i.exec(t)) && lensOf(m[1] || m[2]))
+      return { kind: "avoids", lens: lensOf(m[1] || m[2]) };
+    // "What do vegans eat?" asks for the other list (benchmarks#46)
+    if ((m = /^(?:what|which\s+\w+)\s+(?:does|do|can|may)\s+(.+?)\s+eat$/i.exec(t) || /^(?:which|what)\s+(?:products?|foods?|items?)\s+(?:are|is)\s+(?:(?:ok|okay|suitable|fine|allowed)\s+)?(?:for\s+)?(.+)$/i.exec(t)) && lensOf(m[1]))
+      return { kind: "eats", lens: lensOf(m[1]) };
     if ((m = /^(?:what|which)\s+(?:products?\s+|foods?\s+|things?\s+)?(?:contains?|has|have|include|includes|uses?)\s+(.+)$/i.exec(t)))
       return { kind: "contains", thing: thing(m[1]) };
     // diet questions; key() drops a leading a, an or the from the lens words

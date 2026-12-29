@@ -1,6 +1,7 @@
 // The answers the page gives, one group of checks for each issue. A minute, where check_ontology.mjs takes several.
 //   node check_answers.mjs   (exit 1 on any failure; npm test runs it after check_ontology.mjs)
 import { createRequire } from "module";
+import { readFileSync } from "fs";
 import { openPage } from "./page.mjs";
 const require = createRequire(import.meta.url), Core = require("./onto-core.js"), { reasonStream } = require("eyeling");
 
@@ -50,5 +51,15 @@ ok(!unlike.length, `a definition gets the answer and the reason of its two sente
 // the one difference left: the definition also collects candy coated chocolates, a No for a Jain, and the page never says Yes over a No in its group
 ok(inOne.jain === "No" && inTwo.jain === "Yes", `a definition that collects a food with a No keeps that No on the page, and its two sentences collect nothing: ${inOne.jain}, ${inTwo.jain}`);
 holds([...inOne.asked, ...inTwo.asked], "the page answers a definition and its two sentences alike: " + defined.map((x) => `${x[0]} is a ${x[1]} that ${x[2]}`).join(", "));
+
+// benchmarks#46: what a diet eats is the products it can eat, not its list of what it does not eat
+const eats = ["What do vegans eat?", "What can a vegan eat?", "Which products are for a vegan?"].map((q) => published.answer(q)), eatsNot = published.answer("What do vegans not eat?");
+const now = JSON.parse(readFileSync(new URL("./ontology-seed.json", import.meta.url), "utf8")), nowV = Core.verdicts(now, Core.parse(reasonStream(Core.toN3(now), { proof: false }).closureN3)), veganLens = now.lenses.find((L) => L.id === "Vegan");
+const prods = now.pages.filter((p) => p.facts.some((f) => f[0] === "contains")), of = (v) => prods.filter((p) => nowV.of(p.id, veganLens).verdict === v).map((p) => p.name), can = of("suitable");
+ok(can.length > 3 && eats.every((a) => a === eats[0]) && eats[0].startsWith(`I read this as: which products can a vegan eat? ${can.length} of ${prods.length}. Yes for ${can.slice(0, 3).join(" , ")} , and ${can.length - 3} more.`) && can.every((n) => eats[0].includes(n)) && eats[0].includes(`${of("caution").length} are Check first : the label or the maker settles them.`),
+  "what vegans eat, in three wordings, names every product with Yes and counts the Check first ones: " + [...new Set(eats)].map((a) => a.slice(0, 700)).join(" / "));
+ok(["What do vegans not eat?", "What can't a vegan eat?", "What do vegans avoid?"].every((q) => published.answer(q) === eatsNot) && /what does a vegan not eat\? 1 rules\. Vegan does not eat Animal ingredient/.test(eatsNot), "what vegans do not eat keeps its answer: " + eatsNot.slice(0, 160));
+const other46 = [["What does a Jain eat?", /which products can a Jain eat/], ["Which products are nut free?", /\? 0 of \d+\. Yes for none/], ["What can a vegan not eat?", /what does a vegan not eat/i], ["Which products are not for a vegan?", /which products are not for a vegan/], ["What contains garlic?", /what contains garlic/i], ["What do vegans never eat?", /^(?!.*can a vegan eat)/]].map(([q, r]) => [q, r, published.answer(q)]);
+ok(other46.every(([, r, a]) => r.test(a)), "the questions next to it are read as they say: " + other46.map(([q, r, a]) => `${q} ${r.test(a) ? "ok" : "WRONG " + a.slice(0, 160)}`).join("; "));
 
 process.exit(failed ? 1 : 0);
