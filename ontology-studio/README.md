@@ -106,6 +106,7 @@ Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies
 | [imports.mjs](imports.mjs), [imports/](imports) | Proposed imports from the INS and EU additive lists and the Open Food Facts taxonomies, kept apart until accepted; [imports/REVIEW.md](imports/REVIEW.md) lists each with its sources |
 | [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | Who the page is for, and the design system it follows |
 | [check_ontology.mjs](check_ontology.mjs) | The headless check behind `npm test` |
+| [check_answers.mjs](check_answers.mjs) | The answers of the page, one group of checks for each issue. `npm test` runs it too |
 | [verdict.mjs](verdict.mjs) | One name under one lens without the page: `node verdict.mjs "Soy free" "soy lecithin"` prints the verdict, the rule, the steps and the source links as one JSON line; a group such as "meat" gets the count of its members and the rules that decided; a name the ontology does not know is `caution`, never `suitable`. `node verdict.mjs --file 1 "Milk free" names.txt` prints the lens as a file, version 1: one row per line of `names.txt` (UTF-8). Each step says who wrote it (`by`) and a link where there is one, a rule also gives its reason (`why`), and what a list or a dish name states is marked as read from the name |
 | [page.mjs](page.mjs) | Runs the page's own script outside a browser, so the check can read its answers |
 | [multi_hop.mjs](multi_hop.mjs) | Counts the facts in each verdict's shortest chain (`npm run multi-hop`) |

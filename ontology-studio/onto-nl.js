@@ -811,11 +811,39 @@ var OntoNL = (function () {
     return out;
   }
 
+  // A claim the label itself turns down: "Vegan ❌", "❌ Dairy free", "Vegan: No". A line that starts with a mark has its marks
+  // before the claims, any other line behind them; in a table the mark can stand on a line of its own. Only a diet and "free"
+  // of a food count: "Plastic free ❌" says nothing about the food, and "Dairy ❌" or "❌ No dairy" says it is not in it.
+  // Returns the text with what it read blanked, so that the rest is read as before.
+  var MARK = "(?:(?:[❌❎✖✗✘✕🚫⛔✅✔✓☑]\\uFE0F?|(?<!\\d\\s*)×(?!\\s*\\d))\\)?)", CROSS = /^[❌❎✖✗✘✕🚫⛔×]/u;
+  var CLAIM = /(?<!\p{L})(?:(vegan|vegetarian|jain|halal|kosher|plant[ -]based)s?(?!\p{L})|(\p{L}+(?: \p{L}+)?)[ -]free(?!\p{L}|\s+(?:from|of)\b)|free\s+(?:from|of)\s+(\p{L}+(?: \p{L}+)?))/giu;
+  function turnedDown(text, from, to, ctx, out) {
+    var pad = function (x) { return x.replace(/[^]/g, " "); }, food = function (x) { return [x, x.split(" ").pop(), x.split(" ")[0]].filter(function (w) { return ctx.senses(w).length || ctx.lens(w + " free"); })[0]; };
+    var t = text.slice(from, to).replace(/\s*[:?|\u2013\u2014-]\s*(?:no|x)(?=\s*(?:[,;|.\n]|$))/gi, function (x) { return pad(x.slice(1)) + "✗"; });
+    var alone = new RegExp("(?:^|\\n)[ \\t|]*" + MARK + "[ \\t|]*(?=\\n|$)", "u").exec(t);
+    if (alone) t = t.replace(/\p{L}[^\n]*\s*$/u.test(t.slice(0, alone.index)) ? new RegExp("\\s*\\n(?=[ \\t|]*" + MARK + "[ \\t|]*(?:\\n|$))", "gu") : new RegExp("(?<=" + MARK + "[ \\t|]*)\\n\\s*", "gu"), pad);
+    var at = from;
+    t.split("\n").forEach(function (line) {
+      var bits = line.split(new RegExp("(" + MARK + ")", "u")), behind = LETTERS.test(bits[0]), pos = at;
+      bits.forEach(function (x, k) {
+        var claim = behind ? bits[k - 1] : bits[k + 1], a = pos, b = pos += x.length;
+        if (!(k % 2) || !CROSS.test(x) || UNFIT.test(claim)) return;
+        if (behind) a -= (claim = claim.replace(/^[^]*[.;|]\s+(?=\S)/, "")).length; else b += claim.length;
+        var names = Array.from(claim.matchAll(CLAIM), function (m) { var f = m[1] ? null : food(m[2] || m[3]); return m[1] ? m[1].toLowerCase().replace("jain", "Jain") : f && f.toLowerCase() + " free"; }).filter(Boolean);
+        if (!names.length) return;
+        out.notRead.push({ text: clean(text.slice(a, b)), span: [a, b], why: "The label turns the claim down.", says: "The label says it is not " + names.join(" or ") });
+        text = text.slice(0, a) + text.slice(a, b).replace(/[^\n]/g, " ") + text.slice(b);
+      });
+      at += line.length + 1;
+    });
+    return text;
+  }
   // What the label says outside the list. An allergen statement or a facility line becomes items. Any other sentence that
   // names a food, speaks of allergens or is not plainly about storage, nutrition or the maker is kept as not read, so the
   // answer is check first. The rest is kept as skipped, so the page can say what it left out.
   function statements(text, head, b1, ctx, out) {
     var SPLIT = /\s*[,;()[\]{}•·●/&]\s*|\s+(?:and|or)\s+/i, rest = "", done = 0, cut = [b1], m, rx = new RegExp(ALLERGEN.source, "gi");
+    text = turnedDown(turnedDown(text, 0, head, ctx, out), b1, text.length, ctx, out);
     var say = function (from, lead, to, kind, split) {
       var pad = function (x) { return x.replace(/[^\n]/g, " "); };
       var full = text.slice(from + lead, to).replace(/[.\s]+$/, ""), left = absent(full, ctx, true), gone = full.replace(/[^]/g, function (x, at) { return left.charAt(at) !== x ? x : /\s/.test(x) ? x : "|"; }).split("|").map(clean).filter(Boolean).join(", "), turned = UNFIT.test(full);
@@ -996,7 +1024,8 @@ var OntoNL = (function () {
     (r.notRead || []).forEach(function (x) {
       add("contains", unknown(x.text));
       pages[pages.length - 1].notRead = true;
-      pages[pages.length - 1].settle = "I did not read “" + x.text + "” on the label. If it names nothing to eat, take it out and ask again.";
+      if (x.says) pages[pages.length - 1].says = x.says + ": “" + x.text + "”";
+      pages[pages.length - 1].settle = x.says ? x.says + ": “" + x.text + "”. Ask the maker." : "I did not read “" + x.text + "” on the label. If it names nothing to eat, take it out and ask again.";
     });
     (r.allergens || []).forEach(function (s) { s.items.forEach(function (x) { add(s.kind === "contains" ? "contains" : "mayContain", x.id || named(x) || unknown(x.text, x.senses)); }); });
     return pages;

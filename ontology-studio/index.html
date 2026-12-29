@@ -1412,11 +1412,39 @@ var OntoNL = (function () {
     return out;
   }
 
+  // A claim the label itself turns down: "Vegan ❌", "❌ Dairy free", "Vegan: No". A line that starts with a mark has its marks
+  // before the claims, any other line behind them; in a table the mark can stand on a line of its own. Only a diet and "free"
+  // of a food count: "Plastic free ❌" says nothing about the food, and "Dairy ❌" or "❌ No dairy" says it is not in it.
+  // Returns the text with what it read blanked, so that the rest is read as before.
+  var MARK = "(?:(?:[❌❎✖✗✘✕🚫⛔✅✔✓☑]\\uFE0F?|(?<!\\d\\s*)×(?!\\s*\\d))\\)?)", CROSS = /^[❌❎✖✗✘✕🚫⛔×]/u;
+  var CLAIM = /(?<!\p{L})(?:(vegan|vegetarian|jain|halal|kosher|plant[ -]based)s?(?!\p{L})|(\p{L}+(?: \p{L}+)?)[ -]free(?!\p{L}|\s+(?:from|of)\b)|free\s+(?:from|of)\s+(\p{L}+(?: \p{L}+)?))/giu;
+  function turnedDown(text, from, to, ctx, out) {
+    var pad = function (x) { return x.replace(/[^]/g, " "); }, food = function (x) { return [x, x.split(" ").pop(), x.split(" ")[0]].filter(function (w) { return ctx.senses(w).length || ctx.lens(w + " free"); })[0]; };
+    var t = text.slice(from, to).replace(/\s*[:?|\u2013\u2014-]\s*(?:no|x)(?=\s*(?:[,;|.\n]|$))/gi, function (x) { return pad(x.slice(1)) + "✗"; });
+    var alone = new RegExp("(?:^|\\n)[ \\t|]*" + MARK + "[ \\t|]*(?=\\n|$)", "u").exec(t);
+    if (alone) t = t.replace(/\p{L}[^\n]*\s*$/u.test(t.slice(0, alone.index)) ? new RegExp("\\s*\\n(?=[ \\t|]*" + MARK + "[ \\t|]*(?:\\n|$))", "gu") : new RegExp("(?<=" + MARK + "[ \\t|]*)\\n\\s*", "gu"), pad);
+    var at = from;
+    t.split("\n").forEach(function (line) {
+      var bits = line.split(new RegExp("(" + MARK + ")", "u")), behind = LETTERS.test(bits[0]), pos = at;
+      bits.forEach(function (x, k) {
+        var claim = behind ? bits[k - 1] : bits[k + 1], a = pos, b = pos += x.length;
+        if (!(k % 2) || !CROSS.test(x) || UNFIT.test(claim)) return;
+        if (behind) a -= (claim = claim.replace(/^[^]*[.;|]\s+(?=\S)/, "")).length; else b += claim.length;
+        var names = Array.from(claim.matchAll(CLAIM), function (m) { var f = m[1] ? null : food(m[2] || m[3]); return m[1] ? m[1].toLowerCase().replace("jain", "Jain") : f && f.toLowerCase() + " free"; }).filter(Boolean);
+        if (!names.length) return;
+        out.notRead.push({ text: clean(text.slice(a, b)), span: [a, b], why: "The label turns the claim down.", says: "The label says it is not " + names.join(" or ") });
+        text = text.slice(0, a) + text.slice(a, b).replace(/[^\n]/g, " ") + text.slice(b);
+      });
+      at += line.length + 1;
+    });
+    return text;
+  }
   // What the label says outside the list. An allergen statement or a facility line becomes items. Any other sentence that
   // names a food, speaks of allergens or is not plainly about storage, nutrition or the maker is kept as not read, so the
   // answer is check first. The rest is kept as skipped, so the page can say what it left out.
   function statements(text, head, b1, ctx, out) {
     var SPLIT = /\s*[,;()[\]{}•·●/&]\s*|\s+(?:and|or)\s+/i, rest = "", done = 0, cut = [b1], m, rx = new RegExp(ALLERGEN.source, "gi");
+    text = turnedDown(turnedDown(text, 0, head, ctx, out), b1, text.length, ctx, out);
     var say = function (from, lead, to, kind, split) {
       var pad = function (x) { return x.replace(/[^\n]/g, " "); };
       var full = text.slice(from + lead, to).replace(/[.\s]+$/, ""), left = absent(full, ctx, true), gone = full.replace(/[^]/g, function (x, at) { return left.charAt(at) !== x ? x : /\s/.test(x) ? x : "|"; }).split("|").map(clean).filter(Boolean).join(", "), turned = UNFIT.test(full);
@@ -1597,7 +1625,8 @@ var OntoNL = (function () {
     (r.notRead || []).forEach(function (x) {
       add("contains", unknown(x.text));
       pages[pages.length - 1].notRead = true;
-      pages[pages.length - 1].settle = "I did not read “" + x.text + "” on the label. If it names nothing to eat, take it out and ask again.";
+      if (x.says) pages[pages.length - 1].says = x.says + ": “" + x.text + "”";
+      pages[pages.length - 1].settle = x.says ? x.says + ": “" + x.text + "”. Ask the maker." : "I did not read “" + x.text + "” on the label. If it names nothing to eat, take it out and ask again.";
     });
     (r.allergens || []).forEach(function (s) { s.items.forEach(function (x) { add(s.kind === "contains" ? "contains" : "mayContain", x.id || named(x) || unknown(x.text, x.senses)); }); });
     return pages;
@@ -1871,8 +1900,8 @@ function reasons(res, pid, L, v, depth) {
   (v.open || []).forEach(p => out.push(`${link(pid, null, res)} is obtained by ${link(p, null, res)}, which ${esc(L.short)} does not rule on.`));
   if (!depth) {
     const via = v.via || [], top = via.filter(x => x.v.verdict === v.verdict), rest = via.filter(x => x.v.verdict !== v.verdict);
-    top.slice(0, 2).forEach(x => out.push((res.byId[x.item] || {}).notRead ? `I did not read “${esc(nameOf(x.item, res))}”, so I cannot call it suitable.` : `It contains ${link(x.item, null, res)}. ` + reasons(res, x.item, L, x.v, 1).join(' ')));
-    const called = x => (res.byId[x.item] || {}).notRead ? `“${esc(nameOf(x.item, res))}” (not read)` : link(x.item, null, res);
+    top.slice(0, 2).forEach(x => out.push((res.byId[x.item] || {}).notRead ? `${res.byId[x.item].says ? esc(res.byId[x.item].says) : `I did not read “${esc(nameOf(x.item, res))}”`}, so I cannot call it suitable.` : `It contains ${link(x.item, null, res)}. ` + reasons(res, x.item, L, x.v, 1).join(' ')));
+    const called = x => (res.byId[x.item] || {}).notRead ? `“${esc(nameOf(x.item, res))}”${res.byId[x.item].says ? '' : ' (not read)'}` : link(x.item, null, res);
     if (top.length > 2) out.push(`The same answer comes from ${top.slice(2).map(called).join(', ')}.`);
     if (rest.length) out.push(`Also worth checking: ${rest.map(called).join(', ')}.`);
     (v.excepted || []).slice(0, 3).forEach(x => out.push(`It ${x.may ? 'may contain' : 'contains'} ${link(x.item, null, res)}, which on its own is ${WORD_SHORT[x.was]} for ${esc(L.short)}, but ${alsoEats(L)} ${link(x.exception.allow, null, res)} in ${link(x.exception.within, null, res)}, and ${link(pid, null, res)} is ${link(x.exception.within, null, res)}, so it does not count. <span class="muted">Exception ${excProv(x.exception)}.</span>`));
@@ -2068,9 +2097,10 @@ function labelTree(lab) {
   const tree = `<ul class="tree">${lab.items.map(item).join('')}</ul>`;
   lab.allergens.forEach(a => a.items.forEach(x => { if (!x.id) unknown.push(x.text); }));
   const stmts = lab.allergens.map(a => `<p>${a.kind === 'contains' ? 'Contains' : 'May contain'}: ${a.items.map(x => x.id ? link(x.id, x.text) : esc(x.text) + ` <span class="muted">(not in the ontology${(x.parts || []).length ? ', read by its words: ' + partLinks(x.parts) : ''})</span>`).join(', ')}.</p>`).join('');
-  const skipped = (lab.notRead || []).length ? `<p class="muted">Not read: ${lab.notRead.map(n => `“${esc(n.text)}” (${esc(n.why)})`).join('; ')}</p>` : '';
+  const turned = (lab.notRead || []).filter(n => n.says).map(n => `<p>${esc(n.says)}: “${esc(n.text)}”.</p>`).join(''), missed = (lab.notRead || []).filter(n => !n.says);
+  const skipped = missed.length ? `<p class="muted">Not read: ${missed.map(n => `“${esc(n.text)}” (${esc(n.why)})`).join('; ')}</p>` : '';
   const aside = (lab.skipped || []).length ? `<p class="muted">Left out, because I read it as storage, cooking, nutrition, dates, the maker, or what is not in the food: ${lab.skipped.map(n => `“${esc(n.text)}”`).join(', ')}</p>` : '';
-  return `<details class="labelread"><summary>How I read the list: ${all.length} ${all.length === 1 ? 'name' : 'names'}, ${unknown.length} not in the ontology${(lab.notRead || []).length ? `, ${lab.notRead.length} not read` : ''}</summary>${tree}${stmts}${skipped}${aside}</details>`;
+  return `<details class="labelread"><summary>How I read the list: ${all.length} ${all.length === 1 ? 'name' : 'names'}, ${unknown.length} not in the ontology${missed.length ? `, ${missed.length} not read` : ''}</summary>${tree}${stmts}${turned}${skipped}${aside}</details>`;
 }
 // names on a label read only by their words: said before the answer, so a reading is not taken for a fact (tsa#76)
 function labelWords(lab) {
