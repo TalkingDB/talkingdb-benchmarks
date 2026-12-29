@@ -3,6 +3,7 @@
 // Run: npm test, or this part alone: node check_editing.mjs   (exit 1 on any failure)
 import { createRequire } from "module";
 import { readFileSync } from "fs";
+import { gunzipSync } from "zlib";
 import { openPage } from "./page.mjs";
 const NL = createRequire(import.meta.url)("./onto-nl.js");
 
@@ -32,5 +33,20 @@ ok(/Already known/.test(p25.reads("Potato is also called Squash")), "#25: a name
 const self25 = openPage(), itself = self25.reads("Foobar is also called foobar");
 self25.write("Foobar is also called foobar."); self25.write("Potato is also called squash.");
 ok(/^1 Refused\. .foobar. is the name itself/.test(itself) && !self25.saved().pages.some((p) => p.name === "Foobar") && finds(self25.saved(), "squash") === "Potato", "#25: a new concept also called itself is refused, and no concept is left behind: " + itself);
+// benchmarks#26: every other name says where it came from
+const p26 = openPage(), today = new Date().toISOString().slice(0, 10), mine = "written by you, in the studio";
+p26.write("Potato is also called squash.\nPotato is a type of zz crop.");
+const spud = pageOf(p26.saved(), "Potato"), crop = spud.facts.find((f) => f[1] === "ZzCrop");
+ok((spud.altSrc || {}).squash === crop[2] && p26.saved().sources[crop[2]].date === today, "#26: a name you write carries the source a fact you write gets: " + (spud.altSrc || {}).squash);
+const names26 = (p, id) => (/Other names (.*?) (?:Worked out by the reasoner|What each lens says|Sources) /.exec(p.show("c=" + id)) || [])[1] || "";
+ok(names26(p26, "Potato").includes(`squash (${mine}, ${today})`) && names26(openPage(p26.saved()), "Potato") === names26(p26, "Potato"), "#26: the concept page shows it, also after a reload: " + names26(p26, "Potato"));
+ok(/potatoes \(imported from Open Food Facts/.test(names26(p26, "Potato")) && /aloo \(written by Sustainable Shopping food ontology, version 2.3/.test(names26(p26, "Potato")), "#26: and beside it where the names that were there came from");
+const some = seed.pages.filter((p, i) => p.alt.length && i % 40 === 0), bare = some.filter((p) => { const t = names26(p26, p.id); return (t.match(/ \((?:written by|imported from) \S/g) || []).length < p.alt.length; });
+ok(some.length > 20 && !bare.length, `#26: every other name of ${some.length} concepts taken across the ontology shows its source: ` + (bare.map((p) => p.name).join(", ") || "all"));
+// a copy saved before names kept a source: only the studio could have added such a name, the day is not known
+const old = (v) => ({ ...JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/seed-${v}.json.gz`, import.meta.url)))), log: [] });
+const copies = [["2.3", old("2.3")], ["2.4", old("2.4")], ["2.5", old("2.5")], ["2.6", JSON.parse(JSON.stringify({ ...seed, log: [] }))]];
+const kept = copies.map(([v, s]) => { pageOf(s, "Potato").alt.push("squash"); return [v, names26(openPage(s), "Potato")]; });
+ok(kept.every((x) => x[1].includes(`squash (${mine})`) && /aloo \(written by Sustainable/.test(x[1])), "#26: a name in a copy saved before this is yours, with no date, and never the ontology's: " + kept.map((x) => x[0] + (x[1].includes(`squash (${mine})`) ? " ok" : " " + x[1])).join("; "));
 
 process.exit(failed ? 1 : 0);
