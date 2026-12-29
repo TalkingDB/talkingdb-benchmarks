@@ -437,6 +437,7 @@ var OntoNL = (function () {
     // a name points at one concept: when another one answers to it, nothing of the sentence is kept
     var called = s.kind === "alias" ? ctx.senses(s.subject) : [];
     if (s.kind === "alias" && called.length < 2) out.refused = s.targets.map(function (t) {
+      if (!called.length && key(t) === key(s.subject)) return "\u201c" + clean(t) + "\u201d is the name itself";
       var others = ctx.senses(t).filter(function (x) { return x !== called[0]; });
       return others.length ? "\u201c" + clean(t) + "\u201d is already a name of " + others.map(ctx.name).join(" and ") : "";
     }).filter(Boolean).join("; ");
