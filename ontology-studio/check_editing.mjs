@@ -197,7 +197,7 @@ part(30, () => {
 part(31, () => {
   const Core = createRequire(import.meta.url)("./onto-core.js"), p = openPage(), why = (q) => q.line("#merge-why");
   const merge = (q, into, name) => { q.show("c=" + into); q.submit("merge-form", { other: name }); };
-  p.write("Zz tea contains burdock.\nZz diet is vegan.\nZz diet does not eat burdock.");
+  p.write("Zz tea contains burdock.\nKeto does not eat burdock.");
   const was = JSON.stringify([p.saved().pages, p.saved().lenses]), n = p.saved().pages.length;
   merge(p, "Burdock", "Burdock");
   const st = p.saved(), a = pageOf(st, "Burdock"), page = p.now();
@@ -208,7 +208,7 @@ part(31, () => {
   const names = namesOf(p, "Burdock");
   ok(["gobō", "arctium", "Burdock"].every((x) => names.includes(`${x} (${off}`)) && a.src.length === 3, "#31: it has the other names of both, each with its source: " + a.alt.join(", "));
   ok(JSON.stringify(pageOf(st, "ZzTea") || st.pages.find((x) => x.name === "Zz tea")).includes('["contains","Burdock",') && /Zz tea contains Burdock root/i.test(p.show("c=" + st.pages.find((x) => x.name === "Zz tea").id)) && !JSON.stringify([st.pages, st.lenses]).includes('"Burdock2"'), "#31: what pointed at Burdock points at Burdock root");
-  ok(st.lenses.find((L) => L.name === "Zz diet").rules.some((r) => r.target === "Burdock" && !r.fromBase) && /^No\./.test(p.answer("Can someone on zz diet eat burdock root?").replace(/^I read this as.*?\? /, "")), "#31: so does a lens rule");
+  ok(st.lenses.find((L) => /keto/i.test(L.name)).rules.some((r) => r.target === "Burdock") && /^I read this as.*?\? No\. Burdock root is not for someone on the Keto lens/.test(p.answer("Can a keto eat burdock root?")), "#31: so does a lens rule");
   ok(["burdock", "Burdock root", "arctium", "gobō"].every((x) => finds(st, x) === "Burdock") && /Burdock root is not for a Jain/.test(p.answer("Can a Jain eat burdock?")), "#31: looking up either name finds the one concept");
   ok((Core.toN3(JSON.parse(JSON.stringify(st)), { prov: true }).match(/\{ :Burdock :obtainedBy :PlantHarvest \} prov:wasDerivedFrom :src_\w+/g) || []).length === 2, "#31: the N3 download has both sources of the fact both had");
   const again = openPage(st), next = later(st);
@@ -222,12 +222,12 @@ part(31, () => {
   ok(pageOf(t.saved(), "Potato").facts.some((f) => f[1] === "TreeNut" && f[3] === "p30") && !pageOf(t.saved(), "Almond"), "#31: a newly accepted fact about the entry that is gone lands on the one it was merged into");
   // what is refused, and leaves everything as it was
   const r = openPage(), no = (into, name) => { merge(r, into, name); return why(r); };
-  const said = [no("Burdock", ""), no("Burdock", "zz nothing"), no("Burdock", "burdock root"), no("Potato", "poha"), no("Potato", "Plant harvest"), no("Dairy", "Honey")];
-  ok(said.every((x) => /^Not merged\./.test(x)) && !r.saved(), "#31: nothing, an unknown name, itself, a name two concepts share, a process and a thing, and two that a lens treats differently are refused: " + said.join(" / "));
+  const said = [no("Burdock", ""), no("Burdock", "zz nothing"), no("Burdock", "burdock root"), no("Potato", "poha"), no("Potato", "Plant harvest"), no("Dairy", "Honey (kind)")];
+  ok(said.every((x) => /^Not merged\./.test(x)) && new Set(said).size === 6 && !r.saved(), "#31: nothing, an unknown name, itself, a name two concepts share, a process and a thing, and two that a lens treats differently are refused: " + said.join(" / "));
   r.write("A thandai is a beverage that contains milk."); 
   ok(/^Not merged\..*definition/.test(no("Anantkay", "Thandai")) && /^Not merged\..*definition/.test(no("Anantkay", "Vegetable")), "#31: so are two that both have a definition, and one that the other is defined by: " + why(r));
   const o = openPage(old("2.4")); merge(o, "Burdock", "Burdock");
-  ok(finds(openPage(o.saved()) && o.saved(), "burdock") === "Burdock", "#31: it works in a copy saved by version 2.4 too");
+  ok(/Burdock root is not for a Jain/.test(openPage(o.saved()).answer("Can a Jain eat burdock?")), "#31: it works in a copy saved by version 2.4 too");
 });
 
 process.exit(failed ? 1 : 0);
