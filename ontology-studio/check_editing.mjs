@@ -160,4 +160,30 @@ part(29, () => {
   ok(chops.every((x) => /\? No\. Pork chops is not for you/.test(x)), "#29: with Pork or its kind renamed, who does not eat pork is still kept from pork chops: " + chops.map((x) => x.slice(38, 90)).join(" / "));
 });
 
+// benchmarks#30: delete a concept that nothing points to
+part(30, () => {
+  const p = openPage(), n = seed.pages.length, why = () => p.line("#delete-why");
+  p.write("Dandelian is a type of root vegetable.\nZz tea contains dandelian.\nJain diet allows dandelian.");
+  p.show("c=Dandelian"); p.press("drop");
+  ok(/^Not deleted\. 2 things point to Dandelian: Zz tea contains Dandelian Jain \(lay\): a rule, an allowance or a ruling on it$/.test(why()) && pageOf(p.saved(), "Dandelian"), "#30: a concept another one points to is not deleted, and the page lists what points to it: " + why());
+  const many = p.show("c=PlantHarvest") && (p.press("drop"), why());
+  ok(/^Not deleted\. [1-9]\d\d+ things point to Plant harvest: .* and [1-9]\d+ more$/.test(many) && pageOf(p.saved(), "PlantHarvest"), "#30: of a long list the first 30 are shown, with how many more: " + many.slice(0, 90) + " ... " + many.slice(-14));
+  p.show("c=Anantkay"); p.press("drop");
+  const def = p.show("c=Underground") && (p.press("drop"), why());
+  ok(/Anantkay is a vegetable that grows underground/.test(def), "#30: a definition that uses it counts as pointing to it");
+  const q = openPage(); q.write("Dandelian is a type of root vegetable.\nDandelian is also called pissenlit."); q.show("c=Dandelian"); q.press("drop");
+  ok(q.saved().pages.length === n && /^Browse Deleted Dandelian\. Undo/.test(q.now()) && !/Dandelian/.test(q.show("browse=")), "#30: a concept nothing points to is gone from Browse, which says so with Undo beside it: " + q.now().slice(0, 40));
+  ok(/I do not know “dandelian” yet/.test(q.answer("Can a Jain eat dandelian?")) && !finds(q.saved(), "pissenlit") && /That concept is not in the ontology/.test(q.show("c=Dandelian")) && !/Dandelian/.test(q.show("graph")), "#30: no lookup finds it, by either name");
+  ok(!pageOf(openPage(q.saved()).show("browse") && q.saved(), "Dandelian"), "#30: it stays gone after a reload");
+  q.show("write"); q.press("undo");
+  ok(/Dandelian is a type of Root vegetable .*Also|Dandelian/.test(q.show("c=Dandelian")) && finds(q.saved(), "pissenlit") === "Dandelian", "#30: Undo brings it back, with its fact and names");
+  // a published concept, in a copy saved by an earlier version, and newly accepted entries after it
+  const r = openPage(old("2.5")); r.show("c=GuavaDrink"); r.press("drop");
+  ok(!pageOf(r.saved(), "GuavaDrink") && /was not found|I do not know/.test(later(r.saved()).answer("Is guava drink vegan?")) && r.show("graph").length > 100, "#30: a published product can go too, stays gone when newly accepted entries arrive, and the graph opens on another concept");
+  const s = JSON.parse(JSON.stringify({ ...seed, log: [], gone: [["page", "Vegetable"], ["page", "PlantPartNut"]] })); delete s.accepted.p26;
+  s.pages = s.pages.filter((x) => !["Celery", "Vegetable", "PlantPartNut"].includes(x.id)); s.pages.forEach((x) => { x.facts = x.facts.filter((f) => !["Vegetable", "PlantPartNut"].includes(f[1])); });
+  const t = openPage(s); t.write("Zz thing is a type of vegetable.");
+  ok(pageOf(t.saved(), "Celery") && pageOf(t.saved(), "Vegetable") && !pageOf(t.saved(), "PlantPartNut"), "#30: a deleted concept comes back only when a newly accepted fact points to it, so no fact is left without its concept");
+});
+
 process.exit(failed ? 1 : 0);
