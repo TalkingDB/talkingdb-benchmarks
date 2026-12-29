@@ -1847,9 +1847,9 @@ function runReasoner(extra, extraLenses, seeds) {
   out.derived = Object.keys(F).reduce((n, rel) => n + Object.keys(F[rel]).reduce((m, k) => m + F[rel][k].filter(o => !(rel === 'under' && o === k)).length, 0), 0);
   return out;
 }
-function reason() {
+function reason(done) {
   if (!ready) return;
-  try { R = runReasoner(); } catch (e) { $('#status').textContent = 'The reasoner could not run: ' + e.message; return; }
+  try { R = done || runReasoner(); } catch (e) { $('#status').textContent = 'The reasoner could not run: ' + e.message; return; }
   status();
   // the Ask view is already up while the reasoner loads: keep what was typed, and answer a question asked meanwhile
   if (view === 'ask' && $('#ask-form')) { if (lastQ) ask(lastQ); } else render();
@@ -2518,9 +2518,39 @@ function drawGraph(focus) {
 const shot = () => JSON.stringify({pages: st.pages, lenses: st.lenses, log: st.log || [], gone: st.gone || []});
 function snap() { undo.push(shot()); if (undo.length > 10) undo.shift(); }
 function logLine(t) { (st.log = st.log || []).push({at: new Date().toISOString(), lines: [t]}); }
-function changed(msg) { if (msg) note = msg; save(); index(); reason(); const n = main.querySelector('.note[tabindex]'); if (n) n.focus(); }
-// a change made on a concept page: written in the log, and said on the page with Undo beside it
-function did(t, more) { logLine(t); changed(`${esc(t)}${more ? ' ' + esc(more) : ''} <button class="quiet" data-action="undo">Undo</button>`); }
+function changed(msg, done) { if (msg) note = msg; save(); index(); reason(done); const n = main.querySelector('.note[tabindex]'); if (n) n.focus(); }
+// A change made on a concept page. It is made on a copy, so what was answered before is still there to compare with. The page says
+// what was done, which answers that moved and which names now find something else, with Undo beside it, and the log keeps it.
+// make() changes st and returns { say, more }.
+function edit(make) {
+  const before = shot(), old = st, was = R, had = ctx;
+  st = {...old, ...JSON.parse(before)}; index();
+  const r = make();
+  index();
+  const now = runReasoner(), told = [r.more, movedText(movedAnswers(was, now)), foundText(old, had)].filter(Boolean);
+  undo.push(before); if (undo.length > 10) undo.shift();
+  logLine(r.say);
+  changed(`${esc(r.say)} <button class="quiet" data-action="undo">Undo</button>${told.map(t => `<p>${esc(t)}</p>`).join('')}`, now);
+}
+// every answer that differs between two runs of the reasoner, those that moved towards Yes first
+const LOOSE = ['suitable', 'caution', 'not_suitable'], looser = m => LOOSE.indexOf(m.from) - LOOSE.indexOf(m.to);
+function movedAnswers(a, b) {
+  const lens = {}; b.s.lenses.forEach(L => { lens[L.id] = L; });
+  return a.s.pages.filter(p => b.byId[p.id]).flatMap(p => a.s.lenses.filter(L => lens[L.id]).map(L => ({p, L, from: a.V.of(p.id, L).verdict, to: b.V.of(p.id, lens[L.id]).verdict}))).filter(m => m.from !== m.to).sort((x, y) => looser(y) - looser(x));
+}
+const firstTen = xs => xs.slice(0, 10).join('; ') + (xs.length > 10 ? `; and ${xs.length - 10} more` : '') + '.';
+function movedText(moved) {
+  const by = {}; moved.forEach(m => { const k = `${m.p.name} from ${WORD_SHORT[m.from].toLowerCase()} to ${WORD_SHORT[m.to].toLowerCase()}`; (by[k] = by[k] || []).push(m.L.short); });
+  return moved.length ? `${moved.length} ${moved.length === 1 ? 'answer' : 'answers'} moved: ${firstTen(Object.keys(by).map(k => `${k} (${by[k].join(', ')})`))}` : '';
+}
+// the names that found one concept before the change and find another now
+function foundText(old, had) {
+  const by = {}; old.pages.forEach(p => [p.name, p.name.replace(/\s*\([^)]*\)\s*/g, ' ')].concat(p.alt || []).forEach(n => {
+    const to = ctx.senses(n);
+    if (to.length && to.join() !== had.senses(n).join()) by[n.toLowerCase().trim()] = `“${OntoNL.clean(n)}” now finds ${to.map(x => nameOf(x)).join(' and ')}`;
+  }));
+  return Object.keys(by).length ? firstTen(Object.values(by)) : '';
+}
 function addLines() {
   const before = shot(), done = [];
   let facts = 0, created = [], lensId = null, thing = '', made = '';
@@ -2576,13 +2606,13 @@ document.addEventListener('click', e => {
   if (a === 'teach') { draft = `${c.dataset.name} is a type of `; localStorage.setItem(KEY + '.draft', draft); location.hash = 'write'; setTimeout(() => { const w = $('#w'); if (w) { w.focus(); w.setSelectionRange(w.value.length, w.value.length); } }, 0); return; }
   if (a === 'undo' && undo.length) { Object.assign(st, JSON.parse(undo.pop())); return changed('Undone.'); }
   if (a === 'reset') { if (!confirm('Discard your changes and go back to the published ontology?')) return; st = fresh(); undo = []; return changed('Back to the published ontology.'); }
-  if (a === 'unfact') { snap(); const p = byId[arg]; const [f] = p.facts.splice(+c.dataset.index, 1); return did(`Removed: ${p.name} ${REL[f[0]]} ${nameOf(f[1])}.`); }
-  if (a === 'undef') { snap(); const p = byId[arg], was = defWords(p.id); delete p.def; return did(`Removed the definition: ${p.name} is ${was}.`); }
-  if (a === 'unname') {
-    snap(); const p = byId[arg], n = p.alt[+c.dataset.index];
+  if (a === 'unfact') return edit(() => { const p = byId[arg], [f] = p.facts.splice(+c.dataset.index, 1); return {say: `Removed: ${p.name} ${REL[f[0]]} ${nameOf(f[1])}.`}; });
+  if (a === 'undef') return edit(() => { const p = byId[arg], was = defWords(p.id); delete p.def; return {say: `Removed the definition: ${p.name} is ${was}.`}; });
+  if (a === 'unname') return edit(() => {
+    const p = byId[arg], n = p.alt[+c.dataset.index];
     OntoNL.unname(st, p.id, n);
-    return did(`Removed the name “${n}” from ${p.name}.`, OntoNL.makeContext(st).senses(n).includes(p.id) ? `“${n}” still finds ${p.name}: a plural, or a name without its bracket, counts as the name itself.` : '');
-  }
+    return {say: `Removed the name “${n}” from ${p.name}.`, more: OntoNL.makeContext(st).senses(n).includes(p.id) ? `“${n}” still finds ${p.name}: a plural, or a name without its bracket, counts as the name itself.` : ''};
+  });
   if (a === 'unrule') { snap(); const L = lensOf(c.dataset.lens); const [r] = L.rules.splice(+c.dataset.index, 1); logLine(`Removed the rule: ${L.short} ${r.effect === 'avoid' ? 'does not eat' : 'is careful with'} ${nameOf(r.target)}.`); return changed(); }
   if (a === 'droplens') { snap(); logLine(`Deleted the ${lensOf(c.dataset.lens).short} lens.`); st.lenses = st.lenses.filter(L => L.id !== c.dataset.lens); return changed(); }
 });

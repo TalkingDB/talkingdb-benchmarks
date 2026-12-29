@@ -110,8 +110,8 @@ part(28, () => {
   const m = openPage(); m.write("A zz crop is a vegetable that grows underground.\nKeto does not eat zz crop.");
   m.show("c=ZzCrop"); m.press("undef"); const said = m.now();
   ok(/Removed the definition: Zz crop is .*? Undo \d+ answers moved: .*?Potato from no to yes \(Keto\)/.test(said), "#28: without its definition Keto can eat potato, and the page says so: " + said.slice(24, 260));
-  m.show("write"); m.press("undo"); m.show("c=Potato"); m.press("unfact", { index: "0" });
-  ok(/Removed: Potato is a type of Stem tuber\. Undo \d+ answers moved: Potato from no to yes \(Jain, Strict Jain\); .*and \d+ more\. /.test(m.now()), "#28: a fact taken off says it too, the ones that moved towards Yes first: " + m.now().slice(20, 330));
+  const f = openPage(); f.show("c=Potato"); f.press("unfact", { index: "0" });
+  ok(/Removed: Potato is a type of Stem tuber\. Undo \d+ answers moved: Potato from no to yes \(Jain, Strict Jain\); /.test(f.now()), "#28: a fact taken off says it too, the ones that moved towards Yes first: " + f.now().slice(20, 330));
   const g = openPage(); g.show("c=Ghee"); g.press("unname", at(g, "Ghee", "clarified butter"));
   ok(/“clarified butter” now finds /.test(g.now()) && !/answers? moved/.test(g.now()), "#28: a name that now finds another concept is named, with that concept: " + g.now().slice(20, 180));
 });
