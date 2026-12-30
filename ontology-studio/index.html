@@ -1573,7 +1573,7 @@ var OntoNL = (function () {
   // said outside the list, these always matter: who should not eat it, and any other word on allergens or contents
   var UNFIT = /\bno[\s-]+(?:longer|more)\b(?!\s+(?:than|keep|store))|\bno\s+(?:veg(?:an)?s?|vegetarians?)\b|\b(?:not|un|no\s+longer)\s*(?:suitable|recommended|fit)\s+for\b(?!\s+(?:children|infants|babies|microwav|freez|home))|\bcannot\s+guarantee|\bnon\s*-?\s*veg|\b(?:not|never|no\s+longer|isn['’]?t)\s+(?:(?:a|an|for|be|intended|meant|safe|applicable|strictly|100\s*%)\s+)*(?:vegan|vegetarian|jain|halal|kosher)|\b(?:vegan|vegetarian|jain|halal|kosher)s?\s*[:?-]\s*no\b|\b(?:not(?!\s+contain)|never|no\s+longer|cannot|can['’]?t|isn['’]?t)\b[^.,\n]{0,40}\b(?:free|without)\b/i;
   var SAYS = /\ballerg|\bcontain(?:s|ing|ed)?\b(?!\s*(?:no\b|naturally|about|approx|(?:\d+|two|three|four|five|six)\s*(?:x\s*\d+\s*)?(?:servings?|portions?|pieces?|pcs|packs?|sachets?|units?|slices?|biscuits?|k?g|m?l|k?cal|calories)\b))|\btraces?\s+(?:of|amounts?)\b|\b(?:may|might|could)\s+be\s+present\b|\b(?:contient|contenir|contiene|contener|contenere|cont[eé]m|conter|enth[aä]lt|enthalten|bevat(?:ten)?|spuren|sporen|trazas|tracce|tra[cç]os)\b/i;
-  // ponytail: animal words the ontology has no entry for yet; drop one when its entry is accepted
+  // animal words the ontology has no entry for yet; drop one when its entry is accepted
   var ANIMAL = /\b(?:animal|beef|pork|veal|mutton|lamb|bacon|lard|tallow|suet|collagen|lanolin|whey|casein\w*|squid|octopus|cuttlefish|shellac|carmine|cochineal|isinglass)\b/i;
   var UNREADABLE = /(?!\p{Script=Latin})\p{L}/u; // a script the reader does not know can name anything
   var LETTERS = /\p{L}[\p{L}\p{M}]/u;
