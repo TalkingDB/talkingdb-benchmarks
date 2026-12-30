@@ -152,6 +152,12 @@ part(29, () => {
   const before = openPage((() => { const s = old("2.5"); s.pages.push({ id: "Dandelian", name: "Dandelian", kind: "page", alt: [], text: "", facts: [["typeOf", "RootVegetableWikipedia"]], src: [], history: [] }); return s; })());
   before.show("c=Dandelian"); before.submit("rename-form", { newname: "Dandelion plant" });
   ok(namesOf(openPage(before.saved()), "Dandelian").includes(`Dandelian (${mine})`), "#29: in a copy saved before this, the old name is yours, with no date: " + namesOf(before, "Dandelian"));
+  // a diet written after the rename reads the word as it did before it
+  const said = (id, name, diet, food) => { const p = openPage(); p.show("c=" + id); p.submit("rename-form", { newname: name }); p.write(diet); return p.answer(`Can I eat ${food}?`); };
+  const milk = said("Lactose", "Milk sugar", "I do not eat lactose.", "milk");
+  ok(/\? No\. Milk is not for you/.test(milk), "#29: with Lactose renamed Milk sugar, who does not eat lactose is still kept from milk: " + milk.slice(0, 90));
+  const chops = [["Pork", "Pig meat"], ["PorkMeat", "Swine"]].map(([id, n]) => said(id, n, "I do not eat pork.", "pork chops"));
+  ok(chops.every((x) => /\? No\. Pork chops is not for you/.test(x)), "#29: with Pork or its kind renamed, who does not eat pork is still kept from pork chops: " + chops.map((x) => x.slice(38, 90)).join(" / "));
 });
 
 process.exit(failed ? 1 : 0);
