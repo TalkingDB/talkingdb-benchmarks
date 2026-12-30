@@ -185,6 +185,12 @@ part(30, () => {
   s.pages = s.pages.filter((x) => !["Celery", "Vegetable", "PlantPartNut"].includes(x.id)); s.pages.forEach((x) => { x.facts = x.facts.filter((f) => !["Vegetable", "PlantPartNut"].includes(f[1])); });
   const t = openPage(s); t.write("Zz thing is a type of vegetable.");
   ok(pageOf(t.saved(), "Celery") && pageOf(t.saved(), "Vegetable") && !pageOf(t.saved(), "PlantPartNut"), "#30: a deleted concept comes back only when a newly accepted fact points to it, so no fact is left without its concept");
+  const g = openPage(); g.show("c=FruitGummies"); g.press("drop");
+  ok(/Deleted Fruit gummies\. Undo “Fruit gummies” now finds Fruit gummies \(agar, vegetarian\)\./.test(g.now()), "#30: the note says that the name now finds another concept: " + g.now().slice(0, 130));
+  // the studio's own rules look for three classes by their id, so they stay even when nothing points to them
+  const bare = JSON.parse(JSON.stringify({ ...seed, log: [] })); bare.pages.forEach((x) => { x.facts = x.facts.filter((f) => f[1] !== "UnstatedSource"); });
+  const u = openPage(bare); u.show("c=UnstatedSource"); u.press("drop");
+  ok(/^Not deleted\. The studio's own rules use Ingredient whose source is not stated/.test(u.line("#delete-why")), "#30: a class the studio's own rules use is not deleted: " + (u.line("#delete-why") || u.now().slice(0, 60)));
 });
 
 process.exit(failed ? 1 : 0);
