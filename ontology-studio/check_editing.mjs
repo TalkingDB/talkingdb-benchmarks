@@ -228,6 +228,26 @@ part(31, () => {
   ok(/^Not merged\..*definition/.test(no("Anantkay", "Thandai")) && /^Not merged\..*definition/.test(no("Anantkay", "Vegetable")), "#31: so are two that both have a definition, and one that the other is defined by: " + why(r));
   const o = openPage(old("2.4")); merge(o, "Burdock", "Burdock");
   ok(/Burdock root is not for a Jain/.test(openPage(o.saved()).answer("Can a Jain eat burdock?")), "#31: it works in a copy saved by version 2.4 too");
+  // a merge never turns a No into a Yes, whoever asks and whatever the rule names: the entry itself, or something above it
+  const f = openPage(), pork = f.answer("Can a pescatarian eat pork?"); merge(f, "Pork", "Common fish");
+  ok(/^Not merged\. .*Pork from no to yes \([^)]*Pescatarian/.test(why(f)) && !f.saved() && f.answer("Can a pescatarian eat pork?") === pork, "#31: one that would turn a No into a Yes is refused, with the entry and the lens: " + why(f).slice(0, 200));
+  const g = openPage(); g.write("Veggies is a type of plant food.\nVeggies is obtained by plant harvest."); merge(g, "Veggies", "Vegetable");
+  const flour = g.answer("Can a Jain eat wheat flour, vegetables?");
+  ok(!pageOf(g.saved(), "Vegetable") && /Check first/.test(flour.slice(0, 160)), "#31: a class stays a class, so “vegetables” on a label is still a group to ask about: " + flour.slice(0, 120));
+  g.write("Packaged food is a type of ingredient."); merge(g, "PackagedFood", "Product");
+  ok(/^Not merged\. The studio's own rules use Product/.test(why(g)) && pageOf(g.saved(), "Product"), "#31: a class the studio's own rules use is not merged away: " + why(g));
+  const h = openPage(); h.write("Zz leaf is a type of vegetable.\nZz greens is a type of vegetable.\nZz greens is obtained by plant harvest."); merge(h, "ZzGreens", "Zz leaf");
+  ok(/Merged Zz leaf into Zz greens\. Undo \d+ answers? moved: Zz leaf from check first to yes \([^)]*Vegetarian/.test(h.now()) && !/now finds/.test(h.now()), "#31: a Check first that becomes a Yes goes through and is listed, also for the entry that is gone: " + h.now().slice(13, 220));
+  // whatever names the entry that is gone names the one that is left
+  const m = JSON.parse(JSON.stringify({ ...seed, log: [] })), jain = m.lenses.find((L) => L.id === "Jain"), veg = m.lenses.find((L) => L.rulings);
+  const zz = (id, more) => m.pages.push({ id, name: id, kind: "page", alt: [], text: "", facts: [["typeOf", "Beverage"]], src: [], ...more });
+  zz("ZzPop"); zz("ZzFizz"); zz("ZzDrink", { def: { genus: "ZzFizz", prop: "contains", value: "ZzFizz" } });
+  jain.allows = ["ZzFizz"]; jain.exceptions = [{ allow: "ZzFizz", within: "ZzFizz" }];
+  const mineral = veg.rulings.MineralSource, done = [NL.merge(m, "ZzPop", "ZzFizz"), NL.merge(m, "ChemicalSynthesis", "Mineral source")].every((x) => x.merged), drink = pageOf(m, "ZzDrink").def;
+  ok(done && drink.genus === "ZzPop" && drink.value === "ZzPop", "#31: a definition that names the entry that is gone names the one that is left: " + JSON.stringify(drink));
+  ok(done && jain.allows.join() === "ZzPop", "#31: so does what a lens allows: " + jain.allows);
+  ok(done && jain.exceptions[0].allow === "ZzPop" && jain.exceptions[0].within === "ZzPop", "#31: so does an exception of a lens: " + JSON.stringify(jain.exceptions[0]));
+  ok(done && mineral && veg.rulings.ChemicalSynthesis === mineral && !("MineralSource" in veg.rulings), "#31: so does the ruling of a lens on a way to obtain something: " + veg.rulings.ChemicalSynthesis);
 });
 
 process.exit(failed ? 1 : 0);
