@@ -63,6 +63,7 @@ export function reasoned(st, lensName, names, said = new Map(), whole = null) { 
     if (byId[id].facts.some((f) => f[0] === rel && f[1] === x)) return [has(id, rel, x)];
     seen.push(id);
     for (const [r, m] of byId[id].facts) if (r === "contains" && !seen.includes(m) && ((F[rel] || {})[m] || []).includes(x)) { const rest = way(m, x, rel, seen); if (rest) return [has(id, "contains", m), ...rest]; }
+    for (const [r, m] of byId[id].facts) if (r === "typeOf" && !seen.includes(m)) { const rest = way(m, x, rel, seen); if (rest) return [from(`${nameOf(id)} ${Core.REL.typeOf} ${nameOf(m)}`, id, "typeOf", m), ...rest]; }
   };
   const inside = (id, x, rel = "contains") => way(id, x, rel, []) || [has(id, rel, x)];
   const because = (d) => `a ${nameOf(d.genus)} that ${Core.REL[d.prop]} ${nameOf(d.value)}`;

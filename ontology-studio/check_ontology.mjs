@@ -332,7 +332,8 @@ const sensesOf = (c, w) => (typeof c.senses === "function" ? c.senses(w) : []);
 ok(sctx.concept("sugars") === null && sensesOf(sctx, "sugars").sort().join() === "Sugar,SugarSweetener", "\"sugars\" fits Sugar and Sugar (added sugar) equally, so it is not resolved by page order");
 ok(sctx.concept("aloo") === "Potato" && sensesOf(sctx, "aloo").join() === "Potato", "\"aloo\" has one sense: Potato");
 st = clone();
-const sq = write(st, ["Pumpkin is a type of vegetable.", "Pumpkin is also called squash.", "Orange squash is a type of drink.", "Orange squash is also called squash."]);
+const sq = write(st, ["Pumpkin is a type of vegetable.", "Pumpkin is also called squash.", "Orange squash is a type of drink."]);
+pageOf(st, "OrangeSquash").alt.push("squash"); // a saved copy can hold such a pair; Write refuses it since benchmarks#25
 const th = NL.resolveThing("squash", st);
 ok(Array.isArray(th.ambiguous) && th.ambiguous.sort().join() === "OrangeSquash,Pumpkin", "\"squash\" after two pages claim it: the question asks which one, never picks");
 const before2 = st.pages.length, wr = NL.apply(NL.parseStatement("Squash contains sugar.", NL.makeContext(st)), st);
@@ -347,7 +348,7 @@ const lsq = NL.readLabel("Ingredients: sugars, salt", sctx);
 ok(lsq.ok && lsq.items[0].id === null && (lsq.items[0].senses || []).length === 2, "a label word with two senses is kept unresolved, with both senses listed");
 
 // 10) Provenance on every fact, seed format 2.5, and the old format still loads
-ok(/^2\.6/.test(seed.version) && seed.sources && seed.sources[seed.defaultSource], "the seed is version 2.6 and names its sources");
+ok(/^2\.7/.test(seed.version) && seed.sources && seed.sources[seed.defaultSource], "the seed is version 2.7 and names its sources");
 const pv = Core.provOf ? Core.provOf(seed, "Potato", ["typeOf", "Tuber"]) : {};
 ok(pv.kind === "written" && pv.date === "2026-11-29" && /Sustainable Shopping/.test(pv.by) && pv.links.length === 2, "a seed fact says who wrote it, when, and the links on its concept");
 const old = clone(); delete old.sources; delete old.defaultSource; old.version = "2.3 (29 November 2026)";
@@ -372,10 +373,10 @@ const toldBy = (texts) => {
 };
 const inOne = toldBy((n, kind, says) => [`${n} is a ${kind} that ${says}`]), inTwo = toldBy((n, kind, says) => [`${n} is a ${kind}`, `${n} ${says}`]);
 ok(told.every((x, i) => inOne[i] === inTwo[i] && (!x[3] || inOne[i] === x[3])), "a definition says of the thing itself what two sentences would: " + told.map((x, i) => `a ${x[0]} that ${x[1]}, ${x[2]} ${inOne[i]}${inOne[i] === inTwo[i] ? "" : " NOT " + inTwo[i]}`).join("; "));
-// a kind the ontology does not know leaves the origin open, so what the definition says is in it never makes the Yes
+// a kind the ontology does not know settles nothing, so what is written to be in the food never makes the Yes
 const newKind = clone(); ["Zz ka is a minced meat that contains salt", "Zz kb is a fish paste that contains sugar", "Zz kc is a cut of meat that contains salt", "Zz kd is a breakfast", "Zz kd contains rice and salt"].forEach((t) => NL.apply(NL.parseStatement(t, NL.makeContext(newKind)), newKind, { kind: "written", by: "check", date: "2026-12-24" }));
 const newV = run(newKind).V, newAre = ["Zz ka", "Zz kb", "Zz kc", "Zz kd"].map((n) => newV.of(NL.makeContext(newKind).concept(n), lens(newKind, "Vegetarian")).verdict).join();
-ok(newAre === "caution,caution,caution,suitable", "a minced meat, a fish paste and a cut of meat that contain salt are check first for a vegetarian, and a breakfast of rice and salt stays Yes: " + newAre);
+ok(newAre === "caution,caution,caution,caution", "a minced meat, a fish paste, a cut of meat and a breakfast are check first for a vegetarian while nothing is written about those groups (benchmarks#49): " + newAre);
 // a definition holds one difference: a sentence with more is refused, not saved without the rest or as one food called "milk and almonds"
 const single = ["vegetable that grows underground and contains milk", "vegetable that grows above ground, not underground", "vegetable that grows underwater", "beverage that contains milk and almonds", "sweet that contains milk but no egg", "beverage that contains milk which is made from soy", "beverage that is made from milk or soy", "snack and a sweet that contains milk"].map((t) => [t, NL.parseStatement("Zz thing is a " + t, NL.makeContext(seed))]);
 const joined = NL.parseStatement("Zz thing is a sweet that contains mono and diglycerides", NL.makeContext(seed));
@@ -452,13 +453,13 @@ ok(pageOf(visit(removed, seed), "ZzOldDef").facts.length === 1, "a fact the visi
 const reopened = visit(visit(oldDef, seed), seed), oldFacts = (id) => JSON.stringify(pageOf(reopened, id).facts);
 ok(oldFacts("ZzOldDef") === '[["typeOf","Beverage"],["contains","Milk"]]' && oldFacts("Anantkay") === JSON.stringify(pageOf(seed, "Anantkay").facts), "a definition saved earlier says of the thing itself what it says of others, once, and the published one stays: " + oldFacts("ZzOldDef"));
 const herbFact = (f) => f[0] === "typeOf" && f[1] === "ZzHerb";
-const visits = [seed.version, "2.5 (11 December 2026)", "2.4 (8 December 2026)", "2.3"].map((version) => {
+const visits = [seed.version, "2.6 (23 December 2026)", "2.5 (11 December 2026)", "2.4 (8 December 2026)", "2.3"].map((version) => {
   const saved = clone(); saved.version = version; pageOf(saved, "Carrot").facts.push(["grows", "MyFact", "ss23"]);
   const one = visit(saved), got = pageOf(one, "Carrot").facts.filter(herbFact).length === 1 && !!pageOf(one, "ZzHerb") && !!(one.accepted || {}).zz1 && pageOf(one, "Carrot").facts.some((f) => f[1] === "MyFact");
   pageOf(one, "Carrot").facts = pageOf(one, "Carrot").facts.filter((f) => !herbFact(f));
   return version + ": " + (got && !pageOf(visit(one), "Carrot").facts.some(herbFact));
 });
-ok(visits.every((v) => / true$/.test(v)), "tsa#75: a visitor's saved copy, from this version, 2.5, 2.4 or 2.3, gets newly accepted facts on the first visit, keeps their own, and what they then remove stays removed: " + visits.join("; "));
+ok(visits.every((v) => / true$/.test(v)), "tsa#75: a visitor's saved copy, from this version, 2.6, 2.5, 2.4 or 2.3, gets newly accepted facts on the first visit, keeps their own, and what they then remove stays removed: " + visits.join("; "));
 // the ingredient list of 23 Dec 2026: every row is accounted for, nothing is guessed, and a second run changes nothing
 const List = await import("./ingredient-list.mjs"), listFile = List.load(), again = List.apply(seed, listFile, impFile.proposals);
 const waiting = again.log.filter((x) => x.how === "waits");
@@ -480,11 +481,11 @@ const fixed = (listFile.names || []).filter((n) => pageOf(seed, n.from).alt.incl
 ok(listFile.names.length > 0 && fixed.length === 0, "names that sat on the wrong entry are off it, and on the right one: " + fixed.map((n) => n.name).join(", "));
 const synth = seed.pages.filter((p) => p.facts.some((f) => f[1] === "ChemicalSynthesis")).filter((p) => ["Vegetarian", "Vegan", "Jain"].some((id) => base.V.of(p.id, lens(seed, id)).verdict === "suitable"));
 ok(synth.length === 0, "nothing made by chemical synthesis is Yes for a vegetarian, a Jain or a vegan, as no lens rules on it: " + synth.map((p) => p.id).join(", "));
-// the page's loader on the real seeds of 2.3, 2.4 and 2.5 (fixtures/), saved with a visitor's own page and fact, and on a 2.3
+// the page's loader on the real seeds of 2.3 to 2.6 (fixtures/), saved with a visitor's own page and fact, and on a 2.3
 // copy that the 2.5 page marked 2.5 without adding its import: each ends as a fresh visit plus what the visitor wrote
 const oldSeed = (v) => JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/seed-${v}.json.gz`, import.meta.url))));
 const set = (p) => [...p.facts.map((f) => f.slice(0, 2).join(" ")), ...p.alt.map((a) => "= " + a), p.text].sort().join("|");
-const apart = ["2.3", "2.4", "2.5", "2.3 marked 2.5"].map((v) => {
+const apart = ["2.3", "2.4", "2.5", "2.6", "2.3 marked 2.5"].map((v) => {
   const saved = oldSeed(v.slice(0, 3)); if (v.length > 3) { Core.upgrade(saved); saved.version = "2.5 (11 December 2026)"; }
   saved.pages.push({ id: "MyTea", name: "My tea", kind: "page", alt: [], text: "", facts: [["typeOf", "Tea", "ss23"]] }); pageOf(saved, "Carrot").facts.push(["grows", "MyTea", "ss23"]);
   const now = visit(saved, seed), twice = visit(now, seed), ids = new Set(now.pages.map((p) => p.id));
@@ -494,7 +495,7 @@ const apart = ["2.3", "2.4", "2.5", "2.3 marked 2.5"].map((v) => {
   const lost = now.pages.flatMap((p) => p.facts).filter((f) => !ids.has(f[1])).length;
   return [v, mineKept && now.pages.length === seed.pages.length + 1 && !differ.length && !lost && now.version === seed.version && JSON.stringify(visit(twice, seed)) === JSON.stringify(twice), differ];
 });
-ok(apart.every((x) => x[1]), "a copy saved on 2.3, 2.4 or 2.5 becomes the current ontology plus what the visitor wrote, and a second visit changes nothing: " + apart.map((x) => `${x[0]} ${x[1]}${x[2].length ? " (" + x[2].length + " differ: " + x[2].slice(0, 5).join(", ") + ")" : ""}`).join("; "));
+ok(apart.every((x) => x[1]), "a copy saved on 2.3, 2.4, 2.5 or 2.6 becomes the current ontology plus what the visitor wrote, and a second visit changes nothing: " + apart.map((x) => `${x[0]} ${x[1]}${x[2].length ? " (" + x[2].length + " differ: " + x[2].slice(0, 5).join(", ") + ")" : ""}`).join("; "));
 const named = NL.labelPages(NL.readLabel("Ingredients: Sugar, Modified starch (corn starch), Humectant (honey), Salt", listCtx), "LabelZ", "label")[0].facts.map((f) => f[1]);
 ok(named.includes("CornStarch") && !named.includes("ModifiedStarch") && !named.includes("HumectantUnstated"), "a function name followed by its ingredient in brackets counts as that ingredient, not as one of unstated source: " + named.join(", "));
 const lyso = impRes.rows.find((x) => x.p.change === "new concept" && x.p.page.id === "Lysozyme");

@@ -21,6 +21,12 @@ const SOURCES = {
     url: "https://github.com/openfoodfacts/openfoodfacts-server/tree/main/taxonomies", license: "ODbL 1.0 (Open Food Facts database), contents DbCL 1.0",
     note: "Parents, additive jobs and the vegan and vegetarian flags, read on 23 Dec 2026. Taxonomy entries only, never product records." }
 };
+// Put right after the list was in, with a source and a date of its own. benchmarks#50: which plant these are from is not
+// stated, and "canBe" names the group of what they can be. Not "source not stated": that would move published verdicts.
+const LATER = "tdb20261229";
+SOURCES[LATER] = { kind: "written", by: "TalkingDB, our own placement where no quoted line states it", date: "2026-12-29", note: "The oils and fats whose plant their name does not state." };
+const NO_PLANT = { id: "PlantNotStated", name: "Oil or fat whose plant is not stated", kind: "class", canBe: "PlantOil", text: "The name does not say which plant it is from, so it can be any plant oil.", facts: [] };
+const NO_PLANT_NAMED = ["HydrogenatedOil", "VegetableFat", "FullyHydrogenatedVegetableOil", "VegetableShortening", "InteresterifiedVegetableFat", "CocoaButterSubstitute", "Shortening", "Margarine", "IndustrialTransFat", "Fat", "Oil"];
 const CLASSES = [
   { id: "ModifiedStarch", name: "Modified starch (plant not stated)", kind: "class", text: "", facts: [["typeOf", "UnstatedSource"]] },
   { id: "Vitamin", name: "Added vitamin", kind: "class", text: "A vitamin added to a food. It can be made in a factory, by microbes, or taken from plants or animals, and the label rarely says which.", facts: [["typeOf", "AdditiveOfUnstatedOrigin"]] },
@@ -103,6 +109,9 @@ export function apply(seed, list, proposals) {
     if (r.src) p.src = [...new Set([...(p.src || []), ...r.src])];
     log.push({ r, how: isNew ? "added" : "completed", id: p.id, facts: p.facts.length - had });
   });
+
+  if (!byId[NO_PLANT.id]) page({ ...clone(NO_PLANT), alt: [], from: LATER });
+  NO_PLANT_NAMED.filter((id) => !byId[id].facts.some((f) => f[1] === NO_PLANT.id)).forEach((id) => byId[id].facts.push(["typeOf", NO_PLANT.id, LATER]));
 
   // names that sat on the wrong entry: taken off, and given to the right one when there is one
   (list.names || []).forEach((n) => {
@@ -207,7 +216,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const m = errors.length ? null : moved(seed, st);
   if (m) m.misses.forEach((x) => errors.push("moves a published verdict: " + x.join(" | ")));
   if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
-  st.version = "2.6 (23 December 2026)";
+  st.version = "2.7 (29 December 2026)";
   const out = JSON.stringify(st) + (text.endsWith("\n") ? "\n" : "");
   if (out === text) console.log("the list is already in");
   else {

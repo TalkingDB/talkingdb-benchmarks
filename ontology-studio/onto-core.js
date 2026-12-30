@@ -32,6 +32,9 @@ var OntoCore = (function () {
     "{ ?x :under ?y } => { ?x :underAny ?y }.",
     "{ ?x :viaMade ?y } => { ?x :underAny ?y }.",
     "{ ?x :contains ?y. ?y :contains ?z } => { ?x :contains ?z }.",
+    // a type of thandai holds what thandai holds
+    "{ ?x :typeOf ?g. ?g :contains ?y } => { ?x :contains ?y }.",
+    "{ ?x :typeOf ?g. ?g :mayContain ?y } => { ?x :mayContain ?y }.",
     "{ ?r :except ?e. ?x :under ?e } => { ?x :exempt ?r }.",
     "{ ?r :target ?c. ?x :under ?c. ?SCOPE log:notIncludes { ?x :exempt ?r } } => { ?x :hit ?r }.",
     "{ ?r :target ?c; :anyForm :yes. ?x :underAny ?c. ?SCOPE log:notIncludes { ?x :exempt ?r } } => { ?x :hit ?r }.",
@@ -49,7 +52,8 @@ var OntoCore = (function () {
     return ex.concat((r.written && !r.fromBase ? [] : L.allows || []).filter(function (a) { return ex.indexOf(a) < 0; }));
   }
 
-  // Every lens rule as one list: written rules plus the rulings of a lens that decides by process.
+  // Every lens rule as one list: written rules plus the rulings of a lens that decides by process. A rule with a verb of its own
+  // ("does not wear") is no rule about eating: it is left out here, and forVerb gives the lenses with nothing but those.
   function lensRules(L) {
     // "allows" (for example "Jain diet allows ghee") is an exception to every rule of the lens, rulings included
     var allows = L.allowed || L.allows || [];
@@ -58,7 +62,10 @@ var OntoCore = (function () {
       var v = L.rulings[p];
       if (v !== "veg") out.push({ id: "R" + L.id + "x" + p, effect: v === "not" ? "avoid" : "caution", target: p, except: allows.slice(), why: (L.why || {})[p] || "", sources: L.sources, ruling: true });
     });
-    return out;
+    return out.filter(function (r) { return r.verb === L.verb; });
+  }
+  function forVerb(st, verb) {
+    return Object.assign({}, st, { lenses: derive(st).lenses.map(function (L) { return Object.assign({}, L, { verb: verb, base: null, rulings: null, allows: [], allowed: [] }); }) });
   }
 
   // A custom lens names a base lens ("Pescatarian" is based on Vegetarian): it takes every rule and ruling of the base,
@@ -138,7 +145,9 @@ var OntoCore = (function () {
       if (iris(p.src).length) out.push(id(p.id) + " prov:wasDerivedFrom " + iris(p.src).join(", ") + ".");
       p.facts.forEach(function (f) {
         var k = f[2] || st.defaultSource;
-        if (k && srcs[k] && SAFE.test(k)) out.push("{ " + id(p.id) + " :" + f[0] + " " + id(f[1]) + " } prov:wasDerivedFrom :src_" + k + ".");
+        [k].concat((f[4] || []).map(function (x) { return x[0]; })).forEach(function (k) { // f[4]: the sources of the same fact on a concept merged into this one
+          if (k && srcs[k] && SAFE.test(k)) out.push("{ " + id(p.id) + " :" + f[0] + " " + id(f[1]) + " } prov:wasDerivedFrom :src_" + k + ".");
+        });
       });
     });
     st.lenses.forEach(function (L) { if (iris(L.sources).length) out.push(id(L.id) + " prov:wasDerivedFrom " + iris(L.sources).join(", ") + "."); });
@@ -166,6 +175,9 @@ var OntoCore = (function () {
           (r.anyForm ? "; :anyForm :yes" : "") + ".");
       });
     });
+    if (opts && opts.prov) st.lenses.forEach(function (L) { L.rules.forEach(function (r, n) {
+      if (r.verb !== L.verb) out.push(id("R" + L.id + "x" + n) + " :verb " + lit(r.verb) + "; :ofLens " + id(L.id) + "; :target " + id(r.target) + (r.except || []).map(function (e) { return "; :except " + id(e); }).join("") + (r.anyForm ? "; :anyForm :yes" : "") + ".");
+    }); });
     if (opts && opts.prov) out.push(provN3(st));
     out.push(RULES);
     return out.join("\n") + "\n";
@@ -188,15 +200,18 @@ var OntoCore = (function () {
     });
     // a label that names a group ("vegetables") rests on everything in the group
     seeds.forEach(function (x) {
-      var open = groupsOn(byId, x), seen = {};
-      while (open.length) { var k = open.pop(); if (!seen[k]) { seen[k] = 1; q.push(k); open = open.concat(kinds[k] || []); } }
+      everyOne(groupsOn(byId, x));
     });
+    function everyOne(open) {
+      for (var seen = {}, k; open.length;) if (!seen[k = open.pop()]) { seen[k] = 1; q.push(k); open = open.concat(kinds[k] || []); }
+    }
     while (q.length) {
       var x = q.pop(), p = byId[x];
       if (keep[x] || !p) continue;
       keep[x] = 1;
       p.facts.forEach(function (f) { q.push(f[1]); });
       if (p.def) q.push(p.def.genus, p.def.value);
+      if (p.canBe) everyOne([p.canBe]);
       (p.oneOf || []).forEach(function (o) { q.push(o); });
     }
     return pages.filter(function (p) { return keep[p.id]; });
@@ -262,6 +277,25 @@ var OntoCore = (function () {
       });
       return found;
     }
+    function contents(id) { return byId[id].facts.some(function (f) { return f[0] === "contains" || f[0] === "mayContain"; }); }
+    // The groups a page is under when nothing is written about any of them, neither what they are nor what is in them:
+    // "Keema is a type of minced meat" says nothing about keema while minced meat is only a name (benchmarks#49)
+    function blankGroups(pid) {
+      var groups = get("under", pid).filter(function (c) { return c !== pid && byId[c] && byId[c].kind !== "process"; });
+      if (groups.some(function (c) { return byId[c].kind === "class" || contents(c); })) return [];
+      return groups.sort(function (a, b) { return get("under", a).length - get("under", b).length; }); // the topmost first
+    }
+    // "Vegetable fat" does not say which plant it is from: the oils it can be that this lens avoids. A group whose members
+    // leave that open names what they can be (canBe). One that says what it is made from is that (benchmarks#50)
+    function canBe(pid, L) {
+      var up = get("under", pid), open = up.filter(function (c) { return byId[c] && byId[c].canBe; })[0];
+      if (!open || get("viaMade", pid).length) return [];
+      return st.pages.filter(function (p) {
+        var u = get("under", p.id);
+        return p.kind !== "class" && u.indexOf(byId[open].canBe) >= 0 && u.indexOf(open) < 0 && own(p.id, L).verdict === "not_suitable" &&
+          own(p.id, L).rules.some(function (r) { return !(r.except || []).some(function (e) { return up.indexOf(e) >= 0; }); });
+      }).map(function (p) { return p.id; });
+    }
     var memo = {};
     // says: the label that holds it prints what is in it (told, below)
     function own(pid, L, says) {
@@ -277,7 +311,7 @@ var OntoCore = (function () {
       var av = hits.filter(function (r) { return r.effect === "avoid"; });
       if (av.length) return { verdict: "not_suitable", rules: av };
       var res = { verdict: "caution", rules: hits, open: [], unknown: false, unknownOrigin: false };
-      var mayFacts = p ? p.facts.filter(function (f) { return f[0] === "mayContain"; }).map(function (f) { return f[1]; }) : [];
+      var mayFacts = get("mayContain", pid);
       res.may = get("mayHit", pid).filter(function (r) { return ruleById[r] && rulesOf[L.id].indexOf(ruleById[r]) >= 0; }).map(function (r) { return ruleById[r]; });
       res.mayUnknown = mayFacts.filter(function (y) { return !get("under", y).some(function (c) { return c !== y; }); });
       // a trace the lens does not clear is check first: one a rule of the lens hits, or one that is not Yes on its own
@@ -290,16 +324,18 @@ var OntoCore = (function () {
         // a trace that is check first only because no rule applies (tsa#65) adds no reason of its own
         return yv !== "suitable" && !e && !caveat(yr);
       });
-      var composite = p && p.facts.some(function (f) { return f[0] === "contains" || f[0] === "mayContain"; });
+      var composite = p && contents(pid);
       var known = get("under", pid).some(function (c) { return c !== pid; }) || composite;
       if (!known) { res.unknown = true; return res; }
       // what the lens allows ("vegetarian with egg") is cleared whatever way it is obtained
       var allowed = (L.allowed || L.allows || []).some(function (a) { return get("under", pid).indexOf(a) >= 0; });
+      var blank = allowed ? [] : blankGroups(pid);
+      if (blank.length) { res.unknownGroup = blank; return res; }
       // a type of product with nothing on record about what is in it: finding no rule proves nothing (benchmarks#36).
       // "Made from" does not count: a lens follows it only for a rule that says "in any form".
       if (!says && !allowed && pid !== "Product" && get("under", pid).indexOf("Product") >= 0 && !p.facts.some(function (f) { return f[0] === "contains"; })) { res.unknownContents = true; return res; }
       // the contents of a dish decide; meat or a vegetable with salt in it still comes from somewhere itself
-      var raw = (p.def || get("under", pid).indexOf("Ingredient") >= 0) && get("under", pid).indexOf("Product") < 0;
+      var raw = get("under", pid).indexOf("Ingredient") >= 0 && get("under", pid).indexOf("Product") < 0;
       if (L.rulings && (raw || !composite) && !allowed && !says) {
         if (!get("obtainedSome", pid).length) { res.unknownOrigin = true; return res; }
         if (get("notAllowedBy", pid).indexOf(L.id) >= 0)
@@ -307,6 +343,8 @@ var OntoCore = (function () {
       }
       if (hits.length || res.open.length || res.may.length || res.mayItems.length || res.mayUnknown.length) return res;
       if (!allowed && (res.named = namedLike(pid, L))) return res;
+      var can = allowed ? [] : canBe(pid, L);
+      if (can.length) { res.canBe = can; return res; }
       // an allergen lens never says Yes: finding no rule does not prove a food is free of the allergen (tsa#65)
       if (allergenLens(L)) { res.noRule = true; return res; }
       return { verdict: "suitable", rules: [] };
@@ -342,6 +380,14 @@ var OntoCore = (function () {
       return (memo[key] = v);
     }
     return { of: one, rulesOf: rulesOf, ruleById: ruleById };
+  }
+
+  // The group a page has something in it from ("Kesar thandai is a type of thandai", and thandai contains milk), or null
+  // when that is written of the page itself or of something in it.
+  function heldBy(st, F, pid, x) {
+    var byId = {}, has = function (id) { return byId[id] && byId[id].facts.some(function (f) { return f[0] === "contains" && (f[1] === x || ((F.contains || {})[f[1]] || []).indexOf(x) >= 0); }); };
+    st.pages.forEach(function (p) { byId[p.id] = p; });
+    return has(pid) ? null : ((F.under || {})[pid] || []).filter(has)[0] || null;
   }
 
   // Shortest chain of stated or inferred facts from page x to class c, for the "why" line.
@@ -406,6 +452,8 @@ var OntoCore = (function () {
       if (r.group) add(n + " is a group, and which one is in it is not stated. " + name(r.group[0]) + ", one of them, is a No for " + L.short + ". Ask the maker.");
       if (r.unknown && byId[pid] && byId[pid].settle) add(byId[pid].settle);
       else if (r.unknown) add("Nothing is known about " + n + ". Writing what it is (“" + n + " is a type of …”) or what it is made from would settle it.");
+      if (r.unknownGroup) add("Nothing is known about " + name(r.unknownGroup[0]) + ", and " + n + " is a type of it. Writing what " + name(r.unknownGroup[0]) + " is (“" + name(r.unknownGroup[0]) + " is a type of …”) or what is in it would settle it.");
+      if (r.canBe) add("The label does not say which plant " + n + " is from. " + name(r.canBe[0]) + ", one it can be, is a No for " + L.short + ". Ask the maker.");
       if (r.unknownContents) add("What is in " + n + " is not on record. Read the label, or write it (“" + n + " contains …”), to settle it.");
       if (r.named) add((r.named.as ? n + " is also called “" + r.named.as + "”, which has “" : "The name of " + n + " has “") + r.named.said + "” in it, and nothing on record says whether it is a kind of " + name(r.named.target) + ". If it is, write “" + n + " is a type of " + name(r.named.target) + "”. If " + L.short + " allows it, write the rule again with “except " + n + "”.");
       if (r.unknownOrigin) add("How " + n + " is obtained is not stated, and " + L.short + " decides by how food is obtained. Writing it (“" + n + " is obtained by …”) would settle it.");
@@ -426,7 +474,7 @@ var OntoCore = (function () {
     return out;
   }
 
-  return { REL: REL, RULES: RULES, toN3: toN3, parse: parse, slice: slice, verdicts: verdicts, chain: chain, compare: compare, lensRules: lensRules, derive: derive,
-           upgrade: upgrade, provOf: provOf, sensesVerdict: sensesVerdict, compose: compose, settle: settle };
+  return { REL: REL, RULES: RULES, toN3: toN3, parse: parse, slice: slice, verdicts: verdicts, chain: chain, compare: compare, lensRules: lensRules, forVerb: forVerb, derive: derive,
+           upgrade: upgrade, provOf: provOf, sensesVerdict: sensesVerdict, compose: compose, settle: settle, heldBy: heldBy };
 })();
 if (typeof module !== "undefined") module.exports = OntoCore;

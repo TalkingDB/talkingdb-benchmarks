@@ -16,7 +16,10 @@ var OntoNL = (function () {
       .filter(Boolean);
   }
 
+  // The verbs besides eat that a lens can have a rule for. To teach one more, add it here: "wear|carry" (benchmarks#47)
+  var VERBS = "wear";
   var LENS_VERBS = [
+    [new RegExp("^(?:does not|doesn't|do not|don't|cannot|can't|can not|should not|shouldn't|must not|never)\\s+(" + VERBS + ")s?\\s+", "i"), "avoid"],
     [/^(?:does not|doesn't|do not|don't|cannot|can't|can not|should not|shouldn't|must not|never)\s+(?:eat|eats|consume|have|drink)\s+/i, "avoid"],
     [/^(?:avoids?|denies|deny|excludes?|forbids?|rejects?)\s+/i, "avoid"],
     [/^(?:is|are|am)\s+careful\s+with\s+/i, "caution"],
@@ -83,13 +86,14 @@ var OntoNL = (function () {
   }
 
   // In a lens phrase a food means its kind when the ontology has one by the same name: "egg" is Egg (kind), so egg
-  // in any form is allowed, not only the one ingredient called Egg.
+  // in any form is allowed, not only the one ingredient called Egg. Every name counts, so it stays so when one is renamed.
   function kindOf(id, byId) {
-    var p = byId[id], k = null;
+    var p = byId[id], k = null, names = function (x) { return [x.name].concat(x.alt || []); };
     if (!p) return id;
+    var own = names(p).map(key);
     p.facts.forEach(function (f) {
       var c = byId[f[1]];
-      if (f[0] === "typeOf" && c && /\(kind\)\s*$/i.test(c.name) && key(c.name.replace(/\s*\(kind\)\s*$/i, "")) === key(p.name)) k = c.id;
+      if (f[0] === "typeOf" && c && names(c).some(function (n) { return /\(kind\)\s*$/i.test(n) && own.indexOf(key(n.replace(/\s*\(kind\)\s*$/i, ""))) >= 0; })) k = c.id;
     });
     return k || id;
   }
@@ -130,7 +134,7 @@ var OntoNL = (function () {
   // what you eat is taken out of the rules you wrote that cover it; within: only inside those products
   function lift(rules, a, st, within) {
     var up = above(a, st), k = within ? "within" : "except", v = within || a;
-    rules.forEach(function (r) { if (r.written && !r.fromBase && up[r.target] && (r[k] || []).indexOf(v) < 0) r[k] = (r[k] || []).concat(v); });
+    rules.forEach(function (r) { if (r.written && !r.verb && !r.fromBase && up[r.target] && (r[k] || []).indexOf(v) < 0) r[k] = (r[k] || []).concat(v); });
   }
 
   // "I ..." in one shape, so every sentence about you is your own diet or is not read: { text, allergy, reason, also }, or { hint }.
@@ -224,7 +228,8 @@ var OntoNL = (function () {
     for (var i = 0; i < LENS_VERBS.length; i++) {
       var lv = LENS_VERBS[i];
       if (!lv[0].test(rest)) continue;
-      var L = lensSubject(subject, ctx);
+      var L = lensSubject(subject, ctx), verb = (lv[0].exec(rest)[1] || "").toLowerCase();
+      if (verb && me) return { ok: false, hint: "Your own diet is only about what you eat. Write this rule for a lens by its name, for example: Jain does not " + verb + " leather." };
       var isLens = !me && (!!L.id || dietSubject || lv[1] !== "allow");
       if (me && lv[1] !== "allow") L = { id: ctx.lens("my diet"), name: "My diet" };
       else if (me) break;
@@ -240,7 +245,7 @@ var OntoNL = (function () {
       if (!targets.length) return { ok: false, hint: "Say what the lens does not eat, for example: Jain does not eat root vegetables." };
       // your own lens avoids a thing in any form: "I do not eat onion" also means onion powder (read back before use)
       if (me) return { ok: true, kind: "rule", effect: lv[1], lens: L.id, lensName: "My diet", mine: true, targets: targets, except: exc, anyForm: true };
-      return { ok: true, kind: "rule", effect: lv[1], lens: L.id, lensName: L.id ? null : L.name, targets: targets, except: exc, anyForm: anyForm };
+      return Object.assign({ ok: true, kind: "rule", effect: lv[1], lens: L.id, lensName: L.id ? null : L.name, targets: targets, except: exc, anyForm: anyForm }, verb ? { verb: verb } : {});
     }
     if (me) return { ok: false, hint: "Start with a diet I know, for example \u201cI am vegetarian\u201d, or say what you do not eat, for example \u201cI do not eat onion\u201d." };
     for (var j = 0; j < FACT_VERBS.length; j++) {
@@ -267,7 +272,7 @@ var OntoNL = (function () {
     return { ok: false, hint: "Not a pattern I know. Try: is a type of, contains, is made from, grows underground, is also called, or a diet rule such as Jain does not eat onion." };
   }
 
-  // Questions -> { kind: "diet" | "isa" | "contains" | "avoids" | "notfor" | "what", ... } or { kind: "unknown" }
+  // Questions -> { kind: "diet" | "isa" | "contains" | "avoids" | "notfor" | "eats" | "verb" | "what", ... } or { kind: "unknown" }
   function parseQuestion(q, ctx) {
     var t = clean(q).replace(/^(?:please|tell me|i want to know|do you know)\s+/i, "");
     var low = t.toLowerCase();
@@ -299,8 +304,11 @@ var OntoNL = (function () {
     // lists and lookups first, so "Which products are not for a Jain?" is not read as a single item
     if ((m = /^(?:which|what)\s+(?:products?|foods?|items?)\s+(?:are|is)\s+not\s+(?:ok\s+|okay\s+|suitable\s+|fine\s+|allowed\s+)?for\s+(.+)$/i.exec(t)) && lensOf(m[1]))
       return { kind: "notfor", lens: lensOf(m[1]) };
-    if ((m = /^(?:what|which\s+\w+)\s+(?:does|do|can't|cannot|can\s+not)\s+(.+?)\s+(?:not\s+eat|avoid|deny|eat)$/i.exec(t)) && lensOf(m[1]))
-      return { kind: "avoids", lens: lensOf(m[1]) };
+    if ((m = /^(?:what|which\s+\w+)\s+(?:(?:does|do|can|can't|cannot|can\s+not)\s+(.+?)\s+(?:not\s+eat|avoid|deny)|(?:can't|cannot|can\s+not)\s+(.+?)\s+eat)$/i.exec(t)) && lensOf(m[1] || m[2]))
+      return { kind: "avoids", lens: lensOf(m[1] || m[2]) };
+    // "What do vegans eat?" asks for the other list (benchmarks#46)
+    if ((m = /^(?:what|which\s+\w+)\s+(?:does|do|can|may)\s+(.+?)\s+eat$/i.exec(t) || /^(?:which|what)\s+(?:products?|foods?|items?)\s+(?:are|is)\s+(?:(?:ok|okay|suitable|fine|allowed)\s+)?(?:for\s+)?(.+)$/i.exec(t)) && lensOf(m[1]))
+      return { kind: "eats", lens: lensOf(m[1]) };
     if ((m = /^(?:what|which)\s+(?:products?\s+|foods?\s+|things?\s+)?(?:contains?|has|have|include|includes|uses?)\s+(.+)$/i.exec(t)))
       return { kind: "contains", thing: thing(m[1]) };
     // diet questions; key() drops a leading a, an or the from the lens words
@@ -308,6 +316,8 @@ var OntoNL = (function () {
       return diet(ls, m[2]);
     if ((m = /^(?:why\s+)?(?:can|may|could|should|would)\s+(.+?)\s+(?:eat|have|drink|take|consume|use):?\s+(.+)$/i.exec(t)) && (ls = lensesOf(m[1])))
       return diet(ls, m[2]);
+    if ((m = new RegExp("^(?:why\\s+)?(?:can|may|could|should|would|does|do)\\s+(.+?)\\s+(" + VERBS + "):?\\s+(.+)$", "i").exec(t)) && (ls = lensesOf(m[1])) && ls.length === 1 && ls[0] !== "?phrase")
+      return { kind: "verb", verb: m[2].toLowerCase(), lens: ls[0] === "?mine" ? null : ls[0], thing: thing(m[3]) };
     if ((m = /^(?:why\s+)?(?:is|are)\s+(.+?)\s+(?:not\s+)?(?:ok|okay|fine|safe|allowed|suitable|good|alright)\s+for\s+(.+)$/i.exec(t)) && (ls = lensesOf(m[2])))
       return diet(ls, m[1]);
     if ((m = /^why\s+(?:is|are)\s+(.+?)\s+not\s+(?:for\s+)?(.+)$/i.exec(t)) && lensOf(m[2]))
@@ -373,11 +383,14 @@ var OntoNL = (function () {
       // are peanuts too, and who avoids lactose avoids what the milk lens avoids.
       free: function (n) {
         var k = this.kinds(n), w = key(n), out = [];
-        if (!lensNames[w + " free"] && k.length === 1) w = key(pById[k[0]].name.replace(/\s*\([^)]*\)/g, ""));   // "doodh" is milk
-        var one = w.replace(/s$/, "");
-        [w, one].concat(one === "nut" ? ["peanut"] : one === "lactose" ? ["milk"] : []).forEach(function (x) {
-          var id = lensNames[x + " free"];
-          if (allergen(id)) lById[id].rules.forEach(function (r) { if (!out.some(function (y) { return y.target === r.target && y.effect === r.effect; })) out.push(r); });
+        // "doodh" is milk, and what is now called milk sugar is still lactose
+        var ws = lensNames[w + " free"] || k.length !== 1 ? [w] : [pById[k[0]].name.replace(/\s*\([^)]*\)/g, "")].concat(pById[k[0]].alt || []).map(function (x) { return key(x.replace(/\s*\(kind\)\s*$/i, "")); });
+        ws.forEach(function (w) {
+          var one = w.replace(/s$/, "");
+          [w, one].concat(one === "nut" ? ["peanut"] : one === "lactose" ? ["milk"] : []).forEach(function (x) {
+            var id = lensNames[x + " free"];
+            if (allergen(id)) lById[id].rules.forEach(function (r) { if (!out.some(function (y) { return y.target === r.target && y.effect === r.effect; })) out.push(r); });
+          });
         });
         return out;
       },
@@ -420,10 +433,18 @@ var OntoNL = (function () {
     return "";
   }
 
+  // the id of a source in st.sources, which is stored the first time
+  function cite(st, source) {
+    var sid = "studio" + String(source.date || "").replace(/\D/g, "") + String(source.by || "").replace(/[^A-Za-z]/g, "").slice(0, 12);
+    st.sources = st.sources || {};
+    if (!st.sources[sid]) st.sources[sid] = source;
+    return sid;
+  }
+
   // Apply one understood statement to st (pages and lenses). Returns {changes: [...], created: [...]} in plain words.
   // source: who wrote it, {kind, by, date}; it is stored once in st.sources and each new fact points to it.
   function apply(s, st, source) {
-    var ctx = makeContext(st), taken = {}, out = { changes: [], created: [], ambiguous: [], shared: [], about: [] };
+    var ctx = makeContext(st), taken = {}, out = { changes: [], created: [], ambiguous: [], about: [] };
     var was = JSON.stringify(st.lenses);
     if (s.kind === "rule" || s.kind === "lensdef") out.refused = cannotCheck((s.effect === "allow" ? [] : s.targets || []).concat(s.avoid || []), ctx, true) ||
       cannotCheck([].concat(s.effect === "allow" ? s.targets : [], s.except || [], s.allow || [], (s.within || []).map(function (x) { return x.allow; }), (s.within || []).map(function (x) { return x.within; })), ctx);
@@ -434,13 +455,18 @@ var OntoNL = (function () {
       if (s.kind === "rule" && s.effect === "allow" && (s.except || []).length) out.refused = "I cannot save an exception to what a lens allows yet: “" + clean(may.join(", ")) + " except " + s.except.join(", ") + "”. Allow each thing by its name";
       else if (odd) out.refused = "I cannot check “" + clean(odd) + "” yet, and allowing only the rest could allow more than you mean. Write one thing in each sentence";
     }
+    // a name points at one concept: when another one answers to it, nothing of the sentence is kept
+    var called = s.kind === "alias" ? ctx.senses(s.subject) : [];
+    if (s.kind === "alias" && called.length < 2) out.refused = s.targets.map(function (t) {
+      if (!called.length && key(t) === key(s.subject)) return "\u201c" + clean(t) + "\u201d is the name itself";
+      var others = ctx.senses(t).filter(function (x) { return x !== called[0]; });
+      return others.length ? "\u201c" + clean(t) + "\u201d is already a name of " + others.map(ctx.name).join(" and ") : "";
+    }).filter(Boolean).join("; ");
     if (out.refused) return out;
     var sid = null;
     if (source) {
       if (typeof source === "string") source = { kind: "written", by: source };
-      st.sources = st.sources || {};
-      sid = "studio" + String(source.date || "").replace(/\D/g, "") + String(source.by || "").replace(/[^A-Za-z]/g, "").slice(0, 12);
-      if (!st.sources[sid]) st.sources[sid] = source;
+      sid = cite(st, source);
     }
     st.pages.forEach(function (p) { taken[p.id] = 1; });
     st.lenses.forEach(function (L) { taken[L.id] = 1; });
@@ -473,6 +499,7 @@ var OntoNL = (function () {
       var nm = clean(name); nm = nm.charAt(0).toUpperCase() + nm.slice(1);
       id = idFor(nm, taken); taken[id] = 1;
       var p = { id: id, name: nm, kind: "page", alt: [], text: "", facts: [], src: [], history: [] };
+      if (sid) p.nameSrc = sid;
       st.pages.push(p); byId[id] = p; ctx = makeContext(st); out.created.push(nm);
       return id;
     }
@@ -492,7 +519,7 @@ var OntoNL = (function () {
         if (L.allows) L.allows = L.allows.filter(function (a) { return !back(a); });
         if (L.exceptions) L.exceptions = L.exceptions.filter(function (e) { return e.within || !back(e.allow); });
       }
-      var same = function (r) { return !r.fromBase && r.effect === effect && r.target === tid && !r.with; };
+      var same = function (r) { return !r.verb && !r.fromBase && r.effect === effect && r.target === tid && !r.with; };
       // every word it was written with: "beans", then "kidney beans", are one page and two sets of names
       if (more && more.words) L.rules.forEach(function (r) { if (same(r)) (r.words || []).forEach(function (w) { if (more.words.indexOf(w) < 0) more.words.push(w); }); });
       if (L.rules.some(function (r) { return same(r) && (!more || !more.words || (r.words || []).length === more.words.length) && !!r.anyForm === !!anyForm && (r.except || []).join() === exc.join() && (r.written ? !r.within : !(L.allows || []).length); })) return;
@@ -516,10 +543,9 @@ var OntoNL = (function () {
     else if (s.kind === "alias") {
       var aid = page(s.subject);
       if (aid) s.targets.forEach(function (t) {
-        if ((byId[aid].alt || []).indexOf(t) >= 0) return;
-        var others = ctx.senses(t).filter(function (x) { return x !== aid; });
-        if (others.length) out.shared.push({ word: clean(t), ids: others.concat([aid]) });
+        if ([byId[aid].name].concat(byId[aid].alt).some(function (n) { return key(n) === key(t); })) return;
         byId[aid].alt.push(t); out.changes.push([aid, "alias", t]);
+        if (sid) (byId[aid].altSrc = byId[aid].altSrc || {})[t] = sid;
       });
     }
     else if (s.kind === "define") {
@@ -569,6 +595,15 @@ var OntoNL = (function () {
       if (exc.some(function (e) { return !e; })) return out;
       if (s.allergy) L.allergy = true;
       s.targets.forEach(function (t) {
+        // kept beside the eating rules, and takes nothing back from what the lens allows to eat
+        if (s.verb) {
+          var vid = kindPage(t);
+          if (!vid || L.rules.some(function (r) { return r.verb === s.verb && r.target === vid && !!r.anyForm === s.anyForm && (r.except || []).join() === exc.join(); })) return;
+          L.rules = L.rules.filter(function (r) { return !(r.written && r.verb === s.verb && r.target === vid); });
+          L.rules.push(Object.assign({ effect: s.effect, verb: s.verb, target: vid, except: exc, anyForm: s.anyForm, why: "", sources: [], written: true, words: [key(t)] }, sid ? { prov: sid } : {}));
+          out.about.push([vid, s.anyForm]); out.changes.push([L.id, s.verb, vid]);
+          return;
+        }
         if (s.effect !== "allow") { addWord(L, s.effect, t, exc, s.anyForm); return; }
         var tid = page(t);
         if (!tid) return;
@@ -579,6 +614,158 @@ var OntoNL = (function () {
     // taking back what a lens allowed, or an allergy, writes no rule and is still a change to keep
     if (!out.changes.length && JSON.stringify(st.lenses) !== was) out.changes.push([s.lens || "Mine", "changed", ""]);
     return out;
+  }
+
+  // ---------- changes made on a concept page ----------
+  // What a visitor takes out is kept in st.gone, in order, so that a newer seed can be read without it (redo).
+  function gone(st, what) { (st.gone = st.gone || []).push(what); }
+  function unname(st, id, name) {
+    st.pages.forEach(function (p) {
+      if (p.id !== id) return;
+      p.alt = p.alt.filter(function (a) { if (key(a) !== key(name)) return true; if (p.altSrc) delete p.altSrc[a]; return false; });
+    });
+    gone(st, ["name", id, name]);
+  }
+  function pageOf(st, id) { return st.pages.filter(function (p) { return p.id === id; })[0]; }
+  // where the main name of a concept came from: who wrote or renamed it, the import that brought it, or the ontology itself
+  function nameSource(st, p) { return p.nameSrc || p.from || (p.kind === "page" ? "" : st.defaultSource); }
+  // a name p goes on being found by, with its source; also without its bracket, unless that finds another concept
+  function keepName(st, p, name, src) {
+    [name, clean(name.replace(/\s*\([^)]*\)\s*/g, " "))].forEach(function (n, i) {
+      if (!key(n) || [p.name].concat(p.alt).some(function (a) { return key(a) === key(n); })) return;
+      if (i && makeContext(st).senses(n).some(function (x) { return x !== p.id; })) return;
+      p.alt.push(n);
+      if (src) (p.altSrc = p.altSrc || {})[n] = src;
+    });
+  }
+  // The new name goes on the same concept, so its facts, other names and sources stay. The old name stays as an other name:
+  // an app may still send it. Returns { refused } when nothing was changed.
+  function rename(st, id, name, source) {
+    var p = pageOf(st, id), nm = clean(name), was = p.name, src = nameSource(st, p), ctx = makeContext(st);
+    nm = nm.charAt(0).toUpperCase() + nm.slice(1);
+    if (!key(nm)) return { refused: "Write the new name first" };
+    if (nm === was) return { refused: "That is its name now" };
+    var others = ctx.senses(nm).filter(function (x) { return x !== id; });
+    if (others.length) return { refused: "\u201c" + nm + "\u201d is already a name of " + others.map(ctx.name).join(" and "), ids: others };
+    var own = p.alt.filter(function (a) { return key(a) === key(nm); })[0];
+    p.nameSrc = own ? (p.altSrc || {})[own] || st.defaultSource : cite(st, source);
+    if (own) unname(st, id, own); // also taken out of a newer seed, so it does not come back beside the new name
+    p.name = nm;
+    keepName(st, p, was, src);
+    return {};
+  }
+  // Everything that names a concept: a fact or a definition of another one, or a lens with a rule, an allowance or a ruling on it
+  function pointsTo(st, id) {
+    var out = [];
+    st.pages.forEach(function (p) {
+      if (p.id === id) return;
+      p.facts.forEach(function (f) { if (f[1] === id) out.push({ page: p.id, fact: f }); });
+      if (p.def && (p.def.genus === id || p.def.value === id)) out.push({ page: p.id, def: true });
+    });
+    st.lenses.forEach(function (L) {
+      var ids = (L.allows || []).concat(L.base ? [] : Object.keys(L.rulings || {}));
+      L.rules.forEach(function (r) { if (!r.fromBase) ids = ids.concat(r.target, r.except || [], r.with || [], r.within || []); });
+      (L.exceptions || []).forEach(function (e) { ids.push(e.allow, e.within); });
+      if (ids.indexOf(id) >= 0) out.push({ lens: L.id });
+    });
+    return out;
+  }
+  // The classes the studio's own rules look for by their id: onto-core.js for the first three, the reader of plant milks for the rest.
+  function builtIn(id) { return ["Product", "Ingredient", "UnstatedSource"].concat(MILKED, FLAVOURS).indexOf(id) >= 0; }
+  function drop(st, id) {
+    st.pages = st.pages.filter(function (p) { return p.id !== id; });
+    gone(st, ["page", id]);
+  }
+  // Two entries for one thing become one, a. It keeps the facts and the names of both, each with its source; what pointed at b
+  // points at a. A fact both had keeps the second source in f[4], a name both had keeps both in a list.
+  function join(st, a, b) {
+    var B = pageOf(st, b), A = pageOf(st, a), D = st.defaultSource;
+    var to = function (x) { return x === b ? a : x; }, once = function (xs) { return xs.filter(function (x, i) { return x && xs.indexOf(x) === i; }); };
+    var turn = function (o, k) { if (o && o[k]) o[k] = Array.isArray(o[k]) ? once(o[k].map(to)) : to(o[k]); };
+    var both = function (x, y) { var all = once([].concat(x || D, y || D)); return all.length > 1 ? all : all[0]; };
+    var put = function (p, f) {
+      var g = p.facts.filter(function (x) { return x[0] === f[0] && x[1] === f[1]; })[0];
+      if (!g) { p.facts.push(f); return; }
+      if (!g[2]) g[2] = D;
+      [[f[2] || D, f[3]]].concat(f[4] || []).forEach(function (s) {
+        if (s[0] === g[2] || (g[4] || []).some(function (x) { return x[0] === s[0]; })) return;
+        g[3] = g[3] || null; g[4] = (g[4] || []).concat([s]);
+      });
+    };
+    gone(st, ["merge", a, b]);
+    if (!B) return;
+    if (!A) st.pages.push(A = { id: a, name: B.name, kind: "page", alt: [], text: "", facts: [], src: [], history: [] }); // redo: a concept the visitor made
+    // one without a source of its own came with its page: say which source that is, before the links of both pages are put together
+    [A, B].forEach(function (p) {
+      p.facts.forEach(function (f) { if (!f[2]) f[2] = D; });
+      p.alt.forEach(function (n) { p.altSrc = p.altSrc || {}; if (!p.altSrc[n]) p.altSrc[n] = D; });
+      if (p.def && !p.def.src) p.def.src = D;
+    });
+    var names = [[B.name, nameSource(st, B)]].concat(B.alt.map(function (n) { return [n, B.altSrc[n]]; }));
+    A.src = once((A.src || []).concat(B.src || []));
+    A.facts = A.facts.concat(B.facts);
+    if (B.senses) A.senses = (A.senses || []).concat(B.senses);
+    if (B.kind === "class") A.kind = "class";
+    ["def", "text", "wikidata", "ref", "dish", "settle"].forEach(function (k) { if (!A[k] && B[k]) A[k] = B[k]; });
+    st.pages = st.pages.filter(function (p) { return p !== B; });
+    st.pages.forEach(function (p) {
+      turn(p.def, "genus"); turn(p.def, "value");
+      if (p !== A && !p.facts.some(function (f) { return f[1] === b; })) return;
+      var facts = p.facts; p.facts = [];
+      facts.forEach(function (f) { f[1] = to(f[1]); if (f[1] !== p.id) put(p, f); });
+    });
+    st.lenses.forEach(function (L) {
+      L.rules.concat(L.exceptions || []).forEach(function (r) { ["target", "except", "with", "within", "allow"].forEach(function (k) { turn(r, k); }); });
+      turn(L, "allows");
+      [L.rulings, L.why].forEach(function (m) { if (m && m[b] !== undefined) { m[a] = m[b]; delete m[b]; } });
+    });
+    names.forEach(function (n) {
+      var same = [A.name].concat(A.alt).filter(function (x) { return key(x) === key(n[0]); })[0];
+      if (!same) keepName(st, A, n[0], n[1]);
+      else if (same === A.name) A.nameSrc = both(nameSource(st, A), n[1]);
+      else A.altSrc[same] = both(A.altSrc[same], n[1]);
+    });
+  }
+  // How a lens names a concept, with the lens it is based on: "avoid" for a rule on it, "except" for an exception to one
+  function rolesIn(st, L, id, seen) {
+    if (!L || seen[L.id]) return [];
+    seen[L.id] = 1;
+    var out = [], has = function (v) { return [].concat(v || []).indexOf(id) >= 0; };
+    L.rules.forEach(function (r) {
+      if (r.target === id) out.push(r.with ? "with" : r.effect + !!r.anyForm);
+      ["except", "with", "within"].forEach(function (k) { if (has(r[k])) out.push(k); });
+    });
+    (L.exceptions || []).forEach(function (e) { if (e.allow === id || e.within === id) out.push("allow"); });
+    if (has(L.allows)) out.push("allow");
+    if ((L.rulings || {})[id]) out.push("ruling");
+    return out.concat(rolesIn(st, st.lenses.filter(function (x) { return x.id === L.base; })[0], id, seen));
+  }
+  // The concept called name goes into the concept id. Returns { refused } when nothing was changed.
+  function merge(st, id, name) {
+    var ctx = makeContext(st), exact = st.pages.filter(function (p) { return key(p.name) === key(name); });
+    var ids = exact.length === 1 ? [exact[0].id] : ctx.senses(name), A = pageOf(st, id), B = pageOf(st, ids[0]);
+    if (!key(name)) return { refused: "Write the name of the other concept first" };
+    if (!ids.length) return { refused: "I do not know \u201c" + clean(name) + "\u201d" };
+    if (ids.length > 1) return { refused: "\u201c" + clean(name) + "\u201d is a name of " + ids.map(ctx.name).join(" and ") + ", so write the main name of the one you mean", ids: ids };
+    if (A === B) return { refused: "\u201c" + clean(name) + "\u201d is a name of " + A.name + " already" };
+    if (builtIn(B.id)) return { refused: "The studio's own rules use " + B.name + ", so open it and merge " + A.name + " into it", ids: [B.id] };
+    var sort = function (p) { return p.kind === "process" || p.kind === "value" ? p.kind : "thing"; };
+    if (sort(A) !== sort(B)) return { refused: A.name + " and " + B.name + " are not the same sort of entry: " + [A, B].map(function (p) { return p.name + " is " + { process: "a way to obtain something", value: "a property", thing: "a thing" }[sort(p)]; }).join(", "), ids: [B.id] };
+    var uses = function (p, q) { return p.def && (p.def.genus === q.id || p.def.value === q.id); };
+    if ((A.def && B.def) || uses(A, B) || uses(B, A)) return { refused: (A.def && B.def ? "Both have a definition" : "The definition of " + (uses(A, B) ? A : B).name + " names the other") + ", so remove a definition first", ids: [B.id] };
+    // one a lens avoids and one it allows would turn a No into a Yes, or the other way, without a word
+    var split = st.lenses.filter(function (L) {
+      var x = rolesIn(st, L, A.id, {}), y = rolesIn(st, L, B.id, {}), all = x.concat(y);
+      return x.length && y.length && (all.some(function (r) { return r !== all[0]; }) || !/^(avoid|caution)/.test(all[0]));
+    });
+    if (split.length) return { refused: split.map(function (L) { return L.name; }).join(", ") + (split.length > 1 ? " have" : " has") + " different rules for " + A.name + " and " + B.name + ", so change those rules first", ids: [B.id] };
+    var was = B.name;
+    join(st, A.id, B.id);
+    return { merged: was, into: { from: B.id, to: A.id } };
+  }
+  function redo(st, list) {
+    list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); else if (g[0] === "merge") join(st, g[1], g[2]); else drop(st, g[1]); });
+    return st;
   }
 
   // A diet saved by an older studio kept each word you wrote as one food. Read it again, so it covers what the word covers
@@ -811,11 +998,39 @@ var OntoNL = (function () {
     return out;
   }
 
+  // A claim the label itself turns down: "Vegan ❌", "❌ Dairy free", "Vegan: No". A line that starts with a mark has its marks
+  // before the claims, any other line behind them; in a table the mark can stand on a line of its own. Only a diet and "free"
+  // of a food count: "Plastic free ❌" says nothing about the food, and "Dairy ❌" or "❌ No dairy" says it is not in it.
+  // Returns the text with what it read blanked, so that the rest is read as before.
+  var MARK = "(?:(?:[❌❎✖✗✘✕🚫⛔✅✔✓☑]\\uFE0F?|(?<!\\d\\s*)×(?!\\s*\\d))\\)?)", CROSS = /^[❌❎✖✗✘✕🚫⛔×]/u;
+  var CLAIM = /(?<!\p{L})(?:(vegan|vegetarian|jain|halal|kosher|plant[ -]based)s?(?!\p{L})|(\p{L}+(?: \p{L}+)?)[ -]free(?!\p{L}|\s+(?:from|of)\b)|free\s+(?:from|of)\s+(\p{L}+(?: \p{L}+)?))/giu;
+  function turnedDown(text, from, to, ctx, out) {
+    var pad = function (x) { return x.replace(/[^]/g, " "); }, food = function (x) { return [x, x.split(" ").pop(), x.split(" ")[0]].filter(function (w) { return ctx.senses(w).length || ctx.lens(w + " free"); })[0]; };
+    var t = text.slice(from, to).replace(/\s*[:?|\u2013\u2014-]\s*(?:no|x)(?=\s*(?:[,;|.\n]|$))/gi, function (x) { return pad(x.slice(1)) + "✗"; });
+    var alone = new RegExp("(?:^|\\n)[ \\t|]*" + MARK + "[ \\t|]*(?=\\n|$)", "u").exec(t);
+    if (alone) t = t.replace(/\p{L}[^\n]*\s*$/u.test(t.slice(0, alone.index)) ? new RegExp("\\s*\\n(?=[ \\t|]*" + MARK + "[ \\t|]*(?:\\n|$))", "gu") : new RegExp("(?<=" + MARK + "[ \\t|]*)\\n\\s*", "gu"), pad);
+    var at = from;
+    t.split("\n").forEach(function (line) {
+      var bits = line.split(new RegExp("(" + MARK + ")", "u")), behind = LETTERS.test(bits[0]), pos = at;
+      bits.forEach(function (x, k) {
+        var claim = behind ? bits[k - 1] : bits[k + 1], a = pos, b = pos += x.length;
+        if (!(k % 2) || !CROSS.test(x) || UNFIT.test(claim)) return;
+        if (behind) a -= (claim = claim.replace(/^[^]*[.;|]\s+(?=\S)/, "")).length; else b += claim.length;
+        var names = Array.from(claim.matchAll(CLAIM), function (m) { var f = m[1] ? null : food(m[2] || m[3]); return m[1] ? m[1].toLowerCase().replace("jain", "Jain") : f && f.toLowerCase() + " free"; }).filter(Boolean);
+        if (!names.length) return;
+        out.notRead.push({ text: clean(text.slice(a, b)), span: [a, b], why: "The label turns the claim down.", says: "The label says it is not " + names.join(" or ") });
+        text = text.slice(0, a) + text.slice(a, b).replace(/[^\n]/g, " ") + text.slice(b);
+      });
+      at += line.length + 1;
+    });
+    return text;
+  }
   // What the label says outside the list. An allergen statement or a facility line becomes items. Any other sentence that
   // names a food, speaks of allergens or is not plainly about storage, nutrition or the maker is kept as not read, so the
   // answer is check first. The rest is kept as skipped, so the page can say what it left out.
   function statements(text, head, b1, ctx, out) {
     var SPLIT = /\s*[,;()[\]{}•·●/&]\s*|\s+(?:and|or)\s+/i, rest = "", done = 0, cut = [b1], m, rx = new RegExp(ALLERGEN.source, "gi");
+    text = turnedDown(turnedDown(text, 0, head, ctx, out), b1, text.length, ctx, out);
     var say = function (from, lead, to, kind, split) {
       var pad = function (x) { return x.replace(/[^\n]/g, " "); };
       var full = text.slice(from + lead, to).replace(/[.\s]+$/, ""), left = absent(full, ctx, true), gone = full.replace(/[^]/g, function (x, at) { return left.charAt(at) !== x ? x : /\s/.test(x) ? x : "|"; }).split("|").map(clean).filter(Boolean).join(", "), turned = UNFIT.test(full);
@@ -996,7 +1211,8 @@ var OntoNL = (function () {
     (r.notRead || []).forEach(function (x) {
       add("contains", unknown(x.text));
       pages[pages.length - 1].notRead = true;
-      pages[pages.length - 1].settle = "I did not read “" + x.text + "” on the label. If it names nothing to eat, take it out and ask again.";
+      if (x.says) pages[pages.length - 1].says = x.says + ": “" + x.text + "”";
+      pages[pages.length - 1].settle = x.says ? x.says + ": “" + x.text + "”. Ask the maker." : "I did not read “" + x.text + "” on the label. If it names nothing to eat, take it out and ask again.";
     });
     (r.allergens || []).forEach(function (s) { s.items.forEach(function (x) { add(s.kind === "contains" ? "contains" : "mayContain", x.id || named(x) || unknown(x.text, x.senses)); }); });
     return pages;
@@ -1107,7 +1323,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
+           makeContext: makeContext, apply: apply, unname: unname, rename: rename, pointsTo: pointsTo, builtIn: builtIn, drop: drop, merge: merge, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;
