@@ -687,6 +687,7 @@ var OntoNL = (function () {
     A.src = once((A.src || []).concat(B.src || []));
     A.facts = A.facts.concat(B.facts);
     if (B.senses) A.senses = (A.senses || []).concat(B.senses);
+    if (B.kind === "class") A.kind = "class";
     ["def", "text", "wikidata", "ref", "dish", "settle"].forEach(function (k) { if (!A[k] && B[k]) A[k] = B[k]; });
     st.pages = st.pages.filter(function (p) { return p !== B; });
     st.pages.forEach(function (p) {
@@ -729,6 +730,7 @@ var OntoNL = (function () {
     if (!ids.length) return { refused: "I do not know \u201c" + clean(name) + "\u201d" };
     if (ids.length > 1) return { refused: "\u201c" + clean(name) + "\u201d is a name of " + ids.map(ctx.name).join(" and ") + ", so write the main name of the one you mean", ids: ids };
     if (A === B) return { refused: "\u201c" + clean(name) + "\u201d is a name of " + A.name + " already" };
+    if (builtIn(B.id)) return { refused: "The studio's own rules use " + B.name + ", so open it and merge " + A.name + " into it", ids: [B.id] };
     var sort = function (p) { return p.kind === "process" || p.kind === "value" ? p.kind : "thing"; };
     if (sort(A) !== sort(B)) return { refused: A.name + " and " + B.name + " are not the same sort of entry: " + [A, B].map(function (p) { return p.name + " is " + { process: "a way to obtain something", value: "a property", thing: "a thing" }[sort(p)]; }).join(", "), ids: [B.id] };
     var uses = function (p, q) { return p.def && (p.def.genus === q.id || p.def.value === q.id); };
@@ -741,7 +743,7 @@ var OntoNL = (function () {
     if (split.length) return { refused: split.map(function (L) { return L.name; }).join(", ") + (split.length > 1 ? " have" : " has") + " different rules for " + A.name + " and " + B.name + ", so change those rules first", ids: [B.id] };
     var was = B.name;
     join(st, A.id, B.id);
-    return { merged: was };
+    return { merged: was, into: { from: B.id, to: A.id } };
   }
   function redo(st, list) {
     list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); else if (g[0] === "merge") join(st, g[1], g[2]); else drop(st, g[1]); });

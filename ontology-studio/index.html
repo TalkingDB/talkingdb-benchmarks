@@ -1295,6 +1295,7 @@ var OntoNL = (function () {
     A.src = once((A.src || []).concat(B.src || []));
     A.facts = A.facts.concat(B.facts);
     if (B.senses) A.senses = (A.senses || []).concat(B.senses);
+    if (B.kind === "class") A.kind = "class";
     ["def", "text", "wikidata", "ref", "dish", "settle"].forEach(function (k) { if (!A[k] && B[k]) A[k] = B[k]; });
     st.pages = st.pages.filter(function (p) { return p !== B; });
     st.pages.forEach(function (p) {
@@ -1337,6 +1338,7 @@ var OntoNL = (function () {
     if (!ids.length) return { refused: "I do not know \u201c" + clean(name) + "\u201d" };
     if (ids.length > 1) return { refused: "\u201c" + clean(name) + "\u201d is a name of " + ids.map(ctx.name).join(" and ") + ", so write the main name of the one you mean", ids: ids };
     if (A === B) return { refused: "\u201c" + clean(name) + "\u201d is a name of " + A.name + " already" };
+    if (builtIn(B.id)) return { refused: "The studio's own rules use " + B.name + ", so open it and merge " + A.name + " into it", ids: [B.id] };
     var sort = function (p) { return p.kind === "process" || p.kind === "value" ? p.kind : "thing"; };
     if (sort(A) !== sort(B)) return { refused: A.name + " and " + B.name + " are not the same sort of entry: " + [A, B].map(function (p) { return p.name + " is " + { process: "a way to obtain something", value: "a property", thing: "a thing" }[sort(p)]; }).join(", "), ids: [B.id] };
     var uses = function (p, q) { return p.def && (p.def.genus === q.id || p.def.value === q.id); };
@@ -1349,7 +1351,7 @@ var OntoNL = (function () {
     if (split.length) return { refused: split.map(function (L) { return L.name; }).join(", ") + (split.length > 1 ? " have" : " has") + " different rules for " + A.name + " and " + B.name + ", so change those rules first", ids: [B.id] };
     var was = B.name;
     join(st, A.id, B.id);
-    return { merged: was };
+    return { merged: was, into: { from: B.id, to: A.id } };
   }
   function redo(st, list) {
     list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); else if (g[0] === "merge") join(st, g[1], g[2]); else drop(st, g[1]); });
@@ -2694,13 +2696,18 @@ function changed(msg, done) { if (msg) note = msg; save(); index(); reason(done)
 // A change made on a concept page. It is made on a copy, so what was answered before is still there to compare with. The page says
 // what was done, which answers that moved and which names now find something else, with Undo beside it, and the log keeps it.
 // make() changes st and returns { say, more }, or { refused, at, what }: then nothing is changed, and why is said beside the button.
+// A merge also gives into, { from, to }: what was answered for the one that is gone is compared with the one that is left, and a No
+// that would become a Yes refuses the merge.
 function edit(make) {
   const before = shot(), old = st, was = R, had = ctx;
   st = {...old, ...JSON.parse(before)}; index();
   const r = make();
-  if (r.refused) { st = old; index(); return refused(r); }
+  const stop = why => { st = old; index(); refused({...r, ...why}); };
+  if (r.refused) return stop();
   index();
-  const now = runReasoner(), told = [r.more, movedText(movedAnswers(was, now)), foundText(old, had)].filter(Boolean);
+  const to = id => r.into && r.into.from === id ? r.into.to : id, now = runReasoner(), moved = movedAnswers(was, now, to), wrong = r.into ? moved.filter(m => looser(m) === 2) : [];
+  if (wrong.length) return stop({refused: `It would turn a No into a Yes: ${movedList(wrong).slice(0, -1)}`});
+  const told = [r.more, moved.length && `${moved.length} ${moved.length === 1 ? 'answer' : 'answers'} moved: ${movedList(moved)}`, foundText(old, had, to)].filter(Boolean);
   snap(before);
   logLine(r.say);
   changed(`${esc(r.say)} <button class="quiet" data-action="undo">Undo</button>${told.map(t => `<p>${esc(t)}</p>`).join('')}`, now);
@@ -2709,20 +2716,20 @@ function edit(make) {
 function refused(r) { $(r.at).innerHTML = `<strong>${r.what}</strong> ${esc(r.refused)}.${(r.ids || []).map(id => ` ${link(id, 'Open ' + nameOf(id))}`).join('')}`; }
 // every answer that differs between two runs of the reasoner, those that moved towards Yes first
 const LOOSE = ['suitable', 'caution', 'not_suitable'], looser = m => LOOSE.indexOf(m.from) - LOOSE.indexOf(m.to);
-function movedAnswers(a, b) {
+function movedAnswers(a, b, to) {
   const lens = {}; b.s.lenses.forEach(L => { lens[L.id] = L; });
-  return a.s.pages.filter(p => b.byId[p.id]).flatMap(p => a.s.lenses.filter(L => lens[L.id]).map(L => ({p, L, from: a.V.of(p.id, L).verdict, to: b.V.of(p.id, lens[L.id]).verdict}))).filter(m => m.from !== m.to).sort((x, y) => looser(y) - looser(x));
+  return a.s.pages.filter(p => b.byId[to(p.id)]).flatMap(p => a.s.lenses.filter(L => lens[L.id]).map(L => ({p, L, from: a.V.of(p.id, L).verdict, to: b.V.of(to(p.id), lens[L.id]).verdict}))).filter(m => m.from !== m.to).sort((x, y) => looser(y) - looser(x));
 }
 const firstTen = xs => xs.slice(0, 10).join('; ') + (xs.length > 10 ? `; and ${xs.length - 10} more` : '') + '.';
-function movedText(moved) {
+function movedList(moved) {
   const by = {}; moved.forEach(m => { const k = `${m.p.name} from ${WORD_SHORT[m.from].toLowerCase()} to ${WORD_SHORT[m.to].toLowerCase()}`; (by[k] = by[k] || []).push(m.L.short); });
-  return moved.length ? `${moved.length} ${moved.length === 1 ? 'answer' : 'answers'} moved: ${firstTen(Object.keys(by).map(k => `${k} (${by[k].join(', ')})`))}` : '';
+  return firstTen(Object.keys(by).map(k => `${k} (${by[k].join(', ')})`));
 }
 // the names that found one concept before the change and find another now
-function foundText(old, had) {
+function foundText(old, had, to) {
   const by = {}; old.pages.forEach(p => [p.name, p.name.replace(/\s*\([^)]*\)\s*/g, ' ')].concat(p.alt || []).forEach(n => {
-    const to = ctx.senses(n);
-    if (to.length && to.join() !== had.senses(n).join()) by[n.toLowerCase().trim()] = `“${OntoNL.clean(n)}” now finds ${to.map(x => nameOf(x)).join(' and ')}`;
+    const ids = ctx.senses(n);
+    if (ids.length && ids.join() !== had.senses(n).map(to).join()) by[n.toLowerCase().trim()] = `“${OntoNL.clean(n)}” now finds ${ids.map(x => nameOf(x)).join(' and ')}`;
   }));
   return Object.keys(by).length ? firstTen(Object.values(by)) : '';
 }
@@ -2820,7 +2827,7 @@ document.addEventListener('submit', e => {
   });
   if (e.target.id === 'merge-form') return edit(() => {
     const r = OntoNL.merge(st, arg, e.target.other.value);
-    return r.refused ? {...r, at: '#merge-why', what: 'Not merged.'} : {say: `Merged ${r.merged} into ${byId[arg].name}.`};
+    return {...r, at: '#merge-why', what: 'Not merged.', say: `Merged ${r.merged} into ${byId[arg].name}.`};
   });
   if (e.target.id === 'graph-form') { const id = ctx.concept(e.target.gf.value); if (id) location.hash = 'graph=' + id; }
 });
