@@ -175,7 +175,7 @@ part(30, () => {
   ok(q.saved().pages.length === n && /^Browse Deleted Dandelian\. Undo/.test(q.now()) && !/Dandelian/.test(q.show("browse=")), "#30: a concept nothing points to is gone from Browse, which says so with Undo beside it: " + q.now().slice(0, 40));
   ok(/I do not know “dandelian” yet/.test(q.answer("Can a Jain eat dandelian?")) && !finds(q.saved(), "pissenlit") && /That concept is not in the ontology/.test(q.show("c=Dandelian")) && !/Dandelian/.test(q.show("graph")), "#30: no lookup finds it, by either name");
   const again = openPage(q.saved()).show("browse=");
-  ok(/1666 concepts/.test(again) && !/Dandelian/.test(again), "#30: it stays gone after a reload");
+  ok(again.includes(`${n} concepts`) && !/Dandelian/.test(again), "#30: it stays gone after a reload");
   q.show("write"); q.press("undo");
   ok(/Dandelian is a type of Root vegetable/.test(q.show("c=Dandelian")) && finds(q.saved(), "pissenlit") === "Dandelian", "#30: Undo brings it back, with its fact and names");
   // a published concept, in a copy saved by an earlier version, and newly accepted entries after it
