@@ -85,10 +85,14 @@ You need Node 18 or later. Step 3 runs eyeling on the published ontology and pri
 | is made from | derived from; followed only by rules that say "in any form" |
 | is obtained by | a way of obtaining food, such as milking or plant harvest; FSSAI rules on these |
 | grows, has | a property, inherited by subtypes |
-| is also called | another name, used to read labels |
+| is also called | another name, used to read labels; refused when another concept already has the name |
 | is a ... that ... (a definition) | a genus plus a differentia: "anantkay is a vegetable that grows underground" collects every match by itself |
 
+On a concept page you can take off a fact, a definition or another name again, and rename the concept: the old name stays as an other name, because an app may still send it. A concept nothing points to can be deleted, and two entries for the same thing can be merged, with the sources of both kept. The page says what changed and which answers moved, with Undo beside it. A merge that would turn a No into a Yes for any diet is refused.
+
 Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies root vegetables"), "Vegan is careful with Additive of unstated origin", "Jain diet allows ghee", with "except", "in any form" and "together with" (Strict Jain is careful with a pulse together with curd, the dwidal rule). Changing a rule shows how many published verdicts it moves. A rule with an amount ("avoids sugar above 10 g") or about something missing ("product without a unit") is refused, because the reasoner cannot check it. A diet typed as a question ("I do not eat peanuts because I am allergic") is not offered for use while it holds a word the ontology does not know, because the rule would cover nothing.
+
+A rule can have a verb of its own: "Jain does not wear leather", then "Can a Jain wear leather?" is No. Rules about wearing answer only questions about wearing, and a question with no such rule gets no answer, never Yes. To teach another verb, add it to `VERBS` in [onto-nl.js](onto-nl.js).
 
 ## Files
 
@@ -97,15 +101,17 @@ Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies
 | [index.html](index.html) | The studio: Ask, Write, Browse, Lenses and the knowledge graph. It embeds the three files below |
 | [onto-nl.js](onto-nl.js) | Reads statements and questions with fixed sentence patterns; anything else is reported, not guessed |
 | [onto-core.js](onto-core.js) | Turns pages and lenses into N3, and reads the reasoner's output back into verdicts with their steps |
-| [ontology-seed.json](ontology-seed.json) | The published ontology, version 2.6: 1,666 concepts and 5,454 facts, each pointing to a source entry. The 328 hand curated concepts and their 789 facts point to the seed entry, whose links were not checked fact by fact; the rest point to Open Food Facts, Wikidata, the EU additive specifications, the ingredient list of 23 December or our own placements, dated. It has 4 published lenses, 14 EU allergen lenses and 5 other diets (unpublished), with HermiT's 395 stored verdicts (every product, and every ingredient it flagged) |
+| [ontology-seed.json](ontology-seed.json) | The published ontology, version 2.7: 1,667 concepts and 5,464 facts, each pointing to a source entry. The 328 hand curated concepts and their 789 facts point to the seed entry, whose links were not checked fact by fact; the rest point to Open Food Facts, Wikidata, the EU additive specifications, the ingredient list of 23 December or our own placements, dated. It has 4 published lenses, 14 EU allergen lenses and 5 other diets (unpublished), with HermiT's 395 stored verdicts (every product, and every ingredient it flagged) |
 | [expand.mjs](expand.mjs), [imports/expand-2026-12-11.json](imports/expand-2026-12-11.json) | Builds the import of 11 December from the saved Open Food Facts and Wikidata entries (`node expand.mjs`; run again on its own output it gives the same seed, byte for byte). It stops if an imported entry would be Yes where Open Food Facts says maybe or no, or if a published verdict moves. Writes [imports/EXPAND.md](imports/EXPAND.md) |
 | [ingredient-list.mjs](ingredient-list.mjs), [imports/ingredient-list-2026-12-23.json](imports/ingredient-list-2026-12-23.json) | Adds the list of 663 packaged food ingredients: what each one is, its group, what it is made from, how it is obtained, its form, plant part and job in a food (`node ingredient-list.mjs`; a second run changes nothing). It writes nothing if a row is malformed or a published verdict moves. Writes [imports/INGREDIENT-LIST.md](imports/INGREDIENT-LIST.md) |
-| [fixtures](fixtures) | The seeds of versions 2.3, 2.4 and 2.5, so `npm test` can check what a visitor with an old saved copy gets |
+| [fixtures](fixtures) | The seeds of versions 2.3, 2.4, 2.5 and 2.6, so `npm test` can check what a visitor with an old saved copy gets |
 | [inline.mjs](inline.mjs) | Copies the three files above into index.html (`node inline.mjs`); `npm test` fails while they differ |
 | [labels.mjs](labels.mjs), [labels/label-set.json](labels/label-set.json) | Scores a label reader item by item on 12 labels (10 from ingredient-extraction, 2 from image-to-text); results in [results](results) |
 | [imports.mjs](imports.mjs), [imports/](imports) | Proposed imports from the INS and EU additive lists and the Open Food Facts taxonomies, kept apart until accepted; [imports/REVIEW.md](imports/REVIEW.md) lists each with its sources |
 | [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | Who the page is for, and the design system it follows |
 | [check_ontology.mjs](check_ontology.mjs) | The headless check behind `npm test` |
+| [check_answers.mjs](check_answers.mjs) | The answers of the page, one group of checks for each issue. `npm test` runs it too |
+| [check_editing.mjs](check_editing.mjs) | What a person can change on the page, and take back. `npm test` runs it too |
 | [verdict.mjs](verdict.mjs) | One name under one lens without the page: `node verdict.mjs "Soy free" "soy lecithin"` prints the verdict, the rule, the steps and the source links as one JSON line; a group such as "meat" gets the count of its members and the rules that decided; a name the ontology does not know is `caution`, never `suitable`. `node verdict.mjs --file 1 "Milk free" names.txt` prints the lens as a file, version 1: one row per line of `names.txt` (UTF-8). Each step says who wrote it (`by`) and a link where there is one, a rule also gives its reason (`why`), and what a list or a dish name states is marked as read from the name |
 | [page.mjs](page.mjs) | Runs the page's own script outside a browser, so the check can read its answers |
 | [multi_hop.mjs](multi_hop.mjs) | Counts the facts in each verdict's shortest chain (`npm run multi-hop`) |

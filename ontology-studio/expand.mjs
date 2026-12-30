@@ -25,7 +25,7 @@ const SOURCES = {
     url: "https://query.wikidata.org/", license: "CC0 1.0",
     note: "Wikidata lists what a dish can be made from, often several variants (biryani lists chicken, fish, egg and meat), so these are kept as may contain, never contains. Product types (candy, bread, ice cream and others) are Wikidata items too, and a dish whose Wikidata class is one of them is a type of it." },
   [S.map]: { kind: "written", by: "TalkingDB, the placement table in expand.mjs", date: DATE,
-    note: "Puts each imported entry in an existing group and a way of obtaining food, from its Open Food Facts parents. A plant entry whose Jain status the source does not settle goes to Plant food not reviewed for Jain rules. It also names the product type of seven example products whose name states it (fruit gummies are candy), and adds the check first rules for what Open Food Facts marks maybe or no." },
+    note: "Puts each imported entry in an existing group and a way of obtaining food, from its Open Food Facts parents. A plant entry whose Jain status the source does not settle goes to Plant food not reviewed for Jain rules. It also names the product type of seven example products whose name states it (fruit gummies are candy), and adds the check first rules for what Open Food Facts marks maybe or no. On 29 December 2026 it put rapeseed under Seed, where Open Food Facts files it under root vegetables (https://en.wikipedia.org/wiki/Rapeseed)." },
   [S.name]: { kind: "derived", by: "The studio's name reader, on the English name of the entry or dish", date: DATE,
     note: "A name states a part: chicken curry names chicken, almond oil names almond. Names with veg, mock, eggless, free or flavour are not read." }
 };
@@ -66,6 +66,8 @@ const B = (t, o, more) => { const x = Object.assign({ t, o: o ? [o] : [] }, more
 const UNSTATED = B(["UnstatedSource"]);
 const BRANCH = {
   "en:root-vegetable": B(["RootVegetableWikipedia"], "PlantHarvest", { g: ["Underground"] }),
+  // filed under root vegetables too, but the plant is grown for its seed: https://en.wikipedia.org/wiki/Rapeseed (benchmarks#37)
+  "en:rapeseed": B(["Seed"], "PlantHarvest"),
   "en:onion-family-vegetable": B(["AlliumBulb"], "PlantHarvest"),
   "en:mushroom": B(["Fungus"], "FungusCulture"), "en:yeast": B(["Fungus"], "FungusCulture"),
   "en:leaf-vegetable": B(["LeafyVegetable"], "PlantHarvest", { g: ["AboveGround"] }),
@@ -155,7 +157,7 @@ const NOT_DISHES = { Q426850: "a chili pepper, not a dish", Q1987316: "a flour, 
 
 const SKIP_WORDS = /\b(?:organic|bio|from|category|free[- ]range|barn|caged|in variable proportion)\b/i;
 
-function build(seed, snap) {
+export function build(seed, snap) {
   const st = JSON.parse(JSON.stringify(seed));
   // take out what an earlier run added
   st.pages = st.pages.filter((p) => !MINE.has(p.from));

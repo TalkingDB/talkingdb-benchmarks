@@ -31,7 +31,7 @@ Every answer shows the reasoner's steps and the source of every fact. The answer
 - Lenses: Vegetarian (FSSAI), Jain, Strict Jain, Vegan, 14 EU allergen lenses (Regulation 1169/2011 Annex II), lens composition ("a Jain and nut free person"), and a person's own lens written as one sentence ("I do not eat onion or garlic"), read back before use.
 - Every fact carries its source; the N3 download carries the provenance.
 - Must not change: the reasoner, the verdicts, the element ids that scripts and checks use, the single file output.
-- Ingredients only: never products by brand, barcodes or brand names.
+- Ingredients only: never products by brand, barcodes or brand names. A copy a developer writes in may also hold things nobody eats, for a verb such as wear (benchmarks#47); the published ontology does not.
 - Must not invent any rule, source, verdict or number.
 
 ## Brand Commitments

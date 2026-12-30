@@ -248,6 +248,7 @@ Few and plain: one filled kind for committing, one text kind for everything else
 
 ### Inputs / Fields
 - **Question line:** no box, just a 2px ink underline, typed in Space Grotesk 500 at size 2. It grows with its content up to 16rem, then scrolls. On focus the underline turns blue. The Ask button sits beside it, aligned to its foot.
+- **One line edits:** on a concept page, a field with its text button beside it, as in the graph bar; the button wraps under the field on a phone. They sit in a disclosure at the end of the page.
 - **Fields:** white, 1px muted slate border, 4px corner, at least 2.75rem tall. Labels sit above in Plex Sans 600. The statements field in Write is at least 19rem tall.
 - **Checkboxes:** 1.125rem, tinted blue, inside a 2.75rem tall label row.
 - **Error:** a line in ink, its first word in Plex Sans 600; fields themselves do not change colour.
@@ -271,7 +272,7 @@ A ruled table with no outer box: the lens name as a link, the verdict as a colou
 When an answer is Check first, a note under a 2px amber top rule, headed in size 3 Space Grotesk, lists what is missing and the sentence that would settle it, one ruled row per fact.
 
 ### Read Back List
-In Write, each typed line is shown as it was read: a muted number in tabular figures, a Plex Sans 600 tag (New in ink, Already known in muted, Not understood in ink), the sentence as read, and any new names in muted text. Rows are separated by hairlines.
+In Write, each typed line is shown as it was read: a muted number in tabular figures, a Plex Sans 600 tag (New in ink, Already known in muted, Refused and Not understood in ink), the sentence as read, and any new names in muted text. Rows are separated by hairlines.
 
 ### Ruled Lists and Ingredient Tree
 Lists of suggestions, rules and facts are unmarked rows with hairlines above and below. The ingredient tree is the one bulleted list: nested names with percentages and E numbers in plain text, and "(not in the ontology)" in muted text for names the page does not know.
