@@ -687,13 +687,14 @@ var OntoNL = (function () {
   }
 
   // In a lens phrase a food means its kind when the ontology has one by the same name: "egg" is Egg (kind), so egg
-  // in any form is allowed, not only the one ingredient called Egg.
+  // in any form is allowed, not only the one ingredient called Egg. Every name counts, so it stays so when one is renamed.
   function kindOf(id, byId) {
-    var p = byId[id], k = null;
+    var p = byId[id], k = null, names = function (x) { return [x.name].concat(x.alt || []); };
     if (!p) return id;
+    var own = names(p).map(key);
     p.facts.forEach(function (f) {
       var c = byId[f[1]];
-      if (f[0] === "typeOf" && c && /\(kind\)\s*$/i.test(c.name) && key(c.name.replace(/\s*\(kind\)\s*$/i, "")) === key(p.name)) k = c.id;
+      if (f[0] === "typeOf" && c && names(c).some(function (n) { return /\(kind\)\s*$/i.test(n) && own.indexOf(key(n.replace(/\s*\(kind\)\s*$/i, ""))) >= 0; })) k = c.id;
     });
     return k || id;
   }
@@ -977,11 +978,14 @@ var OntoNL = (function () {
       // are peanuts too, and who avoids lactose avoids what the milk lens avoids.
       free: function (n) {
         var k = this.kinds(n), w = key(n), out = [];
-        if (!lensNames[w + " free"] && k.length === 1) w = key(pById[k[0]].name.replace(/\s*\([^)]*\)/g, ""));   // "doodh" is milk
-        var one = w.replace(/s$/, "");
-        [w, one].concat(one === "nut" ? ["peanut"] : one === "lactose" ? ["milk"] : []).forEach(function (x) {
-          var id = lensNames[x + " free"];
-          if (allergen(id)) lById[id].rules.forEach(function (r) { if (!out.some(function (y) { return y.target === r.target && y.effect === r.effect; })) out.push(r); });
+        // "doodh" is milk, and what is now called milk sugar is still lactose
+        var ws = lensNames[w + " free"] || k.length !== 1 ? [w] : [pById[k[0]].name.replace(/\s*\([^)]*\)/g, "")].concat(pById[k[0]].alt || []).map(function (x) { return key(x.replace(/\s*\(kind\)\s*$/i, "")); });
+        ws.forEach(function (w) {
+          var one = w.replace(/s$/, "");
+          [w, one].concat(one === "nut" ? ["peanut"] : one === "lactose" ? ["milk"] : []).forEach(function (x) {
+            var id = lensNames[x + " free"];
+            if (allergen(id)) lById[id].rules.forEach(function (r) { if (!out.some(function (y) { return y.target === r.target && y.effect === r.effect; })) out.push(r); });
+          });
         });
         return out;
       },
@@ -2572,7 +2576,7 @@ function edit(make) {
   if (r.refused) { st = old; index(); return refused(r); }
   index();
   const now = runReasoner(), told = [r.more, movedText(movedAnswers(was, now)), foundText(old, had)].filter(Boolean);
-  undo.push(before); if (undo.length > 10) undo.shift();
+  snap(before);
   logLine(r.say);
   changed(`${esc(r.say)} <button class="quiet" data-action="undo">Undo</button>${told.map(t => `<p>${esc(t)}</p>`).join('')}`, now);
 }
