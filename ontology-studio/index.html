@@ -1256,6 +1256,8 @@ var OntoNL = (function () {
     });
     return out;
   }
+  // The classes the studio's own rules look for by their id: onto-core.js for the first three, the reader of plant milks for the rest.
+  function builtIn(id) { return ["Product", "Ingredient", "UnstatedSource"].concat(MILKED, FLAVOURS).indexOf(id) >= 0; }
   function drop(st, id) {
     st.pages = st.pages.filter(function (p) { return p.id !== id; });
     gone(st, ["page", id]);
@@ -1791,7 +1793,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, unname: unname, rename: rename, pointsTo: pointsTo, drop: drop, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
+           makeContext: makeContext, apply: apply, unname: unname, rename: rename, pointsTo: pointsTo, builtIn: builtIn, drop: drop, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;
@@ -2689,6 +2691,7 @@ document.addEventListener('click', e => {
   if (a === 'unfact') return edit(() => { const p = byId[arg], [f] = p.facts.splice(+c.dataset.index, 1); return {say: `Removed: ${p.name} ${REL[f[0]]} ${nameOf(f[1])}.`}; });
   if (a === 'drop') {
     const p = byId[arg], by = OntoNL.pointsTo(st, p.id);
+    if (!by.length && OntoNL.builtIn(p.id)) return refused({at: '#delete-why', what: 'Not deleted.', refused: `The studio's own rules use ${p.name}`});
     if (by.length) {
       $('#delete-why').innerHTML = `<p><strong>Not deleted.</strong> ${by.length} ${by.length === 1 ? 'thing points' : 'things point'} to ${esc(p.name)}:</p><ul class="plain">${by.slice(0, 30).map(x => `<li>${x.lens ? `<a href="#lenses">${esc(lensOf(x.lens).name)}</a>: a rule, an allowance or a ruling on it` : x.def ? `${link(x.page)} is ${defText(x.page)}` : `${link(x.page)} ${esc(REL[x.fact[0]])} ${esc(p.name)}`}</li>`).join('')}</ul>${by.length > 30 ? `<p>and ${by.length - 30} more</p>` : ''}`;
       return;

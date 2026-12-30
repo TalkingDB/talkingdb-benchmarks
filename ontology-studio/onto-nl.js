@@ -652,6 +652,8 @@ var OntoNL = (function () {
     });
     return out;
   }
+  // The classes the studio's own rules look for by their id: onto-core.js for the first three, the reader of plant milks for the rest.
+  function builtIn(id) { return ["Product", "Ingredient", "UnstatedSource"].concat(MILKED, FLAVOURS).indexOf(id) >= 0; }
   function drop(st, id) {
     st.pages = st.pages.filter(function (p) { return p.id !== id; });
     gone(st, ["page", id]);
@@ -1187,7 +1189,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, unname: unname, rename: rename, pointsTo: pointsTo, drop: drop, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
+           makeContext: makeContext, apply: apply, unname: unname, rename: rename, pointsTo: pointsTo, builtIn: builtIn, drop: drop, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;
