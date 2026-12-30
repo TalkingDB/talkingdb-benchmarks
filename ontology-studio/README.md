@@ -85,8 +85,10 @@ You need Node 18 or later. Step 3 runs eyeling on the published ontology and pri
 | is made from | derived from; followed only by rules that say "in any form" |
 | is obtained by | a way of obtaining food, such as milking or plant harvest; FSSAI rules on these |
 | grows, has | a property, inherited by subtypes |
-| is also called | another name, used to read labels |
+| is also called | another name, used to read labels; refused when another concept already has the name |
 | is a ... that ... (a definition) | a genus plus a differentia: "anantkay is a vegetable that grows underground" collects every match by itself |
+
+On a concept page you can take off a fact, a definition or another name again, and rename the concept: the old name stays as an other name, because an app may still send it. A concept nothing points to can be deleted, and two entries for the same thing can be merged, with the sources of both kept. The page says what changed and which answers moved, with Undo beside it. A merge that would turn a No into a Yes for any diet is refused.
 
 Lens rules read the same way: "Jain does not eat Anantkay" (or "Jain diet denies root vegetables"), "Vegan is careful with Additive of unstated origin", "Jain diet allows ghee", with "except", "in any form" and "together with" (Strict Jain is careful with a pulse together with curd, the dwidal rule). Changing a rule shows how many published verdicts it moves. A rule with an amount ("avoids sugar above 10 g") or about something missing ("product without a unit") is refused, because the reasoner cannot check it. A diet typed as a question ("I do not eat peanuts because I am allergic") is not offered for use while it holds a word the ontology does not know, because the rule would cover nothing.
 
@@ -109,6 +111,7 @@ A rule can have a verb of its own: "Jain does not wear leather", then "Can a Jai
 | [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | Who the page is for, and the design system it follows |
 | [check_ontology.mjs](check_ontology.mjs) | The headless check behind `npm test` |
 | [check_answers.mjs](check_answers.mjs) | The answers of the page, one group of checks for each issue. `npm test` runs it too |
+| [check_editing.mjs](check_editing.mjs) | What a person can change on the page, and take back. `npm test` runs it too |
 | [verdict.mjs](verdict.mjs) | One name under one lens without the page: `node verdict.mjs "Soy free" "soy lecithin"` prints the verdict, the rule, the steps and the source links as one JSON line; a group such as "meat" gets the count of its members and the rules that decided; a name the ontology does not know is `caution`, never `suitable`. `node verdict.mjs --file 1 "Milk free" names.txt` prints the lens as a file, version 1: one row per line of `names.txt` (UTF-8). Each step says who wrote it (`by`) and a link where there is one, a rule also gives its reason (`why`), and what a list or a dish name states is marked as read from the name |
 | [page.mjs](page.mjs) | Runs the page's own script outside a browser, so the check can read its answers |
 | [multi_hop.mjs](multi_hop.mjs) | Counts the facts in each verdict's shortest chain (`npm run multi-hop`) |

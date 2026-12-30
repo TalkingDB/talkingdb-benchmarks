@@ -145,7 +145,9 @@ var OntoCore = (function () {
       if (iris(p.src).length) out.push(id(p.id) + " prov:wasDerivedFrom " + iris(p.src).join(", ") + ".");
       p.facts.forEach(function (f) {
         var k = f[2] || st.defaultSource;
-        if (k && srcs[k] && SAFE.test(k)) out.push("{ " + id(p.id) + " :" + f[0] + " " + id(f[1]) + " } prov:wasDerivedFrom :src_" + k + ".");
+        [k].concat((f[4] || []).map(function (x) { return x[0]; })).forEach(function (k) { // f[4]: the sources of the same fact on a concept merged into this one
+          if (k && srcs[k] && SAFE.test(k)) out.push("{ " + id(p.id) + " :" + f[0] + " " + id(f[1]) + " } prov:wasDerivedFrom :src_" + k + ".");
+        });
       });
     });
     st.lenses.forEach(function (L) { if (iris(L.sources).length) out.push(id(L.id) + " prov:wasDerivedFrom " + iris(L.sources).join(", ") + "."); });

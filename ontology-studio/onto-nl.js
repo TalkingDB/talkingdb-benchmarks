@@ -86,13 +86,14 @@ var OntoNL = (function () {
   }
 
   // In a lens phrase a food means its kind when the ontology has one by the same name: "egg" is Egg (kind), so egg
-  // in any form is allowed, not only the one ingredient called Egg.
+  // in any form is allowed, not only the one ingredient called Egg. Every name counts, so it stays so when one is renamed.
   function kindOf(id, byId) {
-    var p = byId[id], k = null;
+    var p = byId[id], k = null, names = function (x) { return [x.name].concat(x.alt || []); };
     if (!p) return id;
+    var own = names(p).map(key);
     p.facts.forEach(function (f) {
       var c = byId[f[1]];
-      if (f[0] === "typeOf" && c && /\(kind\)\s*$/i.test(c.name) && key(c.name.replace(/\s*\(kind\)\s*$/i, "")) === key(p.name)) k = c.id;
+      if (f[0] === "typeOf" && c && names(c).some(function (n) { return /\(kind\)\s*$/i.test(n) && own.indexOf(key(n.replace(/\s*\(kind\)\s*$/i, ""))) >= 0; })) k = c.id;
     });
     return k || id;
   }
@@ -382,11 +383,14 @@ var OntoNL = (function () {
       // are peanuts too, and who avoids lactose avoids what the milk lens avoids.
       free: function (n) {
         var k = this.kinds(n), w = key(n), out = [];
-        if (!lensNames[w + " free"] && k.length === 1) w = key(pById[k[0]].name.replace(/\s*\([^)]*\)/g, ""));   // "doodh" is milk
-        var one = w.replace(/s$/, "");
-        [w, one].concat(one === "nut" ? ["peanut"] : one === "lactose" ? ["milk"] : []).forEach(function (x) {
-          var id = lensNames[x + " free"];
-          if (allergen(id)) lById[id].rules.forEach(function (r) { if (!out.some(function (y) { return y.target === r.target && y.effect === r.effect; })) out.push(r); });
+        // "doodh" is milk, and what is now called milk sugar is still lactose
+        var ws = lensNames[w + " free"] || k.length !== 1 ? [w] : [pById[k[0]].name.replace(/\s*\([^)]*\)/g, "")].concat(pById[k[0]].alt || []).map(function (x) { return key(x.replace(/\s*\(kind\)\s*$/i, "")); });
+        ws.forEach(function (w) {
+          var one = w.replace(/s$/, "");
+          [w, one].concat(one === "nut" ? ["peanut"] : one === "lactose" ? ["milk"] : []).forEach(function (x) {
+            var id = lensNames[x + " free"];
+            if (allergen(id)) lById[id].rules.forEach(function (r) { if (!out.some(function (y) { return y.target === r.target && y.effect === r.effect; })) out.push(r); });
+          });
         });
         return out;
       },
@@ -429,10 +433,18 @@ var OntoNL = (function () {
     return "";
   }
 
+  // the id of a source in st.sources, which is stored the first time
+  function cite(st, source) {
+    var sid = "studio" + String(source.date || "").replace(/\D/g, "") + String(source.by || "").replace(/[^A-Za-z]/g, "").slice(0, 12);
+    st.sources = st.sources || {};
+    if (!st.sources[sid]) st.sources[sid] = source;
+    return sid;
+  }
+
   // Apply one understood statement to st (pages and lenses). Returns {changes: [...], created: [...]} in plain words.
   // source: who wrote it, {kind, by, date}; it is stored once in st.sources and each new fact points to it.
   function apply(s, st, source) {
-    var ctx = makeContext(st), taken = {}, out = { changes: [], created: [], ambiguous: [], shared: [], about: [] };
+    var ctx = makeContext(st), taken = {}, out = { changes: [], created: [], ambiguous: [], about: [] };
     var was = JSON.stringify(st.lenses);
     if (s.kind === "rule" || s.kind === "lensdef") out.refused = cannotCheck((s.effect === "allow" ? [] : s.targets || []).concat(s.avoid || []), ctx, true) ||
       cannotCheck([].concat(s.effect === "allow" ? s.targets : [], s.except || [], s.allow || [], (s.within || []).map(function (x) { return x.allow; }), (s.within || []).map(function (x) { return x.within; })), ctx);
@@ -443,13 +455,18 @@ var OntoNL = (function () {
       if (s.kind === "rule" && s.effect === "allow" && (s.except || []).length) out.refused = "I cannot save an exception to what a lens allows yet: “" + clean(may.join(", ")) + " except " + s.except.join(", ") + "”. Allow each thing by its name";
       else if (odd) out.refused = "I cannot check “" + clean(odd) + "” yet, and allowing only the rest could allow more than you mean. Write one thing in each sentence";
     }
+    // a name points at one concept: when another one answers to it, nothing of the sentence is kept
+    var called = s.kind === "alias" ? ctx.senses(s.subject) : [];
+    if (s.kind === "alias" && called.length < 2) out.refused = s.targets.map(function (t) {
+      if (!called.length && key(t) === key(s.subject)) return "\u201c" + clean(t) + "\u201d is the name itself";
+      var others = ctx.senses(t).filter(function (x) { return x !== called[0]; });
+      return others.length ? "\u201c" + clean(t) + "\u201d is already a name of " + others.map(ctx.name).join(" and ") : "";
+    }).filter(Boolean).join("; ");
     if (out.refused) return out;
     var sid = null;
     if (source) {
       if (typeof source === "string") source = { kind: "written", by: source };
-      st.sources = st.sources || {};
-      sid = "studio" + String(source.date || "").replace(/\D/g, "") + String(source.by || "").replace(/[^A-Za-z]/g, "").slice(0, 12);
-      if (!st.sources[sid]) st.sources[sid] = source;
+      sid = cite(st, source);
     }
     st.pages.forEach(function (p) { taken[p.id] = 1; });
     st.lenses.forEach(function (L) { taken[L.id] = 1; });
@@ -482,6 +499,7 @@ var OntoNL = (function () {
       var nm = clean(name); nm = nm.charAt(0).toUpperCase() + nm.slice(1);
       id = idFor(nm, taken); taken[id] = 1;
       var p = { id: id, name: nm, kind: "page", alt: [], text: "", facts: [], src: [], history: [] };
+      if (sid) p.nameSrc = sid;
       st.pages.push(p); byId[id] = p; ctx = makeContext(st); out.created.push(nm);
       return id;
     }
@@ -525,10 +543,9 @@ var OntoNL = (function () {
     else if (s.kind === "alias") {
       var aid = page(s.subject);
       if (aid) s.targets.forEach(function (t) {
-        if ((byId[aid].alt || []).indexOf(t) >= 0) return;
-        var others = ctx.senses(t).filter(function (x) { return x !== aid; });
-        if (others.length) out.shared.push({ word: clean(t), ids: others.concat([aid]) });
+        if ([byId[aid].name].concat(byId[aid].alt).some(function (n) { return key(n) === key(t); })) return;
         byId[aid].alt.push(t); out.changes.push([aid, "alias", t]);
+        if (sid) (byId[aid].altSrc = byId[aid].altSrc || {})[t] = sid;
       });
     }
     else if (s.kind === "define") {
@@ -597,6 +614,158 @@ var OntoNL = (function () {
     // taking back what a lens allowed, or an allergy, writes no rule and is still a change to keep
     if (!out.changes.length && JSON.stringify(st.lenses) !== was) out.changes.push([s.lens || "Mine", "changed", ""]);
     return out;
+  }
+
+  // ---------- changes made on a concept page ----------
+  // What a visitor takes out is kept in st.gone, in order, so that a newer seed can be read without it (redo).
+  function gone(st, what) { (st.gone = st.gone || []).push(what); }
+  function unname(st, id, name) {
+    st.pages.forEach(function (p) {
+      if (p.id !== id) return;
+      p.alt = p.alt.filter(function (a) { if (key(a) !== key(name)) return true; if (p.altSrc) delete p.altSrc[a]; return false; });
+    });
+    gone(st, ["name", id, name]);
+  }
+  function pageOf(st, id) { return st.pages.filter(function (p) { return p.id === id; })[0]; }
+  // where the main name of a concept came from: who wrote or renamed it, the import that brought it, or the ontology itself
+  function nameSource(st, p) { return p.nameSrc || p.from || (p.kind === "page" ? "" : st.defaultSource); }
+  // a name p goes on being found by, with its source; also without its bracket, unless that finds another concept
+  function keepName(st, p, name, src) {
+    [name, clean(name.replace(/\s*\([^)]*\)\s*/g, " "))].forEach(function (n, i) {
+      if (!key(n) || [p.name].concat(p.alt).some(function (a) { return key(a) === key(n); })) return;
+      if (i && makeContext(st).senses(n).some(function (x) { return x !== p.id; })) return;
+      p.alt.push(n);
+      if (src) (p.altSrc = p.altSrc || {})[n] = src;
+    });
+  }
+  // The new name goes on the same concept, so its facts, other names and sources stay. The old name stays as an other name:
+  // an app may still send it. Returns { refused } when nothing was changed.
+  function rename(st, id, name, source) {
+    var p = pageOf(st, id), nm = clean(name), was = p.name, src = nameSource(st, p), ctx = makeContext(st);
+    nm = nm.charAt(0).toUpperCase() + nm.slice(1);
+    if (!key(nm)) return { refused: "Write the new name first" };
+    if (nm === was) return { refused: "That is its name now" };
+    var others = ctx.senses(nm).filter(function (x) { return x !== id; });
+    if (others.length) return { refused: "\u201c" + nm + "\u201d is already a name of " + others.map(ctx.name).join(" and "), ids: others };
+    var own = p.alt.filter(function (a) { return key(a) === key(nm); })[0];
+    p.nameSrc = own ? (p.altSrc || {})[own] || st.defaultSource : cite(st, source);
+    if (own) unname(st, id, own); // also taken out of a newer seed, so it does not come back beside the new name
+    p.name = nm;
+    keepName(st, p, was, src);
+    return {};
+  }
+  // Everything that names a concept: a fact or a definition of another one, or a lens with a rule, an allowance or a ruling on it
+  function pointsTo(st, id) {
+    var out = [];
+    st.pages.forEach(function (p) {
+      if (p.id === id) return;
+      p.facts.forEach(function (f) { if (f[1] === id) out.push({ page: p.id, fact: f }); });
+      if (p.def && (p.def.genus === id || p.def.value === id)) out.push({ page: p.id, def: true });
+    });
+    st.lenses.forEach(function (L) {
+      var ids = (L.allows || []).concat(L.base ? [] : Object.keys(L.rulings || {}));
+      L.rules.forEach(function (r) { if (!r.fromBase) ids = ids.concat(r.target, r.except || [], r.with || [], r.within || []); });
+      (L.exceptions || []).forEach(function (e) { ids.push(e.allow, e.within); });
+      if (ids.indexOf(id) >= 0) out.push({ lens: L.id });
+    });
+    return out;
+  }
+  // The classes the studio's own rules look for by their id: onto-core.js for the first three, the reader of plant milks for the rest.
+  function builtIn(id) { return ["Product", "Ingredient", "UnstatedSource"].concat(MILKED, FLAVOURS).indexOf(id) >= 0; }
+  function drop(st, id) {
+    st.pages = st.pages.filter(function (p) { return p.id !== id; });
+    gone(st, ["page", id]);
+  }
+  // Two entries for one thing become one, a. It keeps the facts and the names of both, each with its source; what pointed at b
+  // points at a. A fact both had keeps the second source in f[4], a name both had keeps both in a list.
+  function join(st, a, b) {
+    var B = pageOf(st, b), A = pageOf(st, a), D = st.defaultSource;
+    var to = function (x) { return x === b ? a : x; }, once = function (xs) { return xs.filter(function (x, i) { return x && xs.indexOf(x) === i; }); };
+    var turn = function (o, k) { if (o && o[k]) o[k] = Array.isArray(o[k]) ? once(o[k].map(to)) : to(o[k]); };
+    var both = function (x, y) { var all = once([].concat(x || D, y || D)); return all.length > 1 ? all : all[0]; };
+    var put = function (p, f) {
+      var g = p.facts.filter(function (x) { return x[0] === f[0] && x[1] === f[1]; })[0];
+      if (!g) { p.facts.push(f); return; }
+      if (!g[2]) g[2] = D;
+      [[f[2] || D, f[3]]].concat(f[4] || []).forEach(function (s) {
+        if (s[0] === g[2] || (g[4] || []).some(function (x) { return x[0] === s[0]; })) return;
+        g[3] = g[3] || null; g[4] = (g[4] || []).concat([s]);
+      });
+    };
+    gone(st, ["merge", a, b]);
+    if (!B) return;
+    if (!A) st.pages.push(A = { id: a, name: B.name, kind: "page", alt: [], text: "", facts: [], src: [], history: [] }); // redo: a concept the visitor made
+    // one without a source of its own came with its page: say which source that is, before the links of both pages are put together
+    [A, B].forEach(function (p) {
+      p.facts.forEach(function (f) { if (!f[2]) f[2] = D; });
+      p.alt.forEach(function (n) { p.altSrc = p.altSrc || {}; if (!p.altSrc[n]) p.altSrc[n] = D; });
+      if (p.def && !p.def.src) p.def.src = D;
+    });
+    var names = [[B.name, nameSource(st, B)]].concat(B.alt.map(function (n) { return [n, B.altSrc[n]]; }));
+    A.src = once((A.src || []).concat(B.src || []));
+    A.facts = A.facts.concat(B.facts);
+    if (B.senses) A.senses = (A.senses || []).concat(B.senses);
+    if (B.kind === "class") A.kind = "class";
+    ["def", "text", "wikidata", "ref", "dish", "settle"].forEach(function (k) { if (!A[k] && B[k]) A[k] = B[k]; });
+    st.pages = st.pages.filter(function (p) { return p !== B; });
+    st.pages.forEach(function (p) {
+      turn(p.def, "genus"); turn(p.def, "value");
+      if (p !== A && !p.facts.some(function (f) { return f[1] === b; })) return;
+      var facts = p.facts; p.facts = [];
+      facts.forEach(function (f) { f[1] = to(f[1]); if (f[1] !== p.id) put(p, f); });
+    });
+    st.lenses.forEach(function (L) {
+      L.rules.concat(L.exceptions || []).forEach(function (r) { ["target", "except", "with", "within", "allow"].forEach(function (k) { turn(r, k); }); });
+      turn(L, "allows");
+      [L.rulings, L.why].forEach(function (m) { if (m && m[b] !== undefined) { m[a] = m[b]; delete m[b]; } });
+    });
+    names.forEach(function (n) {
+      var same = [A.name].concat(A.alt).filter(function (x) { return key(x) === key(n[0]); })[0];
+      if (!same) keepName(st, A, n[0], n[1]);
+      else if (same === A.name) A.nameSrc = both(nameSource(st, A), n[1]);
+      else A.altSrc[same] = both(A.altSrc[same], n[1]);
+    });
+  }
+  // How a lens names a concept, with the lens it is based on: "avoid" for a rule on it, "except" for an exception to one
+  function rolesIn(st, L, id, seen) {
+    if (!L || seen[L.id]) return [];
+    seen[L.id] = 1;
+    var out = [], has = function (v) { return [].concat(v || []).indexOf(id) >= 0; };
+    L.rules.forEach(function (r) {
+      if (r.target === id) out.push(r.with ? "with" : r.effect + !!r.anyForm);
+      ["except", "with", "within"].forEach(function (k) { if (has(r[k])) out.push(k); });
+    });
+    (L.exceptions || []).forEach(function (e) { if (e.allow === id || e.within === id) out.push("allow"); });
+    if (has(L.allows)) out.push("allow");
+    if ((L.rulings || {})[id]) out.push("ruling");
+    return out.concat(rolesIn(st, st.lenses.filter(function (x) { return x.id === L.base; })[0], id, seen));
+  }
+  // The concept called name goes into the concept id. Returns { refused } when nothing was changed.
+  function merge(st, id, name) {
+    var ctx = makeContext(st), exact = st.pages.filter(function (p) { return key(p.name) === key(name); });
+    var ids = exact.length === 1 ? [exact[0].id] : ctx.senses(name), A = pageOf(st, id), B = pageOf(st, ids[0]);
+    if (!key(name)) return { refused: "Write the name of the other concept first" };
+    if (!ids.length) return { refused: "I do not know \u201c" + clean(name) + "\u201d" };
+    if (ids.length > 1) return { refused: "\u201c" + clean(name) + "\u201d is a name of " + ids.map(ctx.name).join(" and ") + ", so write the main name of the one you mean", ids: ids };
+    if (A === B) return { refused: "\u201c" + clean(name) + "\u201d is a name of " + A.name + " already" };
+    if (builtIn(B.id)) return { refused: "The studio's own rules use " + B.name + ", so open it and merge " + A.name + " into it", ids: [B.id] };
+    var sort = function (p) { return p.kind === "process" || p.kind === "value" ? p.kind : "thing"; };
+    if (sort(A) !== sort(B)) return { refused: A.name + " and " + B.name + " are not the same sort of entry: " + [A, B].map(function (p) { return p.name + " is " + { process: "a way to obtain something", value: "a property", thing: "a thing" }[sort(p)]; }).join(", "), ids: [B.id] };
+    var uses = function (p, q) { return p.def && (p.def.genus === q.id || p.def.value === q.id); };
+    if ((A.def && B.def) || uses(A, B) || uses(B, A)) return { refused: (A.def && B.def ? "Both have a definition" : "The definition of " + (uses(A, B) ? A : B).name + " names the other") + ", so remove a definition first", ids: [B.id] };
+    // one a lens avoids and one it allows would turn a No into a Yes, or the other way, without a word
+    var split = st.lenses.filter(function (L) {
+      var x = rolesIn(st, L, A.id, {}), y = rolesIn(st, L, B.id, {}), all = x.concat(y);
+      return x.length && y.length && (all.some(function (r) { return r !== all[0]; }) || !/^(avoid|caution)/.test(all[0]));
+    });
+    if (split.length) return { refused: split.map(function (L) { return L.name; }).join(", ") + (split.length > 1 ? " have" : " has") + " different rules for " + A.name + " and " + B.name + ", so change those rules first", ids: [B.id] };
+    var was = B.name;
+    join(st, A.id, B.id);
+    return { merged: was, into: { from: B.id, to: A.id } };
+  }
+  function redo(st, list) {
+    list.forEach(function (g) { if (g[0] === "name") unname(st, g[1], g[2]); else if (g[0] === "merge") join(st, g[1], g[2]); else drop(st, g[1]); });
+    return st;
   }
 
   // A diet saved by an older studio kept each word you wrote as one food. Read it again, so it covers what the word covers
@@ -1154,7 +1323,7 @@ var OntoNL = (function () {
   }
 
   return { clean: clean, key: key, splitList: splitList, parseStatement: parseStatement, parseQuestion: parseQuestion, describe: describe,
-           makeContext: makeContext, apply: apply, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
+           makeContext: makeContext, apply: apply, unname: unname, rename: rename, pointsTo: pointsTo, builtIn: builtIn, drop: drop, merge: merge, redo: redo, mend: mend, resolveThing: resolveThing, idFor: idFor, namedParts: namedParts, dishPages: dishPages,
            readLabel: readLabel, lensPhrase: lensPhrase, lensFromPhrase: lensFromPhrase, labelNames: labelNames, labelPages: labelPages, roleOf: roleOf };
 })();
 if (typeof module !== "undefined") module.exports = OntoNL;

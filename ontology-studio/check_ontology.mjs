@@ -332,7 +332,8 @@ const sensesOf = (c, w) => (typeof c.senses === "function" ? c.senses(w) : []);
 ok(sctx.concept("sugars") === null && sensesOf(sctx, "sugars").sort().join() === "Sugar,SugarSweetener", "\"sugars\" fits Sugar and Sugar (added sugar) equally, so it is not resolved by page order");
 ok(sctx.concept("aloo") === "Potato" && sensesOf(sctx, "aloo").join() === "Potato", "\"aloo\" has one sense: Potato");
 st = clone();
-const sq = write(st, ["Pumpkin is a type of vegetable.", "Pumpkin is also called squash.", "Orange squash is a type of drink.", "Orange squash is also called squash."]);
+const sq = write(st, ["Pumpkin is a type of vegetable.", "Pumpkin is also called squash.", "Orange squash is a type of drink."]);
+pageOf(st, "OrangeSquash").alt.push("squash"); // a saved copy can hold such a pair; Write refuses it since benchmarks#25
 const th = NL.resolveThing("squash", st);
 ok(Array.isArray(th.ambiguous) && th.ambiguous.sort().join() === "OrangeSquash,Pumpkin", "\"squash\" after two pages claim it: the question asks which one, never picks");
 const before2 = st.pages.length, wr = NL.apply(NL.parseStatement("Squash contains sugar.", NL.makeContext(st)), st);
