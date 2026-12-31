@@ -182,7 +182,7 @@ def column_names():
 <table>{cells(h1[1:5], r1[1:5])}</table>
 <p>Date and recommendation number share one cell, and so do status and concern, in all {below[1]} rows on page 1.</p>
 <p class="big" style="margin-top:12pt">So all {below[1] + below[2] + below[3] + below[4]} rows that survive carry wrong or merged column names.</p>
-<p class="note">The TalkingDB page break fix gives pages 2 to 4 the eight printed column names back. Page 1's merged columns remain; we list that as a limit.</p>"""
+<p class="note">The TalkingDB page break fix keeps the lost row as data, so pages 2 to 4 line up with the eight printed column names again. The names are typed in. Page 1's merged columns remain; we list that as a limit.</p>"""
     render(html, "wrong-column-names", 640)
     for f in OUT.glob("_*.png"):
         f.unlink()
@@ -228,7 +228,7 @@ def how_it_works():
         ("With the TalkingDB fix", GREEN, 256, [
             ("149 rows", "One table over 4 pages"),
             ("Same extraction", "Same 3 rows read as column names"),
-            ("Rows put back", "A row with an ID is data; tables join across pages; printed column names"),
+            ("Rows put back", "A row with an ID is data; tables join across pages"),
             ("149 chunks", "One per row, with column names and page"),
             ("Same search", "Symbolic index, no language model"),
             (f"{q_fix['found_rows']} of {q_fix['expected_rows']} rows", "Including RSSB on page 2, each with its page"),
