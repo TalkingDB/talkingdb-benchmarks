@@ -31,7 +31,7 @@ More detail: [how it works](#how-it-works), [where rows go missing](#where-rows-
 
 ![Where rows go missing at a page break](images/lost-rows.png)
 
-It is not only the lost rows. Every row that survives standard extraction carries wrong or merged column names: on pages 2 to 4 the lost row becomes the column names for the 111 rows below it, and on page 1 eight printed columns come out as six. The page break fix gives pages 2 to 4 their printed column names back; page 1 stays merged (limit 3).
+It is not only the lost rows. Every row that survives standard extraction carries wrong or merged column names: on pages 2 to 4 the lost row becomes the column names for the 111 rows below it, and on page 1 eight printed columns come out as six. The page break fix keeps that row as data, so pages 2 to 4 line up with the printed column names again. The names themselves are typed in, or passed with `--columns`; page 1 stays merged (limit 3).
 
 ![The rows that survive get the wrong labels](images/wrong-column-names.png)
 
@@ -50,7 +50,7 @@ Same search in both rows. The only difference is the page break fix, so the thre
 
 ## Questions and expected answers
 
-These are the exact questions TTT gets, and what a complete answer must contain ([RAIB cases](cases/raib-lookups.json), [ORR questions](cases/orr-questions.json)). A row counts only with the exact recommendation number, the organisation that must act and the page. Each returned row also carries its status, but status is not scored.
+These are the exact questions TTT gets, and what a complete answer must contain ([RAIB cases](cases/raib-lookups.json), [ORR questions](cases/orr-questions.json)). A row counts only with the exact recommendation number, the organisation that must act and the page. Each returned row also carries its status. It is not part of the score above; 9 of 13 are right (limit 3).
 
 **Long tables, [RAIB index](https://huggingface.co/datasets/TalkingDB/railway-tables/resolve/main/documents/raib-recommendations-index.pdf), pages 1 to 4.** These five give the result above.
 
@@ -111,7 +111,7 @@ If it fails on your document, we would like to see where. Please [open an issue]
 
 1. One document, four pages, five lookups, 13 rows. A development set, not a general accuracy figure.
 2. The fix finds data rows by the row ID you give. A different table with the same ID format that starts at the top of the next page would be joined too.
-3. When pages come out with different column counts (page 1 here has 6 columns, later pages 8), rows keep their cells in order, so column names may not line up on the narrower page. The values and the page are still right.
+3. When pages come out with different column counts (page 1 here has 6 columns, later pages 8), rows keep their cells in order, so column names may not line up on the narrower page. The values and the page are still right, but a value can sit under the wrong name. Of the 13 expected rows, 9 have their status under the right name: two on page 1 are shifted by the merged columns, and two on page 3 lose the word "Response" to the next column.
 4. TTT's own PDF reader loses these rows today, which is why step 1 uses an open source extractor. We are fixing that.
 5. Retrieval only: nothing writes an answer. The ORR questions are included, but their runner is not in this release; today TTT finds the full evidence for 4 of the 6.
 6. The check against the page text needs a text layer, so it cannot check a scanned page. It says nothing about column labels, and a swap of two values inside one column passes it.
